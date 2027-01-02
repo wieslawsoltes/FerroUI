@@ -216,6 +216,7 @@ private def fcbChunk9 : List CodebaseUnit := [
   ⟨"src/FerroUI.Rendering.Contracts", .graphicsAndGpu, 380, "FerroLean.Src.FerroUIRenderingContracts.Root.rendering_contracts_exports_contract"⟩,
   ⟨"src/FerroUI.Rendering3D", .graphicsAndGpu, 22, "FerroLean.Src.FerroUIRendering3D.RootPart01.rendering3d_clip_polygon_bound"⟩,
   ⟨"src/FerroUI.Resources.Web", .coreFramework, 7, "FerroLean.Src.FerroUIResourcesWeb.Transport.web_resources_http_scheme_policy_sound"⟩,
+  ⟨"src/FerroUI.SpatialCanvas", .controlsAndThemes, 21, "FerroLean.Src.FerroUISpatialCanvas.Core.spatial_canvas_camera_zoom_and_bounds_invariant"⟩,
   ⟨"src/FerroUI.Splat", .dataReactiveDi, 62, "FerroLean.Src.FerroUISplat.RootPart01.splat_resolver_contract_norm_and_last_wins"⟩,
   ⟨"src/FerroUI.Svg", .graphicsAndGpu, 16, "FerroLean.Src.FerroUISvg.Root.svg_meet_le_slice"⟩,
   ⟨"src/FerroUI.System", .dataReactiveDi, 60, "FerroLean.Src.FerroUISystem.RootPart01.system_slot_order_map_conservation"⟩,
@@ -309,6 +310,7 @@ set_option maxRecDepth 2048 in
 private theorem fcb_chunk6_valid : fcbChunk6.all CodebaseUnit.isValid = true := by decide
 private theorem fcb_chunk7_valid : fcbChunk7.all CodebaseUnit.isValid = true := by decide
 private theorem fcb_chunk8_valid : fcbChunk8.all CodebaseUnit.isValid = true := by decide
+set_option maxRecDepth 2048 in
 private theorem fcb_chunk9_valid : fcbChunk9.all CodebaseUnit.isValid = true := by decide
 private theorem fcb_chunk10_valid : fcbChunk10.all CodebaseUnit.isValid = true := by decide
 private theorem fcb_chunk11_valid : fcbChunk11.all CodebaseUnit.isValid = true := by decide
@@ -486,8 +488,8 @@ private theorem fcb_prefix13_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (223 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 223 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (224 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 224 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide

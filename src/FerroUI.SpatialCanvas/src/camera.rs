@@ -635,13 +635,30 @@ impl CameraPhysics {
         }
     }
 
-    /// Returns whether any camera motion is currently active and needs frame ticks.
+    /// Returns whether any velocity, zoom spring, or flight is currently active.
     #[inline]
     pub fn is_active(&self) -> bool {
         self.pan_velocity.0.hypot(self.pan_velocity.1) > self.config.pan_stop_threshold
             || self.zoom_spring.is_some()
             || self.flight.is_some()
             || self.bounds_velocity.0.hypot(self.bounds_velocity.1) > 1e-3
+    }
+
+    /// Returns whether `camera.center` currently lies outside configured `world_bounds`.
+    #[inline]
+    pub fn is_outside_bounds(camera: &SpatialCamera) -> bool {
+        let Some(bounds) = camera.world_bounds else {
+            return false;
+        };
+        let cx = camera.center.x.clamp(bounds.min_x(), bounds.max_x());
+        let cy = camera.center.y.clamp(bounds.min_y(), bounds.max_y());
+        (camera.center.x - cx).abs() > 1e-4 || (camera.center.y - cy).abs() > 1e-4
+    }
+
+    /// Returns whether any physics motion OR elastic bounds return is active for `camera`.
+    #[inline]
+    pub fn is_active_for(&self, camera: &SpatialCamera) -> bool {
+        self.is_active() || (self.config.enabled && Self::is_outside_bounds(camera))
     }
 
     /// Immediately cancels all inertia, zoom springs, and flights.
@@ -936,7 +953,7 @@ impl CameraPhysics {
 
         CameraStepResult {
             changed,
-            is_active: self.is_active(),
+            is_active: self.is_active_for(camera),
         }
     }
 }

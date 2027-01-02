@@ -22,8 +22,8 @@ use crate::geometry::{
 use crate::grid::{snap_dip_to_device_pixel, GridConfig};
 use crate::lod::{LodLevel, LodOverride, LodPolicy, LodTracker};
 use crate::selection::{
-    compute_alignment_moves, MarqueeMode, MarqueeSession, SelectionMode, SelectionModel,
-    SelectionModifierScheme, SpatialAlignMode,
+    compute_alignment_moves, MarqueeMode, MarqueeSession, ResizeHandle, SelectionMode,
+    SelectionModel, SelectionModifierScheme, SpatialAlignMode,
 };
 use crate::snapping::{SnapAxis, SnapConfig, SnapContext, SnapEngine, SnapGuideKind};
 use crate::spatial_index::{
@@ -828,6 +828,332 @@ fn controller_multi_item_drag_preserves_relative_offsets_and_escape_rolls_back()
     assert!(ctrl.jump_from_minimap(ScreenPoint::new(100.0, 70.0), map_rect));
 }
 
+#[test]
+fn rotated_camera_marquee_uses_exact_obb_and_sat_without_collapsing() {
+    let mut index = SpatialIndex::new();
+    let vp = ScreenSize::new(800.0, 600.0);
+    let cam = SpatialCamera {
+        center: WorldPoint::ZERO,
+        zoom: 1.0,
+        rotation: std::f64::consts::FRAC_PI_4, // 45 degrees!
+        allow_rotation: true,
+        ..SpatialCamera::default()
+    };
+
+    // Place item A centered at world (0,0) -> screen (400,300), size 40x40 (fits strictly inside [300..500, 200..400]).
+    let id_inside = SpatialId::new(1);
+    index.insert(SpatialItem::new(
+        id_inside,
+        WorldRect::new(-20.0, -20.0, 40.0, 40.0),
+    ));
+
+    // Place item B crossing the right edge of screen marquee [300..500, 200..400].
+    let edge_world = cam.screen_to_world(ScreenPoint::new(505.0, 300.0), vp);
+    let id_crossing = SpatialId::new(2);
+    index.insert(SpatialItem::new(
+        id_crossing,
+        WorldRect::new(edge_world.x - 25.0, edge_world.y - 25.0, 50.0, 50.0),
+    ));
+
+    // Place item C outside top-left corner of marquee (inside rotated world AABB, outside screen rect!).
+    let corner_out = cam.screen_to_world(ScreenPoint::new(260.0, 160.0), vp);
+    let id_outside = SpatialId::new(3);
+    index.insert(SpatialItem::new(
+        id_outside,
+        WorldRect::new(corner_out.x - 10.0, corner_out.y - 10.0, 20.0, 20.0),
+    ));
+
+    // Left->Right diagonal drag (300,200) -> (500,400): previously collapsed world_rect to 0 width!
+    let mut sel = SelectionModel::new();
+    let mut window_marquee = MarqueeSession::begin(
+        ScreenPoint::new(300.0, 200.0),
+        &cam,
+        vp,
+        SelectionMode::Replace,
+        MarqueeMode::Directional,
+        &sel,
+    );
+    window_marquee.update(ScreenPoint::new(500.0, 400.0), &cam, vp, &index, &mut sel);
+    assert!(!window_marquee.is_crossing());
+    assert_eq!(
+        sel.to_vec(),
+        vec![id_inside],
+        "45-deg window marquee must select only fully contained item"
+    );
+
+    // Right->Left diagonal drag (500,400) -> (300,200): crossing mode selects inside + crossing, excludes corner-outside!
+    sel.clear();
+    let mut cross_marquee = MarqueeSession::begin(
+        ScreenPoint::new(500.0, 400.0),
+        &cam,
+        vp,
+        SelectionMode::Replace,
+        MarqueeMode::Directional,
+        &sel,
+    );
+    cross_marquee.update(ScreenPoint::new(300.0, 200.0), &cam, vp, &index, &mut sel);
+    assert!(cross_marquee.is_crossing());
+    let hit_set: FxHashSet<_> = sel.iter().collect();
+    assert_eq!(
+        hit_set,
+        [id_inside, id_crossing].into_iter().collect(),
+        "45-deg crossing marquee must use SAT to include crossing item and reject outside corner"
+    );
+}
+
+#[test]
+fn equal_spacing_snaps_symmetrically_on_left_and_top_edges() {
+    let grid = GridConfig::design_studio();
+    let cam = SpatialCamera::default();
+    let vp = ScreenSize::new(1200.0, 900.0);
+    let cfg = SnapConfig {
+        snap_to_grid: false,
+        snap_to_objects: true,
+        snap_to_centers: false,
+        snap_to_equal_spacing: true,
+        snap_to_origin: false,
+        ..SnapConfig::default()
+    };
+
+    // Horizontal row: A=[100..160, 0..40], B=[200..260, 0..40] (gap = 40).
+    // Extending to the LEFT of A places a 60-wide candidate at x = 100 - 40 - 60 = 0!
+    let mut index = SpatialIndex::new();
+    let a = SpatialId::new(1);
+    let b = SpatialId::new(2);
+    let c = SpatialId::new(3);
+    index.insert(SpatialItem::new(a, WorldRect::new(100.0, 0.0, 60.0, 40.0)));
+    index.insert(SpatialItem::new(b, WorldRect::new(200.0, 0.0, 60.0, 40.0)));
+    index.insert(SpatialItem::new(c, WorldRect::new(50.0, 0.0, 60.0, 40.0)));
+    let excl: FxHashSet<_> = [c].into_iter().collect();
+    let res_left = SnapEngine::snap_drag_bounds(
+        WorldRect::new(50.0, 0.0, 60.0, 40.0),
+        WorldVec::new(-48.0, 0.0), // raw x = 2, within snap radius of x = 0!
+        &SnapContext {
+            config: &cfg,
+            grid: &grid,
+            camera: &cam,
+            viewport: vp,
+            index: &index,
+            excluded_ids: &excl,
+        },
+        false,
+    );
+    assert!(close(50.0 + res_left.delta.x, 0.0, 1e-6), "res_left={res_left:?}");
+    assert!(
+        res_left.guides.iter().any(|g| g.kind == SnapGuideKind::EqualSpacing && g.spacing_value == Some(40.0)),
+        "expected left-extension EqualSpacing guide: {:?}",
+        res_left.guides
+    );
+
+    // Vertical column: D=[0..40, 100..160], E=[0..40, 200..260] (gap = 40).
+    // Extending ABOVE D places a 60-tall candidate at y = 100 - 40 - 60 = 0!
+    let mut vindex = SpatialIndex::new();
+    let d = SpatialId::new(11);
+    let e = SpatialId::new(12);
+    let f = SpatialId::new(13);
+    vindex.insert(SpatialItem::new(d, WorldRect::new(0.0, 100.0, 40.0, 60.0)));
+    vindex.insert(SpatialItem::new(e, WorldRect::new(0.0, 200.0, 40.0, 60.0)));
+    vindex.insert(SpatialItem::new(f, WorldRect::new(0.0, 50.0, 40.0, 60.0)));
+    let vexcl: FxHashSet<_> = [f].into_iter().collect();
+    let res_top = SnapEngine::snap_drag_bounds(
+        WorldRect::new(0.0, 50.0, 40.0, 60.0),
+        WorldVec::new(0.0, -52.0), // raw y = -2, within snap radius of y = 0!
+        &SnapContext {
+            config: &cfg,
+            grid: &grid,
+            camera: &cam,
+            viewport: vp,
+            index: &vindex,
+            excluded_ids: &vexcl,
+        },
+        false,
+    );
+    assert!(close(50.0 + res_top.delta.y, 0.0, 1e-6), "res_top={res_top:?}");
+    assert!(
+        res_top.guides.iter().any(|g| g.kind == SnapGuideKind::EqualSpacing && g.spacing_value == Some(40.0)),
+        "expected top-extension EqualSpacing guide: {:?}",
+        res_top.guides
+    );
+}
+
+#[test]
+fn elastic_world_bounds_activates_after_zero_velocity_release() {
+    let vp = ScreenSize::new(800.0, 600.0);
+    let mut cam = SpatialCamera {
+        center: WorldPoint::new(260.0, 0.0),
+        world_bounds: Some(WorldRect::new(-100.0, -100.0, 200.0, 200.0)),
+        ..SpatialCamera::default()
+    };
+    let mut phys = CameraPhysics::new(CameraPhysicsConfig::default());
+    // Zero velocity, no spring/fly target: is_active() alone is false, but is_active_for(&cam) MUST be true!
+    assert!(!phys.is_active());
+    assert!(CameraPhysics::is_outside_bounds(&cam));
+    assert!(phys.is_active_for(&cam));
+
+    let mut settled = false;
+    for _ in 0..300 {
+        let step = phys.step(&mut cam, vp, 1.0 / 60.0);
+        if !step.is_active {
+            settled = true;
+            break;
+        }
+    }
+    assert!(settled, "elastic bounds return should converge cleanly");
+    assert!(
+        cam.center.x <= 100.5 && cam.center.x >= -100.5,
+        "camera center should return inside world_bounds: {:?}",
+        cam.center
+    );
+}
+
+#[test]
+fn interactive_eight_handle_resize_aspect_center_snap_multi_and_rollback() {
+    let mut ctrl = SpatialCanvasController::new();
+    ctrl.set_viewport(ScreenSize::new(1000.0, 700.0), 1.0);
+    ctrl.snap.snap_to_objects = true;
+    ctrl.snap.snap_to_origin = false;
+    ctrl.snap.snap_to_grid = false;
+
+    let id1 = SpatialId::new(1);
+    let id2 = SpatialId::new(2);
+    let anchor_neighbor = SpatialId::new(3);
+    ctrl.insert_item(SpatialItem::new(id1, WorldRect::new(100.0, 100.0, 100.0, 50.0)));
+    ctrl.insert_item(SpatialItem::new(anchor_neighbor, WorldRect::new(300.0, 200.0, 80.0, 40.0)));
+    ctrl.selection.select_one(id1, SelectionMode::Replace);
+
+    // 1. Screen-space handle hit test at 0 deg and 45 deg rotation.
+    let bounds = ctrl.selection.bounds(&ctrl.index).unwrap();
+    let positions = ResizeHandle::screen_positions(bounds, &ctrl.camera, ctrl.viewport);
+    assert_eq!(positions.len(), 8);
+    let br_screen = positions
+        .iter()
+        .find(|(h, _)| *h == ResizeHandle::BottomRight)
+        .unwrap()
+        .1;
+    assert_eq!(
+        ResizeHandle::hit_test(br_screen, bounds, &ctrl.camera, ctrl.viewport, 7.5),
+        Some(ResizeHandle::BottomRight)
+    );
+    let rotated_cam = SpatialCamera {
+        rotation: std::f64::consts::FRAC_PI_4,
+        allow_rotation: true,
+        ..ctrl.camera
+    };
+    let rot_br = rotated_cam.world_to_screen(ResizeHandle::BottomRight.world_position(bounds), ctrl.viewport);
+    assert_eq!(
+        ResizeHandle::hit_test(rot_br, bounds, &rotated_cam, ctrl.viewport, 7.5),
+        Some(ResizeHandle::BottomRight)
+    );
+
+    // 2. Single-item resize with Shift aspect lock (2:1) & Alt center scaling & min-size clamp.
+    assert!(ctrl.begin_item_resize(ResizeHandle::BottomRight, WorldPoint::new(200.0, 150.0), 12.0));
+    ctrl.update_item_resize(WorldPoint::new(250.0, 160.0), true, false);
+    let aspect_b = ctrl.index.get(id1).unwrap().bounds;
+    assert!(close(aspect_b.width / aspect_b.height, 2.0, 1e-6), "aspect_b={aspect_b:?}");
+    assert!(close(aspect_b.x, 100.0, 1e-6) && close(aspect_b.y, 100.0, 1e-6));
+
+    // Alt from_center preserves exact center (150, 125).
+    ctrl.update_item_resize(WorldPoint::new(240.0, 170.0), false, true);
+    let center_b = ctrl.index.get(id1).unwrap().bounds;
+    assert!(close(center_b.center().x, 150.0, 1e-6) && close(center_b.center().y, 125.0, 1e-6));
+    assert!(close(center_b.width, 180.0, 1e-6) && close(center_b.height, 90.0, 1e-6));
+
+    // Dragging past TopLeft clamps to min_size (12.0) without flipping.
+    ctrl.update_item_resize(WorldPoint::new(0.0, 0.0), false, false);
+    let clamped_b = ctrl.index.get(id1).unwrap().bounds;
+    assert!(clamped_b.width >= 12.0 - 1e-6 && clamped_b.height >= 12.0 - 1e-6);
+
+    // Smart edge snap: dragging right edge to x=298 snaps to anchor_neighbor.min_x = 300!
+    ctrl.update_item_resize(WorldPoint::new(298.0, 150.0), false, false);
+    let snapped_b = ctrl.index.get(id1).unwrap().bounds;
+    assert!(close(snapped_b.max_x(), 300.0, 1e-6), "snapped_b={snapped_b:?}");
+    assert!(!ctrl.active_snap_guides().is_empty());
+
+    // Escape rollback restores exact starting bounds!
+    assert!(ctrl.cancel_item_resize());
+    assert_eq!(ctrl.index.get(id1).unwrap().bounds, WorldRect::new(100.0, 100.0, 100.0, 50.0));
+    assert!(ctrl.active_snap_guides().is_empty());
+
+    // 3. Proportional multi-item resize & commit records.
+    ctrl.snap.snap_to_objects = false;
+    ctrl.insert_item(SpatialItem::new(id2, WorldRect::new(250.0, 100.0, 100.0, 50.0)));
+    ctrl.selection.set_from_iter([id1, id2]); // union = [100..350, 100..150] (w=250)
+    assert!(ctrl.begin_item_resize(ResizeHandle::Right, WorldPoint::new(350.0, 125.0), 8.0));
+    ctrl.update_item_resize(WorldPoint::new(600.0, 125.0), false, false); // 2x width (w=500)
+    let records = ctrl.finish_item_resize();
+    assert_eq!(records.len(), 2);
+    let b1 = ctrl.index.get(id1).unwrap().bounds;
+    let b2 = ctrl.index.get(id2).unwrap().bounds;
+    assert!(close(b1.x, 100.0, 1e-6) && close(b1.width, 200.0, 1e-6), "b1={b1:?}");
+    assert!(close(b2.x, 400.0, 1e-6) && close(b2.width, 200.0, 1e-6), "b2={b2:?}");
+}
+
+#[test]
+fn layer_locking_z_order_stack_hover_and_edge_auto_pan() {
+    let mut ctrl = SpatialCanvasController::new();
+    ctrl.set_viewport(ScreenSize::new(800.0, 600.0), 1.0);
+    ctrl.camera.center = WorldPoint::new(100.0, 100.0);
+
+    let id1 = SpatialId::new(1);
+    let id2 = SpatialId::new(2);
+    let id3 = SpatialId::new(3);
+    let locked_layer = LayerId(2);
+    ctrl.insert_item(SpatialItem::new(id1, WorldRect::new(0.0, 0.0, 80.0, 80.0)).with_z_index(0));
+    ctrl.insert_item(SpatialItem::new(id2, WorldRect::new(20.0, 20.0, 80.0, 80.0)).with_z_index(1));
+    ctrl.insert_item(
+        SpatialItem::new(id3, WorldRect::new(40.0, 40.0, 80.0, 80.0))
+            .with_z_index(5)
+            .with_layer(locked_layer),
+    );
+
+    // Content bounds cache reflects inserts, updates, and removals accurately.
+    assert_eq!(ctrl.index.content_bounds(), Some(WorldRect::new(0.0, 0.0, 120.0, 120.0)));
+    ctrl.set_item_bounds(id3, WorldRect::new(40.0, 40.0, 160.0, 80.0));
+    assert_eq!(ctrl.index.content_bounds(), Some(WorldRect::new(0.0, 0.0, 200.0, 120.0)));
+
+    // Locking Layer 2 deselects id3 and blocks hit-test/select_all/move, while keeping it visible.
+    ctrl.selection.select_all(&ctrl.index);
+    assert!(ctrl.selection.contains(id3));
+    assert!(ctrl.set_layer_locked(locked_layer, true));
+    assert!(!ctrl.selection.contains(id3), "locking a layer must deselect its items");
+    assert!(ctrl.is_layer_visible(locked_layer));
+    assert!(ctrl.is_layer_locked(locked_layer));
+    assert_ne!(ctrl.index.hit_test(WorldPoint::new(150.0, 60.0), true), Some(id3));
+    ctrl.selection.select_all(&ctrl.index);
+    assert!(!ctrl.selection.contains(id3), "select_all must skip locked layers");
+
+    // Z-order stack operations on id1 & id2.
+    ctrl.selection.select_one(id1, SelectionMode::Replace);
+    assert!(ctrl.bring_selection_to_front());
+    assert!(ctrl.index.get(id1).unwrap().z_index > ctrl.index.get(id2).unwrap().z_index);
+    assert!(ctrl.send_selection_to_back());
+    assert!(ctrl.index.get(id1).unwrap().z_index < ctrl.index.get(id2).unwrap().z_index);
+    let z_before = ctrl.index.get(id1).unwrap().z_index;
+    assert!(ctrl.bring_selection_forward());
+    assert_eq!(ctrl.index.get(id1).unwrap().z_index, z_before + 1);
+    assert!(ctrl.send_selection_backward());
+    assert_eq!(ctrl.index.get(id1).unwrap().z_index, z_before);
+
+    // Hover tracking.
+    let s1 = ctrl.camera.world_to_screen(WorldPoint::new(10.0, 10.0), ctrl.viewport);
+    assert!(ctrl.update_hover(s1));
+    assert_eq!(ctrl.hovered_item(), Some(id1));
+    assert!(!ctrl.update_hover(s1), "same hovered item returns false");
+    assert!(ctrl.clear_hover());
+    assert_eq!(ctrl.hovered_item(), None);
+
+    // Edge auto-panning: zero inside interior, opposite-direction pan near each viewport edge.
+    assert_eq!(ctrl.compute_edge_auto_pan(ScreenPoint::new(400.0, 300.0), 32.0, 480.0, 0.016), (0.0, 0.0));
+    let (dx_l, dy_l) = ctrl.compute_edge_auto_pan(ScreenPoint::new(8.0, 300.0), 32.0, 480.0, 0.016);
+    assert!(dx_l > 0.0 && dy_l == 0.0);
+    let (dx_r, dy_r) = ctrl.compute_edge_auto_pan(ScreenPoint::new(792.0, 300.0), 32.0, 480.0, 0.016);
+    assert!(dx_r < 0.0 && dy_r == 0.0);
+    let (dx_t, dy_t) = ctrl.compute_edge_auto_pan(ScreenPoint::new(400.0, 4.0), 32.0, 480.0, 0.016);
+    assert!(dx_t == 0.0 && dy_t > 0.0);
+    let (dx_b, dy_b) = ctrl.compute_edge_auto_pan(ScreenPoint::new(400.0, 596.0), 32.0, 480.0, 0.016);
+    assert!(dx_b == 0.0 && dy_b < 0.0);
+}
+
 // =============================================================================
 // 7. ProGPU WGSL/SkSL Shader Validation, `UiPrimitiveBatch`, Virtualization & UI Tests
 // =============================================================================
@@ -1307,6 +1633,449 @@ mod ferroui_tests {
             assert!(!log.entries().is_empty());
         }
         assert_eq!(overlay_hits.get(), 1);
+    }
+
+    #[test]
+    fn spatial_batch_op_preserves_ancestor_container_transform_and_painter_order_shadows() {
+        use ferroui_rendering_contracts::IDrawingContextImpl;
+        use ferroui_base::Matrix;
+
+        let viewport = ScreenSize::new(800.0, 600.0);
+        let cam = SpatialCamera::default();
+        let pal = SpatialThemePalette::dark();
+
+        // 1. Interleaved shadowed proxies preserve strict painter order (S0, Q0, S1, Q1, Q2 -> 5 slices).
+        let shadow_style = crate::spatial_index::SpatialProxyStyle {
+            shadow_blur: 6.0,
+            shadow_color: crate::geometry::ColorRgba::rgba(0, 0, 0, 96),
+            ..crate::spatial_index::SpatialProxyStyle::default()
+        };
+        let flat_style = crate::spatial_index::SpatialProxyStyle::default();
+        let entries = vec![
+            crate::spatial_index::VisibleSpatialEntry {
+                id: SpatialId::new(1),
+                bounds: WorldRect::new(-80.0, -40.0, 100.0, 60.0),
+                lod: LodLevel::Simplified,
+                z_index: 0,
+                layer: LayerId::DEFAULT,
+                visual_bucket: 0,
+                proxy_style: shadow_style,
+                in_viewport: true,
+            },
+            crate::spatial_index::VisibleSpatialEntry {
+                id: SpatialId::new(2),
+                bounds: WorldRect::new(-20.0, -10.0, 100.0, 60.0),
+                lod: LodLevel::Simplified,
+                z_index: 1,
+                layer: LayerId::DEFAULT,
+                visual_bucket: 0,
+                proxy_style: shadow_style,
+                in_viewport: true,
+            },
+            crate::spatial_index::VisibleSpatialEntry {
+                id: SpatialId::new(3),
+                bounds: WorldRect::new(40.0, 20.0, 80.0, 50.0),
+                lod: LodLevel::Simplified,
+                z_index: 2,
+                layer: LayerId::DEFAULT,
+                visual_bucket: 0,
+                proxy_style: flat_style,
+                in_viewport: true,
+            },
+        ];
+        let sel = SelectionModel::new();
+        let mut builder = SpatialBatchBuilder::with_capacity(16, 4);
+        builder.encode_proxy_entries(&entries, &cam, viewport, &sel, &pal);
+        let op = builder.finish(Rect::new(0.0, 0.0, 800.0, 600.0));
+        assert_eq!(op.shadows().len(), 2);
+        // S0 -> Q0 (fill+border+header coalesced) -> S1 -> Q1+Q2 (coalesced) = 4 slices!
+        assert_eq!(
+            op.batch_slice_count(),
+            4,
+            "overlapping shadowed items must interleave shadows and coalesce contiguous quads"
+        );
+
+        // Pure shadowless items coalesce into a single Quads slice.
+        let mut flat_builder = SpatialBatchBuilder::with_capacity(16, 0);
+        let flat_entries: Vec<_> = entries
+            .iter()
+            .map(|e| crate::spatial_index::VisibleSpatialEntry {
+                proxy_style: flat_style,
+                ..*e
+            })
+            .collect();
+        flat_builder.encode_proxy_entries(&flat_entries, &cam, viewport, &sel, &pal);
+        let flat_op = flat_builder.finish(Rect::new(0.0, 0.0, 800.0, 600.0));
+        assert_eq!(flat_op.batch_slice_count(), 1);
+
+        // 2. Simulate rendering inside an offset parent container (240, 48):
+        //    `ImmediateDrawingContext::borrowed` has `current_transform == IDENTITY`,
+        //    while `platform.transform()` holds the container translation `(240, 48)`.
+        let container_tx = Matrix::create_translation(240.0, 48.0);
+        let log = DrawingLog::new();
+        let mut mock = MockDrawingContextImpl::new(log.clone());
+        mock.set_transform(container_tx);
+        {
+            let mut imm = ImmediateDrawingContext::borrowed(&mut mock);
+            assert_eq!(imm.current_transform(), Matrix::IDENTITY);
+            op.render(&mut imm);
+        }
+        // Platform transform must be restored back to the exact container transform.
+        assert_eq!(mock.transform(), container_tx);
+        // Verify recorded primitive batch transforms actually include the (240, 48) parent offset!
+        let set_transforms: Vec<String> = log
+            .entries()
+            .into_iter()
+            .filter(|e| e.starts_with("SetTransform "))
+            .collect();
+        assert!(
+            set_transforms.len() >= 4,
+            "expected multiple SetTransform records, got {set_transforms:?}"
+        );
+        // Item 1 at world (-80, -40) maps to local screen (320, 260) -> with container (240, 48) => (560, 308)!
+        assert!(
+            set_transforms
+                .iter()
+                .any(|e| e.contains("560") && e.contains("308")),
+            "expected composed container offset (560, 308) in SetTransform log: {set_transforms:?}"
+        );
+
+        // 3. Rotated GridStyle::Lines emits minor grid lines before major grid lines.
+        let rotated_cam = SpatialCamera {
+            rotation: 0.35,
+            allow_rotation: true,
+            ..SpatialCamera::default()
+        };
+        let mut g = GridConfig::design_studio();
+        g.style = GridStyle::Lines;
+        g.show_origin_axes = false;
+        let mut gb = SpatialBatchBuilder::default();
+        gb.encode_grid(&rotated_cam, viewport, 1.0, &g, &pal);
+        let gop = gb.finish(Rect::new(0.0, 0.0, 800.0, 600.0));
+        assert!(gop.quads().len() > 8);
+        assert_eq!(gop.batch_slice_count(), 1);
+    }
+
+    #[test]
+    fn spatial_canvas_wheel_modes_rulers_hover_resize_click_collapse_and_shortcuts() {
+        use crate::canvas_control::WheelNavigationMode;
+        use ferroui_base::input::{
+            IPointer, InputElement, InputElementImpl, Key, KeyEventArgs, KeyModifiers, MouseButton,
+            Pointer, PointerEventArgs, PointerPointProperties, PointerPressedEventArgs,
+            PointerReleasedEventArgs, PointerType, PointerWheelEventArgs,
+        };
+        use ferroui_base::layout::ILayoutManager;
+        use ferroui_controls::Window;
+        use ferroui_base::metadata::MarkupTyped;
+        use ferroui_base::Vector;
+
+        let _app = UnitTestApplication::start(TestServices::styled_window());
+        register_types();
+        assert_eq!(
+            <WheelNavigationMode as MarkupTyped>::MARKUP.name,
+            "WheelNavigationMode"
+        );
+
+        let canvas = SpatialCanvas::new();
+        canvas.set_enable_camera_physics(false);
+        canvas.set_snap_to_grid(false);
+        canvas.set_snap_to_objects(false);
+        canvas.set_show_selection_handles(true);
+        canvas.set_show_rulers(true);
+        canvas.set_input_policy(CanvasInputPolicy {
+            allow_rotation: true,
+            ..CanvasInputPolicy::default()
+        });
+
+        let id1 = SpatialId::new(1);
+        let id2 = SpatialId::new(2);
+        canvas.insert_item(SpatialItem::new(id1, WorldRect::new(0.0, 0.0, 100.0, 60.0)));
+        canvas.insert_item(SpatialItem::new(id2, WorldRect::new(160.0, 0.0, 100.0, 60.0)));
+
+        let window = Window::new();
+        window.set_width(800.0);
+        window.set_height(600.0);
+        window.set_content(Some(Control::boxed(canvas.clone())));
+        window.show();
+        window.layout_manager().execute_layout_pass();
+        canvas.set_center_x(100.0);
+        canvas.set_center_y(30.0);
+
+        let pointer = Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true);
+
+        // 1. WheelNavigationMode::Zoom vs PanWithCtrlZoom.
+        let zoom_before = canvas.zoom();
+        let wheel_zoom = PointerWheelEventArgs::new(
+            canvas.clone(),
+            pointer.clone(),
+            &window,
+            Point::new(400.0, 300.0),
+            1,
+            PointerPointProperties::default(),
+            KeyModifiers::empty(),
+            Vector::new(0.0, 1.0),
+        );
+        <SpatialCanvas as InputElementImpl>::on_pointer_wheel_changed(&canvas, &wheel_zoom);
+        assert!(wheel_zoom.handled());
+        assert!(canvas.zoom() > zoom_before, "Zoom mode wheel up must zoom in");
+
+        canvas.set_zoom(1.0);
+        canvas.set_wheel_navigation_mode(WheelNavigationMode::PanWithCtrlZoom);
+        let center_before = canvas.camera().center;
+        let wheel_pan = PointerWheelEventArgs::new(
+            canvas.clone(),
+            pointer.clone(),
+            &window,
+            Point::new(400.0, 300.0),
+            2,
+            PointerPointProperties::default(),
+            KeyModifiers::empty(),
+            Vector::new(2.0, -1.0),
+        );
+        <SpatialCanvas as InputElementImpl>::on_pointer_wheel_changed(&canvas, &wheel_pan);
+        assert!(wheel_pan.handled());
+        assert!(close(canvas.zoom(), 1.0, 1e-9), "PanWithCtrlZoom unmodified wheel must not zoom");
+        assert_ne!(canvas.camera().center, center_before, "PanWithCtrlZoom unmodified wheel must pan");
+
+        let wheel_ctrl_zoom = PointerWheelEventArgs::new(
+            canvas.clone(),
+            pointer.clone(),
+            &window,
+            Point::new(400.0, 300.0),
+            3,
+            PointerPointProperties::default(),
+            KeyModifiers::CONTROL,
+            Vector::new(0.0, 1.0),
+        );
+        <SpatialCanvas as InputElementImpl>::on_pointer_wheel_changed(&canvas, &wheel_ctrl_zoom);
+        assert!(canvas.zoom() > 1.0, "PanWithCtrlZoom + Ctrl wheel must zoom");
+        canvas.set_zoom(1.0);
+        canvas.set_center_x(100.0);
+        canvas.set_center_y(30.0);
+
+        // 2. Hover tracking via PointerMoved + PointerExited + callback.
+        let hover_events: Rc<std::cell::RefCell<Vec<Option<SpatialId>>>> =
+            Rc::new(std::cell::RefCell::new(Vec::new()));
+        let hover_c = hover_events.clone();
+        canvas.on_hover_changed(Rc::new(move |id| hover_c.borrow_mut().push(id)));
+
+        let s_id1 = canvas.world_to_screen(WorldPoint::new(50.0, 30.0)).to_ferro_point();
+        let move_over = PointerEventArgs::new::<PointerEventArgs>(
+            None,
+            canvas.clone(),
+            pointer.clone(),
+            Some(&window),
+            s_id1,
+            4,
+            PointerPointProperties::default(),
+            KeyModifiers::empty(),
+        );
+        <SpatialCanvas as InputElementImpl>::on_pointer_moved(&canvas, &move_over);
+        assert_eq!(canvas.hovered_item(), Some(id1));
+
+        let exit_ev = PointerEventArgs::new::<PointerEventArgs>(
+            None,
+            canvas.clone(),
+            pointer.clone(),
+            Some(&window),
+            Point::new(0.0, 0.0),
+            5,
+            PointerPointProperties::default(),
+            KeyModifiers::empty(),
+        );
+        <SpatialCanvas as InputElementImpl>::on_pointer_exited(&canvas, &exit_ev);
+        assert_eq!(canvas.hovered_item(), None);
+        assert_eq!(*hover_events.borrow(), vec![Some(id1), None]);
+
+        // 3. Multi-select click-without-drag collapses selection to clicked item on release!
+        canvas.select_all();
+        assert_eq!(canvas.selected_ids().len(), 2);
+        let press_id1 = PointerPressedEventArgs::new(
+            canvas.clone(),
+            pointer.clone(),
+            &window,
+            s_id1,
+            6,
+            PointerPointProperties {
+                is_left_button_pressed: true,
+                ..PointerPointProperties::default()
+            },
+            KeyModifiers::empty(),
+            1,
+        );
+        <SpatialCanvas as InputElementImpl>::on_pointer_pressed(&canvas, &press_id1);
+        // Still both selected during press so user COULD drag the whole group.
+        assert_eq!(canvas.selected_ids().len(), 2);
+        let rel_id1 = PointerReleasedEventArgs::new(
+            canvas.clone(),
+            pointer.clone(),
+            &window,
+            s_id1,
+            7,
+            PointerPointProperties::default(),
+            KeyModifiers::empty(),
+            MouseButton::Left,
+        );
+        <SpatialCanvas as InputElementImpl>::on_pointer_released(&canvas, &rel_id1);
+        assert_eq!(
+            canvas.selected_ids(),
+            vec![id1],
+            "clicking an already-selected item in a multi-selection without dragging must collapse to it"
+        );
+
+        // 4. Interactive 8-handle resize via pointer press/move/Escape rollback + committed resize callback.
+        let resized_live = Rc::new(Cell::new(0usize));
+        let resized_committed = Rc::new(Cell::new(0usize));
+        let rl_c = resized_live.clone();
+        let rc_c = resized_committed.clone();
+        canvas.on_items_resized(Rc::new(move |_| rl_c.set(rl_c.get() + 1)));
+        canvas.on_items_resize_committed(Rc::new(move |_| rc_c.set(rc_c.get() + 1)));
+
+        let br_handle = canvas.world_to_screen(WorldPoint::new(100.0, 60.0)).to_ferro_point();
+        let press_handle = PointerPressedEventArgs::new(
+            canvas.clone(),
+            pointer.clone(),
+            &window,
+            br_handle,
+            8,
+            PointerPointProperties {
+                is_left_button_pressed: true,
+                ..PointerPointProperties::default()
+            },
+            KeyModifiers::empty(),
+            1,
+        );
+        <SpatialCanvas as InputElementImpl>::on_pointer_pressed(&canvas, &press_handle);
+        assert!(press_handle.handled());
+        let drag_to = canvas.world_to_screen(WorldPoint::new(150.0, 90.0)).to_ferro_point();
+        let move_handle = PointerEventArgs::new::<PointerEventArgs>(
+            None,
+            canvas.clone(),
+            pointer.clone(),
+            Some(&window),
+            drag_to,
+            9,
+            PointerPointProperties {
+                is_left_button_pressed: true,
+                ..PointerPointProperties::default()
+            },
+            KeyModifiers::empty(),
+        );
+        <SpatialCanvas as InputElementImpl>::on_pointer_moved(&canvas, &move_handle);
+        assert!(resized_live.get() >= 1);
+        assert!(close(canvas.controller().borrow().index.get(id1).unwrap().bounds.width, 150.0, 1e-6));
+
+        // Escape cancels resize cleanly and restores original 100x60 bounds!
+        let mut esc = KeyEventArgs::new();
+        esc.key = Key::Escape;
+        <SpatialCanvas as InputElementImpl>::on_key_down(&canvas, &esc);
+        assert!(esc.handled());
+        assert!(pointer.captured().is_none());
+        assert_eq!(
+            canvas.controller().borrow().index.get(id1).unwrap().bounds,
+            WorldRect::new(0.0, 0.0, 100.0, 60.0)
+        );
+        assert_eq!(resized_committed.get(), 0);
+
+        // Now press, drag, and release to commit!
+        let press_handle2 = PointerPressedEventArgs::new(
+            canvas.clone(),
+            pointer.clone(),
+            &window,
+            br_handle,
+            10,
+            PointerPointProperties {
+                is_left_button_pressed: true,
+                ..PointerPointProperties::default()
+            },
+            KeyModifiers::empty(),
+            1,
+        );
+        <SpatialCanvas as InputElementImpl>::on_pointer_pressed(&canvas, &press_handle2);
+        <SpatialCanvas as InputElementImpl>::on_pointer_moved(&canvas, &move_handle);
+        let rel_handle = PointerReleasedEventArgs::new(
+            canvas.clone(),
+            pointer.clone(),
+            &window,
+            drag_to,
+            11,
+            PointerPointProperties::default(),
+            KeyModifiers::empty(),
+            MouseButton::Left,
+        );
+        <SpatialCanvas as InputElementImpl>::on_pointer_released(&canvas, &rel_handle);
+        assert_eq!(resized_committed.get(), 1);
+        assert!(close(canvas.controller().borrow().index.get(id1).unwrap().bounds.width, 150.0, 1e-6));
+
+        // 5. Keyboard shortcuts: Ctrl+Shift+I (invert), Delete (callback), idle Escape (deselect).
+        let mut invert_key = KeyEventArgs::new();
+        invert_key.key = Key::I;
+        invert_key.key_modifiers = KeyModifiers::CONTROL | KeyModifiers::SHIFT;
+        <SpatialCanvas as InputElementImpl>::on_key_down(&canvas, &invert_key);
+        assert!(invert_key.handled());
+        assert_eq!(canvas.selected_ids(), vec![id2]);
+
+        let deleted_ids: Rc<std::cell::RefCell<Vec<SpatialId>>> =
+            Rc::new(std::cell::RefCell::new(Vec::new()));
+        let del_c = deleted_ids.clone();
+        canvas.on_delete_requested(Rc::new(move |ids| del_c.borrow_mut().extend_from_slice(ids)));
+        let mut del_key = KeyEventArgs::new();
+        del_key.key = Key::Delete;
+        <SpatialCanvas as InputElementImpl>::on_key_down(&canvas, &del_key);
+        assert!(del_key.handled());
+        assert_eq!(*deleted_ids.borrow(), vec![id2]);
+
+        // Idle Escape clears selection cleanly!
+        let mut idle_esc = KeyEventArgs::new();
+        idle_esc.key = Key::Escape;
+        <SpatialCanvas as InputElementImpl>::on_key_down(&canvas, &idle_esc);
+        assert!(idle_esc.handled());
+        assert!(canvas.selected_ids().is_empty());
+
+        // 6. SpatialOverlayLayer renders rulers + rotated 4-corner selection quad without panicking.
+        canvas.select_all();
+        canvas.set_rotation(30.0);
+        let overlay_visual = canvas.visual_children().get(1);
+        {
+            let log = DrawingLog::new();
+            let mut mock = MockDrawingContextImpl::new(log.clone());
+            let mut core = PlatformDrawingContext::borrowed(&mut mock);
+            let mut dc = DrawingContext::new(&mut core);
+            overlay_visual.render(&mut dc);
+            assert!(log.entries().len() > 10, "expected rulers + rotated selection draw calls");
+        }
+
+        // 7. SpatialMinimap Escape releases pointer capture and restores camera center.
+        let minimap = SpatialMinimap::new();
+        minimap.bind(&canvas);
+        minimap.measure(Size::new(180.0, 120.0));
+        minimap.arrange(Rect::new(0.0, 0.0, 180.0, 120.0));
+        let orig_center = canvas.camera().center;
+        let mp_press = PointerPressedEventArgs::new(
+            minimap.clone(),
+            pointer.clone(),
+            &minimap,
+            Point::new(30.0, 20.0),
+            12,
+            PointerPointProperties {
+                is_left_button_pressed: true,
+                ..PointerPointProperties::default()
+            },
+            KeyModifiers::empty(),
+            1,
+        );
+        <SpatialMinimap as InputElementImpl>::on_pointer_pressed(&minimap, &mp_press);
+        assert_eq!(pointer.captured(), Some(minimap.clone().upcast::<InputElement>()));
+        let mut mp_esc = KeyEventArgs::new();
+        mp_esc.key = Key::Escape;
+        <SpatialMinimap as InputElementImpl>::on_key_down(&minimap, &mp_esc);
+        assert!(mp_esc.handled());
+        assert!(
+            pointer.captured().is_none(),
+            "SpatialMinimap Escape must release captured pointer"
+        );
+        assert_eq!(canvas.camera().center, orig_center);
+        window.close();
     }
 
     #[cfg(feature = "view")]

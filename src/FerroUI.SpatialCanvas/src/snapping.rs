@@ -403,6 +403,314 @@ impl SnapEngine {
             guides,
         }
     }
+
+    /// Snaps the active moving edge(s) of a resized bounding box (`candidate`) to nearby objects,
+    /// centers, origin axes, or grid lines while respecting `min_size`, `from_center`, and
+    /// `keep_aspect`.
+    pub fn snap_resize_bounds(
+        original: WorldRect,
+        candidate: WorldRect,
+        handle: crate::selection::ResizeHandle,
+        ctx: &SnapContext<'_>,
+        keep_aspect: bool,
+        from_center: bool,
+        min_size: f64,
+    ) -> (WorldRect, Vec<SnapGuide>) {
+        let SnapContext {
+            config,
+            grid,
+            camera,
+            viewport,
+            index,
+            excluded_ids,
+        } = *ctx;
+        let min_s = min_size.max(1e-3);
+        let world_tol = (config.object_snap_radius_px.max(1.0)) / camera.zoom.max(1e-6);
+
+        let affects_x = handle.affects_left() || handle.affects_right();
+        let affects_y = handle.affects_top() || handle.affects_bottom();
+
+        let mut targets: Vec<WorldRect> = Vec::new();
+        if config.snap_to_objects || config.snap_to_centers {
+            let query_area = camera
+                .visible_world_bounds_padded(viewport, 64.0)
+                .union(candidate.inflate(world_tol * 4.0, world_tol * 4.0));
+            let mut nearby_ids = Vec::new();
+            index.query_rect(query_area, &mut nearby_ids);
+            targets.reserve(nearby_ids.len());
+            for id in nearby_ids {
+                if excluded_ids.contains(&id) {
+                    continue;
+                }
+                if let Some(item) = index.get(id) {
+                    if item.flags.contains(SpatialItemFlags::SNAP_TARGET) {
+                        targets.push(item.bounds);
+                    }
+                }
+            }
+        }
+
+        let mut best_x: Option<(f64, f64, SnapGuide)> = None;
+        let mut best_y: Option<(f64, f64, SnapGuide)> = None;
+
+        if affects_x {
+            let active_x = if handle.affects_left() {
+                candidate.min_x()
+            } else {
+                candidate.max_x()
+            };
+            for target in &targets {
+                let targ_xs = [
+                    (target.min_x(), false),
+                    (target.center().x, true),
+                    (target.max_x(), false),
+                ];
+                for &(tx, t_is_center) in &targ_xs {
+                    if t_is_center && !config.snap_to_centers {
+                        continue;
+                    }
+                    if !t_is_center && !config.snap_to_objects {
+                        continue;
+                    }
+                    let abs_diff = (tx - active_x).abs();
+                    if abs_diff <= world_tol
+                        && best_x
+                            .as_ref()
+                            .is_none_or(|(best_err, _, _)| abs_diff < *best_err)
+                    {
+                        best_x = Some((
+                            abs_diff,
+                            tx,
+                            SnapGuide {
+                                axis: SnapAxis::Vertical,
+                                kind: if t_is_center {
+                                    SnapGuideKind::CenterAlignment
+                                } else {
+                                    SnapGuideKind::EdgeAlignment
+                                },
+                                world_coord: tx,
+                                span_start: candidate.min_y().min(target.min_y()),
+                                span_end: candidate.max_y().max(target.max_y()),
+                                spacing_value: None,
+                            },
+                        ));
+                    }
+                }
+            }
+            if config.snap_to_origin {
+                let abs_diff = active_x.abs();
+                if abs_diff <= world_tol
+                    && best_x
+                        .as_ref()
+                        .is_none_or(|(best_err, _, _)| abs_diff < *best_err)
+                {
+                    best_x = Some((
+                        abs_diff,
+                        0.0,
+                        SnapGuide {
+                            axis: SnapAxis::Vertical,
+                            kind: SnapGuideKind::OriginAxis,
+                            world_coord: 0.0,
+                            span_start: candidate.min_y().min(0.0),
+                            span_end: candidate.max_y().max(0.0),
+                            spacing_value: None,
+                        },
+                    ));
+                }
+            }
+        }
+
+        if affects_y {
+            let active_y = if handle.affects_top() {
+                candidate.min_y()
+            } else {
+                candidate.max_y()
+            };
+            for target in &targets {
+                let targ_ys = [
+                    (target.min_y(), false),
+                    (target.center().y, true),
+                    (target.max_y(), false),
+                ];
+                for &(ty, t_is_center) in &targ_ys {
+                    if t_is_center && !config.snap_to_centers {
+                        continue;
+                    }
+                    if !t_is_center && !config.snap_to_objects {
+                        continue;
+                    }
+                    let abs_diff = (ty - active_y).abs();
+                    if abs_diff <= world_tol
+                        && best_y
+                            .as_ref()
+                            .is_none_or(|(best_err, _, _)| abs_diff < *best_err)
+                    {
+                        best_y = Some((
+                            abs_diff,
+                            ty,
+                            SnapGuide {
+                                axis: SnapAxis::Horizontal,
+                                kind: if t_is_center {
+                                    SnapGuideKind::CenterAlignment
+                                } else {
+                                    SnapGuideKind::EdgeAlignment
+                                },
+                                world_coord: ty,
+                                span_start: candidate.min_x().min(target.min_x()),
+                                span_end: candidate.max_x().max(target.max_x()),
+                                spacing_value: None,
+                            },
+                        ));
+                    }
+                }
+            }
+            if config.snap_to_origin {
+                let abs_diff = active_y.abs();
+                if abs_diff <= world_tol
+                    && best_y
+                        .as_ref()
+                        .is_none_or(|(best_err, _, _)| abs_diff < *best_err)
+                {
+                    best_y = Some((
+                        abs_diff,
+                        0.0,
+                        SnapGuide {
+                            axis: SnapAxis::Horizontal,
+                            kind: SnapGuideKind::OriginAxis,
+                            world_coord: 0.0,
+                            span_start: candidate.min_x().min(0.0),
+                            span_end: candidate.max_x().max(0.0),
+                            spacing_value: None,
+                        },
+                    ));
+                }
+            }
+        }
+
+        let grid_step = if config.grid_use_adaptive_step {
+            grid.compute_metrics(camera.zoom, 1.0).minor_world_step
+        } else {
+            grid.base_spacing.max(1e-6)
+        };
+
+        let mut left = candidate.min_x();
+        let mut right = candidate.max_x();
+        let mut top = candidate.min_y();
+        let mut bottom = candidate.max_y();
+        let mut guides = Vec::new();
+        let mut snapped_x_err: Option<f64> = None;
+        let mut snapped_y_err: Option<f64> = None;
+
+        if affects_x {
+            let target_edge = if let Some((err, tx, guide)) = best_x {
+                snapped_x_err = Some(err);
+                guides.push(guide);
+                Some(tx)
+            } else if config.snap_to_grid {
+                let cur = if handle.affects_left() { left } else { right };
+                let snapped = Self::snap_scalar(cur, grid_step);
+                snapped_x_err = Some((snapped - cur).abs());
+                Some(snapped)
+            } else {
+                None
+            };
+            if let Some(edge) = target_edge {
+                if from_center {
+                    let cx = original.center().x;
+                    let half = (edge - cx).abs().max(min_s * 0.5);
+                    left = cx - half;
+                    right = cx + half;
+                } else if handle.affects_left() {
+                    if right - edge >= min_s {
+                        left = edge;
+                    }
+                } else if edge - left >= min_s {
+                    right = edge;
+                }
+            }
+        }
+
+        if affects_y {
+            let target_edge = if let Some((err, ty, guide)) = best_y {
+                snapped_y_err = Some(err);
+                guides.push(guide);
+                Some(ty)
+            } else if config.snap_to_grid {
+                let cur = if handle.affects_top() { top } else { bottom };
+                let snapped = Self::snap_scalar(cur, grid_step);
+                snapped_y_err = Some((snapped - cur).abs());
+                Some(snapped)
+            } else {
+                None
+            };
+            if let Some(edge) = target_edge {
+                if from_center {
+                    let cy = original.center().y;
+                    let half = (edge - cy).abs().max(min_s * 0.5);
+                    top = cy - half;
+                    bottom = cy + half;
+                } else if handle.affects_top() {
+                    if bottom - edge >= min_s {
+                        top = edge;
+                    }
+                } else if edge - top >= min_s {
+                    bottom = edge;
+                }
+            }
+        }
+
+        if keep_aspect
+            && original.width > 1e-6
+            && original.height > 1e-6
+            && (snapped_x_err.is_some() || snapped_y_err.is_some())
+        {
+            let aspect = original.width / original.height;
+            let drive_x = match (snapped_x_err, snapped_y_err) {
+                (Some(ex), Some(ey)) => ex <= ey,
+                (Some(_), None) => true,
+                (None, Some(_)) => false,
+                (None, None) => true,
+            };
+            let (tw, th) = if drive_x {
+                let w = (right - left).max(min_s).max(min_s * aspect);
+                guides.retain(|g| g.axis == SnapAxis::Vertical);
+                (w, w / aspect)
+            } else {
+                let h = (bottom - top).max(min_s).max(min_s / aspect);
+                guides.retain(|g| g.axis == SnapAxis::Horizontal);
+                (h * aspect, h)
+            };
+
+            if from_center || !affects_x {
+                let cx = original.center().x;
+                left = cx - tw * 0.5;
+                right = cx + tw * 0.5;
+            } else if handle.affects_left() {
+                right = original.max_x();
+                left = right - tw;
+            } else {
+                left = original.min_x();
+                right = left + tw;
+            }
+
+            if from_center || !affects_y {
+                let cy = original.center().y;
+                top = cy - th * 0.5;
+                bottom = cy + th * 0.5;
+            } else if handle.affects_top() {
+                bottom = original.max_y();
+                top = bottom - th;
+            } else {
+                top = original.min_y();
+                bottom = top + th;
+            }
+        }
+
+        (
+            WorldRect::new(left, top, (right - left).max(min_s), (bottom - top).max(min_s)),
+            guides,
+        )
+    }
 }
 
 fn detect_equal_spacing_x(
@@ -453,29 +761,51 @@ fn detect_equal_spacing_x(
         }
     }
 
-    // Case B: candidate extends an existing gap `g = b.min_x() - a.max_x()` to the right of `b`.
+    // Case B: candidate extends an existing gap `g = b.min_x() - a.max_x()` symmetrically to the
+    // right of `b` OR to the left of `a`.
     for pair in row.windows(2) {
         let gap = pair[1].min_x() - pair[0].max_x();
         if gap <= 0.0 {
             continue;
         }
-        let desired_x = pair[1].max_x() + gap;
-        let diff = desired_x - candidate.min_x();
-        let abs_diff = diff.abs();
-        if abs_diff <= tol
+        let desired_right_x = pair[1].max_x() + gap;
+        let diff_right = desired_right_x - candidate.min_x();
+        let abs_right = diff_right.abs();
+        if abs_right <= tol
             && best_dx
                 .as_ref()
-                .is_none_or(|(best_err, _, _)| abs_diff < *best_err)
+                .is_none_or(|(best_err, _, _)| abs_right < *best_err)
         {
             *best_dx = Some((
-                abs_diff,
-                diff,
+                abs_right,
+                diff_right,
                 SnapGuide {
                     axis: SnapAxis::Horizontal,
                     kind: SnapGuideKind::EqualSpacing,
                     world_coord: candidate.center().y,
                     span_start: pair[1].max_x(),
-                    span_end: desired_x,
+                    span_end: desired_right_x,
+                    spacing_value: Some(gap),
+                },
+            ));
+        }
+        let desired_left_x = pair[0].min_x() - gap - candidate.width;
+        let diff_left = desired_left_x - candidate.min_x();
+        let abs_left = diff_left.abs();
+        if abs_left <= tol
+            && best_dx
+                .as_ref()
+                .is_none_or(|(best_err, _, _)| abs_left < *best_err)
+        {
+            *best_dx = Some((
+                abs_left,
+                diff_left,
+                SnapGuide {
+                    axis: SnapAxis::Horizontal,
+                    kind: SnapGuideKind::EqualSpacing,
+                    world_coord: candidate.center().y,
+                    span_start: desired_left_x + candidate.width,
+                    span_end: pair[0].min_x(),
                     spacing_value: Some(gap),
                 },
             ));
@@ -533,23 +863,44 @@ fn detect_equal_spacing_y(
         if gap <= 0.0 {
             continue;
         }
-        let desired_y = pair[1].max_y() + gap;
-        let diff = desired_y - candidate.min_y();
-        let abs_diff = diff.abs();
-        if abs_diff <= tol
+        let desired_bottom_y = pair[1].max_y() + gap;
+        let diff_bottom = desired_bottom_y - candidate.min_y();
+        let abs_bottom = diff_bottom.abs();
+        if abs_bottom <= tol
             && best_dy
                 .as_ref()
-                .is_none_or(|(best_err, _, _)| abs_diff < *best_err)
+                .is_none_or(|(best_err, _, _)| abs_bottom < *best_err)
         {
             *best_dy = Some((
-                abs_diff,
-                diff,
+                abs_bottom,
+                diff_bottom,
                 SnapGuide {
                     axis: SnapAxis::Vertical,
                     kind: SnapGuideKind::EqualSpacing,
                     world_coord: candidate.center().x,
                     span_start: pair[1].max_y(),
-                    span_end: desired_y,
+                    span_end: desired_bottom_y,
+                    spacing_value: Some(gap),
+                },
+            ));
+        }
+        let desired_top_y = pair[0].min_y() - gap - candidate.height;
+        let diff_top = desired_top_y - candidate.min_y();
+        let abs_top = diff_top.abs();
+        if abs_top <= tol
+            && best_dy
+                .as_ref()
+                .is_none_or(|(best_err, _, _)| abs_top < *best_err)
+        {
+            *best_dy = Some((
+                abs_top,
+                diff_top,
+                SnapGuide {
+                    axis: SnapAxis::Vertical,
+                    kind: SnapGuideKind::EqualSpacing,
+                    world_coord: candidate.center().x,
+                    span_start: desired_top_y + candidate.height,
+                    span_end: pair[0].min_y(),
                     spacing_value: Some(gap),
                 },
             ));

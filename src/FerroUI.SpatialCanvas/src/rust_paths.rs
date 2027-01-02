@@ -10,6 +10,7 @@ ferroui_base::ferro_rust_paths! {
         crate::GridStyle,
         crate::GridRenderMode,
         crate::MarqueeMode,
+        crate::WheelNavigationMode,
     ],
     contracts: [
     ],

@@ -32,6 +32,7 @@ const MARKUP_TYPES: &[&MarkupType] = &[
     <crate::GridStyle as MarkupTyped>::MARKUP,
     <crate::GridRenderMode as MarkupTyped>::MARKUP,
     <crate::MarqueeMode as MarkupTyped>::MARKUP,
+    <crate::WheelNavigationMode as MarkupTyped>::MARKUP,
 ];
 
 /// Registers [`crate::SpatialCanvas`], [`crate::SpatialMinimap`],

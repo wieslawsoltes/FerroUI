@@ -221,6 +221,8 @@ pub struct SpatialIndex {
     free_nodes: Vec<u32>,
     root: u32,
     hidden_layers: FxHashSet<LayerId>,
+    locked_layers: FxHashSet<LayerId>,
+    cached_content_bounds: std::cell::Cell<Option<(u64, Option<WorldRect>)>>,
     next_order: u64,
     revision: u64,
 }
@@ -242,6 +244,8 @@ impl SpatialIndex {
             free_nodes: Vec::new(),
             root: NO_NODE,
             hidden_layers: FxHashSet::default(),
+            locked_layers: FxHashSet::default(),
+            cached_content_bounds: std::cell::Cell::new(None),
             next_order: 1,
             revision: 0,
         }
@@ -279,6 +283,41 @@ impl SpatialIndex {
         !self.hidden_layers.contains(&layer)
     }
 
+    /// Locks or unlocks an entire logical layer in O(1). Locked layers remain visible and
+    /// snappable as reference guides, but cannot be selected, dragged, or resized.
+    pub fn set_layer_locked(&mut self, layer: LayerId, locked: bool) {
+        let changed = if locked {
+            self.locked_layers.insert(layer)
+        } else {
+            self.locked_layers.remove(&layer)
+        };
+        if changed {
+            self.revision = self.revision.wrapping_add(1);
+        }
+    }
+
+    #[inline]
+    pub fn is_layer_locked(&self, layer: LayerId) -> bool {
+        self.locked_layers.contains(&layer)
+    }
+
+    /// Returns whether `item` is currently interactive for selection (visible, selectable,
+    /// unlocked item AND visible, unlocked layer).
+    #[inline]
+    pub fn is_item_selectable(&self, item: &SpatialItem) -> bool {
+        item.is_selectable()
+            && self.is_layer_visible(item.layer)
+            && !self.is_layer_locked(item.layer)
+    }
+
+    /// Returns whether `item` can currently be moved or resized.
+    #[inline]
+    pub fn is_item_movable(&self, item: &SpatialItem) -> bool {
+        item.is_movable()
+            && self.is_layer_visible(item.layer)
+            && !self.is_layer_locked(item.layer)
+    }
+
     #[inline]
     pub fn get(&self, id: SpatialId) -> Option<&SpatialItem> {
         let &slot = self.id_to_slot.get(&id)?;
@@ -290,11 +329,16 @@ impl SpatialIndex {
         self.slots.iter().filter_map(Option::as_ref)
     }
 
-    /// Computes the union bounding box of all visible items in O(1) when all layers are visible,
-    /// or tight bounds over visible items when layers/flags filter items out.
+    /// Computes the tight union bounding box of all visible items, cached by index `revision`
+    /// so repeated minimap/overview frames run in O(1).
     pub fn content_bounds(&self) -> Option<WorldRect> {
         if self.is_empty() {
             return None;
+        }
+        if let Some((rev, cached)) = self.cached_content_bounds.get() {
+            if rev == self.revision {
+                return cached;
+            }
         }
         let mut acc: Option<WorldRect> = None;
         for item in self.iter() {
@@ -306,7 +350,145 @@ impl SpatialIndex {
                 None => item.bounds,
             });
         }
+        self.cached_content_bounds.set(Some((self.revision, acc)));
         acc
+    }
+
+    /// Raises `ids` above all other items in their respective layers by assigning z-indices
+    /// strictly greater than the current maximum z-index in each layer. Returns modified count.
+    pub fn bring_to_front(&mut self, ids: &[SpatialId]) -> usize {
+        if ids.is_empty() {
+            return 0;
+        }
+        let id_set: FxHashSet<SpatialId> = ids.iter().copied().collect();
+        let mut max_z_by_layer: FxHashMap<LayerId, i32> = FxHashMap::default();
+        for item in self.iter() {
+            if id_set.contains(&item.id) {
+                continue;
+            }
+            max_z_by_layer
+                .entry(item.layer)
+                .and_modify(|z| *z = (*z).max(item.z_index))
+                .or_insert(item.z_index);
+        }
+        let mut ordered: Vec<(SpatialId, LayerId, i32, u64)> = ids
+            .iter()
+            .filter_map(|&id| {
+                let it = self.get(id)?;
+                Some((id, it.layer, it.z_index, it.order))
+            })
+            .collect();
+        ordered.sort_unstable_by_key(|&(_, _, z, ord)| (z, ord));
+
+        let mut changed = 0usize;
+        for (id, layer, _, _) in ordered {
+            let next_z = max_z_by_layer
+                .get(&layer)
+                .map_or(1, |&m| m.saturating_add(1));
+            max_z_by_layer.insert(layer, next_z);
+            let next_ord = self.next_order;
+            self.next_order = self.next_order.wrapping_add(1);
+            if let Some(&slot) = self.id_to_slot.get(&id) {
+                if let Some(item) = self.slots[slot as usize].as_mut() {
+                    if item.z_index != next_z || item.order != next_ord {
+                        item.z_index = next_z;
+                        item.order = next_ord;
+                        changed += 1;
+                    }
+                }
+            }
+        }
+        if changed > 0 {
+            self.revision = self.revision.wrapping_add(1);
+        }
+        changed
+    }
+
+    /// Lowers `ids` beneath all other items in their respective layers. Returns modified count.
+    pub fn send_to_back(&mut self, ids: &[SpatialId]) -> usize {
+        if ids.is_empty() {
+            return 0;
+        }
+        let id_set: FxHashSet<SpatialId> = ids.iter().copied().collect();
+        let mut min_z_by_layer: FxHashMap<LayerId, i32> = FxHashMap::default();
+        for item in self.iter() {
+            if id_set.contains(&item.id) {
+                continue;
+            }
+            min_z_by_layer
+                .entry(item.layer)
+                .and_modify(|z| *z = (*z).min(item.z_index))
+                .or_insert(item.z_index);
+        }
+        let mut ordered: Vec<(SpatialId, LayerId, i32, u64)> = ids
+            .iter()
+            .filter_map(|&id| {
+                let it = self.get(id)?;
+                Some((id, it.layer, it.z_index, it.order))
+            })
+            .collect();
+        // Process from top down so relative order among moved items is preserved at the bottom.
+        ordered.sort_unstable_by_key(|&(_, _, z, ord)| std::cmp::Reverse((z, ord)));
+
+        let mut changed = 0usize;
+        for (id, layer, _, _) in ordered {
+            let next_z = min_z_by_layer
+                .get(&layer)
+                .map_or(-1, |&m| m.saturating_sub(1));
+            min_z_by_layer.insert(layer, next_z);
+            if let Some(&slot) = self.id_to_slot.get(&id) {
+                if let Some(item) = self.slots[slot as usize].as_mut() {
+                    if item.z_index != next_z {
+                        item.z_index = next_z;
+                        changed += 1;
+                    }
+                }
+            }
+        }
+        if changed > 0 {
+            self.revision = self.revision.wrapping_add(1);
+        }
+        changed
+    }
+
+    /// Steps each item's `z_index` up by `+1`.
+    pub fn bring_forward(&mut self, ids: &[SpatialId]) -> usize {
+        let mut changed = 0usize;
+        for &id in ids {
+            if let Some(&slot) = self.id_to_slot.get(&id) {
+                if let Some(item) = self.slots[slot as usize].as_mut() {
+                    let next = item.z_index.saturating_add(1);
+                    if next != item.z_index {
+                        item.z_index = next;
+                        changed += 1;
+                    }
+                }
+            }
+        }
+        if changed > 0 {
+            self.revision = self.revision.wrapping_add(1);
+        }
+        changed
+    }
+
+    /// Steps each item's `z_index` down by `-1`.
+    pub fn send_backward(&mut self, ids: &[SpatialId]) -> usize {
+        let mut changed = 0usize;
+        for &id in ids {
+            if let Some(&slot) = self.id_to_slot.get(&id) {
+                if let Some(item) = self.slots[slot as usize].as_mut() {
+                    let next = item.z_index.saturating_sub(1);
+                    if next != item.z_index {
+                        item.z_index = next;
+                        changed += 1;
+                    }
+                }
+            }
+        }
+        if changed > 0 {
+            self.revision = self.revision.wrapping_add(1);
+        }
+        changed
     }
 
     /// Clears all items and resets the tree while preserving allocated capacity.
@@ -545,7 +727,7 @@ impl SpatialIndex {
         if selectable_only {
             let mut i = start_len;
             while i < out.len() {
-                if self.get(out[i]).is_some_and(|it| it.is_selectable()) {
+                if self.get(out[i]).is_some_and(|it| self.is_item_selectable(it)) {
                     i += 1;
                 } else {
                     out.swap_remove(i);
@@ -573,11 +755,11 @@ impl SpatialIndex {
                     if entry.bounds.contains_point(point) {
                         if let Some(item) = &self.slots[entry.child_or_slot as usize] {
                             let ok = if selectable_only {
-                                item.is_selectable()
+                                self.is_item_selectable(item)
                             } else {
-                                item.is_visible()
+                                item.is_visible() && self.is_layer_visible(item.layer)
                             };
-                            if ok && self.is_layer_visible(item.layer) {
+                            if ok {
                                 let key = item.painter_sort_key();
                                 if best.is_none_or(|(best_key, _)| key > best_key) {
                                     best = Some((key, item.id));
@@ -906,8 +1088,8 @@ impl SpatialIndex {
             cur = parent;
         }
 
-        // Collapse single-child non-leaf root.
-        if cur == self.root
+        // Collapse any chain of single-child non-leaf root nodes.
+        while cur == self.root
             && !self.nodes[cur as usize].is_leaf
             && self.nodes[cur as usize].entries.len() == 1
         {
@@ -915,6 +1097,9 @@ impl SpatialIndex {
             self.nodes[only_child as usize].parent = NO_NODE;
             self.free_nodes.push(cur);
             self.root = only_child;
+            cur = only_child;
+        }
+        if cur == self.root {
             return;
         }
 

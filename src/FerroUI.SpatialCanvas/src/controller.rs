@@ -7,12 +7,14 @@
 //! to `SpatialCanvas` and `SpatialMinimap`.
 
 use crate::camera::{CameraPhysics, CameraPhysicsConfig, CameraPose, CameraStepResult, SpatialCamera};
-use crate::geometry::{ScreenPoint, ScreenRect, ScreenSize, SpatialId, WorldPoint, WorldRect, WorldVec};
+use crate::geometry::{
+    LayerId, ScreenPoint, ScreenRect, ScreenSize, SpatialId, WorldPoint, WorldRect, WorldVec,
+};
 use crate::grid::GridConfig;
 use crate::lod::LodPolicy;
 use crate::selection::{
-    compute_alignment_moves, MarqueeMode, MarqueeSession, SelectionMode, SelectionModel,
-    SelectionModifierScheme, SpatialAlignMode,
+    compute_alignment_moves, MarqueeMode, MarqueeSession, ResizeHandle, SelectionMode,
+    SelectionModel, SelectionModifierScheme, SpatialAlignMode,
 };
 use crate::snapping::{SnapConfig, SnapContext, SnapEngine, SnapGuide};
 use crate::spatial_index::{
@@ -28,6 +30,14 @@ pub struct ItemMoveRecord {
     pub new_origin: WorldPoint,
 }
 
+/// An atomic undoable item resize committed by an interactive handle drag.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ItemResizeRecord {
+    pub id: SpatialId,
+    pub old_bounds: WorldRect,
+    pub new_bounds: WorldRect,
+}
+
 /// Active multi-item drag gesture with rollback support.
 #[derive(Clone, Debug)]
 pub struct ItemDragSession {
@@ -36,6 +46,20 @@ pub struct ItemDragSession {
     pub originals: Vec<(SpatialId, WorldRect)>,
     pub dragged_ids: FxHashSet<SpatialId>,
     pub moved: bool,
+    pub active_guides: Vec<SnapGuide>,
+}
+
+/// Active 8-handle single or proportional multi-item resize gesture with rollback support.
+#[derive(Clone, Debug)]
+pub struct ItemResizeSession {
+    pub handle: ResizeHandle,
+    pub start_world: WorldPoint,
+    pub original_union: WorldRect,
+    pub current_union: WorldRect,
+    pub originals: Vec<(SpatialId, WorldRect)>,
+    pub resized_ids: FxHashSet<SpatialId>,
+    pub min_size: f64,
+    pub resized: bool,
     pub active_guides: Vec<SnapGuide>,
 }
 
@@ -130,7 +154,7 @@ impl MinimapProjection {
 }
 
 /// Unified controller owning camera, physics, R-Tree index, LOD culler, grid/snap configuration,
-/// selection model, and active gestures.
+/// selection model, hover state, and active gestures.
 #[derive(Clone, Debug)]
 pub struct SpatialCanvasController {
     pub camera: SpatialCamera,
@@ -145,10 +169,12 @@ pub struct SpatialCanvasController {
     pub viewport: ScreenSize,
     pub dpi_scale: f64,
     pub last_pointer_screen: Option<ScreenPoint>,
+    hovered_item: Option<SpatialId>,
     culler: CullingEngine,
     plan: VirtualizationPlan,
     marquee: Option<MarqueeSession>,
     item_drag: Option<ItemDragSession>,
+    item_resize: Option<ItemResizeSession>,
     pinned_ids: FxHashSet<SpatialId>,
     camera_revision: u64,
     plan_dirty: bool,
@@ -175,10 +201,12 @@ impl SpatialCanvasController {
             viewport: ScreenSize::ZERO,
             dpi_scale: 1.0,
             last_pointer_screen: None,
+            hovered_item: None,
             culler: CullingEngine::new(),
             plan: VirtualizationPlan::default(),
             marquee: None,
             item_drag: None,
+            item_resize: None,
             pinned_ids: FxHashSet::default(),
             camera_revision: 0,
             plan_dirty: true,
@@ -244,6 +272,11 @@ impl SpatialCanvasController {
     pub fn bulk_load_items(&mut self, items: impl IntoIterator<Item = SpatialItem>) {
         self.index.bulk_load(items);
         self.selection.prune_missing(&self.index);
+        if let Some(hid) = self.hovered_item {
+            if self.index.get(hid).is_none() {
+                self.hovered_item = None;
+            }
+        }
         self.culler.clear_history();
         self.plan_dirty = true;
     }
@@ -254,6 +287,9 @@ impl SpatialCanvasController {
         if removed.is_some() {
             self.selection.prune_missing(&self.index);
             self.pinned_ids.remove(&id);
+            if self.hovered_item == Some(id) {
+                self.hovered_item = None;
+            }
             self.plan_dirty = true;
         }
         removed
@@ -267,6 +303,187 @@ impl SpatialCanvasController {
         } else {
             false
         }
+    }
+
+    // ---- Layers & Z-Order ----
+
+    /// Shows or hides all items on `layer`. Hiding deselects items belonging to that layer.
+    pub fn set_layer_visible(&mut self, layer: LayerId, visible: bool) -> bool {
+        let was = self.index.is_layer_visible(layer);
+        if was == visible {
+            return false;
+        }
+        self.index.set_layer_visible(layer, visible);
+        if !visible {
+            self.deselect_layer(layer);
+        }
+        self.plan_dirty = true;
+        true
+    }
+
+    #[inline]
+    pub fn is_layer_visible(&self, layer: LayerId) -> bool {
+        self.index.is_layer_visible(layer)
+    }
+
+    /// Locks or unlocks `layer` (locked layers remain visible & snappable, but cannot be
+    /// selected, dragged, or resized). Locking deselects items belonging to that layer.
+    pub fn set_layer_locked(&mut self, layer: LayerId, locked: bool) -> bool {
+        let was = self.index.is_layer_locked(layer);
+        if was == locked {
+            return false;
+        }
+        self.index.set_layer_locked(layer, locked);
+        if locked {
+            self.deselect_layer(layer);
+        }
+        self.plan_dirty = true;
+        true
+    }
+
+    #[inline]
+    pub fn is_layer_locked(&self, layer: LayerId) -> bool {
+        self.index.is_layer_locked(layer)
+    }
+
+    fn deselect_layer(&mut self, layer: LayerId) {
+        let remaining: Vec<SpatialId> = self
+            .selection
+            .iter()
+            .filter(|&id| self.index.get(id).is_some_and(|it| it.layer != layer))
+            .collect();
+        self.selection.set_from_iter(remaining);
+        if let Some(hid) = self.hovered_item {
+            if self.index.get(hid).is_some_and(|it| it.layer == layer) {
+                self.hovered_item = None;
+            }
+        }
+    }
+
+    /// Moves all currently selected movable items to the top of the z-order stack,
+    /// preserving their relative ordering.
+    pub fn bring_selection_to_front(&mut self) -> bool {
+        let ids: Vec<SpatialId> = self
+            .selection
+            .iter()
+            .filter(|&id| self.index.get(id).is_some_and(|it| self.index.is_item_movable(it)))
+            .collect();
+        let changed = self.index.bring_to_front(&ids) > 0;
+        if changed {
+            self.plan_dirty = true;
+        }
+        changed
+    }
+
+    /// Moves all currently selected movable items to the bottom of the z-order stack,
+    /// preserving their relative ordering.
+    pub fn send_selection_to_back(&mut self) -> bool {
+        let ids: Vec<SpatialId> = self
+            .selection
+            .iter()
+            .filter(|&id| self.index.get(id).is_some_and(|it| self.index.is_item_movable(it)))
+            .collect();
+        let changed = self.index.send_to_back(&ids) > 0;
+        if changed {
+            self.plan_dirty = true;
+        }
+        changed
+    }
+
+    /// Steps selected movable items one z-index layer forward.
+    pub fn bring_selection_forward(&mut self) -> bool {
+        let ids: Vec<SpatialId> = self
+            .selection
+            .iter()
+            .filter(|&id| self.index.get(id).is_some_and(|it| self.index.is_item_movable(it)))
+            .collect();
+        let changed = self.index.bring_forward(&ids) > 0;
+        if changed {
+            self.plan_dirty = true;
+        }
+        changed
+    }
+
+    /// Steps selected movable items one z-index layer backward.
+    pub fn send_selection_backward(&mut self) -> bool {
+        let ids: Vec<SpatialId> = self
+            .selection
+            .iter()
+            .filter(|&id| self.index.get(id).is_some_and(|it| self.index.is_item_movable(it)))
+            .collect();
+        let changed = self.index.send_backward(&ids) > 0;
+        if changed {
+            self.plan_dirty = true;
+        }
+        changed
+    }
+
+    // ---- Hover Tracking ----
+
+    #[inline]
+    pub fn hovered_item(&self) -> Option<SpatialId> {
+        self.hovered_item
+    }
+
+    /// Updates [`Self::hovered_item`] from a viewport screen point. Returns `true` if changed.
+    pub fn update_hover(&mut self, screen: ScreenPoint) -> bool {
+        let world = self.camera.screen_to_world(screen, self.viewport);
+        let hit = self.index.hit_test(world, true);
+        if self.hovered_item != hit {
+            self.hovered_item = hit;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Clears [`Self::hovered_item`]. Returns `true` if an item was hovered.
+    pub fn clear_hover(&mut self) -> bool {
+        self.hovered_item.take().is_some()
+    }
+
+    /// Computes viewport-edge auto-panning deltas `(dx_dip, dy_dip)` when `screen` approaches or
+    /// exits the viewport border during active drag, resize, or marquee gestures.
+    pub fn compute_edge_auto_pan(
+        &self,
+        screen: ScreenPoint,
+        edge_margin_px: f64,
+        max_speed_px_per_sec: f64,
+        dt_secs: f64,
+    ) -> (f64, f64) {
+        if self.viewport.is_empty()
+            || !edge_margin_px.is_finite()
+            || edge_margin_px <= 0.0
+            || !max_speed_px_per_sec.is_finite()
+            || max_speed_px_per_sec <= 0.0
+            || !dt_secs.is_finite()
+            || dt_secs <= 0.0
+        {
+            return (0.0, 0.0);
+        }
+        let m = edge_margin_px.min(self.viewport.width * 0.25).min(self.viewport.height * 0.25);
+        if m <= 1.0 {
+            return (0.0, 0.0);
+        }
+        let dx = if screen.x < m {
+            let t = ((m - screen.x) / m).clamp(0.0, 2.0);
+            t * t * max_speed_px_per_sec * dt_secs
+        } else if screen.x > self.viewport.width - m {
+            let t = ((screen.x - (self.viewport.width - m)) / m).clamp(0.0, 2.0);
+            -t * t * max_speed_px_per_sec * dt_secs
+        } else {
+            0.0
+        };
+        let dy = if screen.y < m {
+            let t = ((m - screen.y) / m).clamp(0.0, 2.0);
+            t * t * max_speed_px_per_sec * dt_secs
+        } else if screen.y > self.viewport.height - m {
+            let t = ((screen.y - (self.viewport.height - m)) / m).clamp(0.0, 2.0);
+            -t * t * max_speed_px_per_sec * dt_secs
+        } else {
+            0.0
+        };
+        (dx, dy)
     }
 
     /// Recomputes the virtualized culling & LOD plan if dirty or forced.
@@ -425,10 +642,19 @@ impl SpatialCanvasController {
     }
 
     #[inline]
+    pub fn active_resize(&self) -> Option<&ItemResizeSession> {
+        self.item_resize.as_ref()
+    }
+
+    #[inline]
     pub fn active_snap_guides(&self) -> &[SnapGuide] {
-        self.item_drag
-            .as_ref()
-            .map_or(&[], |d| d.active_guides.as_slice())
+        if let Some(d) = self.item_drag.as_ref() {
+            d.active_guides.as_slice()
+        } else if let Some(r) = self.item_resize.as_ref() {
+            r.active_guides.as_slice()
+        } else {
+            &[]
+        }
     }
 
     /// Starts dragging all currently selected movable items anchored at `start_world`.
@@ -438,7 +664,7 @@ impl SpatialCanvasController {
             .iter()
             .filter_map(|id| {
                 let item = self.index.get(id)?;
-                item.is_movable().then_some((id, item.bounds))
+                self.index.is_item_movable(item).then_some((id, item.bounds))
             })
             .collect();
         if originals.is_empty() {
@@ -535,6 +761,161 @@ impl SpatialCanvasController {
         true
     }
 
+    // ---- Interactive 8-Handle Single & Proportional Multi-Item Resize ----
+
+    /// Begins an interactive 8-handle resize session over all selected movable items.
+    pub fn begin_item_resize(
+        &mut self,
+        handle: ResizeHandle,
+        start_world: WorldPoint,
+        min_size: f64,
+    ) -> bool {
+        let originals: Vec<(SpatialId, WorldRect)> = self
+            .selection
+            .iter()
+            .filter_map(|id| {
+                let item = self.index.get(id)?;
+                self.index.is_item_movable(item).then_some((id, item.bounds))
+            })
+            .collect();
+        if originals.is_empty() {
+            return false;
+        }
+        let mut union = originals[0].1;
+        let mut resized_ids = FxHashSet::default();
+        for &(id, bounds) in &originals {
+            union = union.union(bounds);
+            resized_ids.insert(id);
+        }
+        self.physics.stop();
+        self.item_resize = Some(ItemResizeSession {
+            handle,
+            start_world,
+            original_union: union,
+            current_union: union,
+            originals,
+            resized_ids,
+            min_size: min_size.max(1e-3),
+            resized: false,
+            active_guides: Vec::new(),
+        });
+        true
+    }
+
+    /// Updates an active resize gesture to `current_world`, applying optional aspect lock (`Shift`),
+    /// center scaling (`Alt`), minimum size clamping, and smart edge/grid snapping.
+    pub fn update_item_resize(
+        &mut self,
+        current_world: WorldPoint,
+        keep_aspect: bool,
+        from_center: bool,
+    ) -> bool {
+        let Some(session) = self.item_resize.as_mut() else {
+            return false;
+        };
+        let raw_delta = current_world - session.start_world;
+        let candidate = ResizeHandle::compute_resized_rect(
+            session.original_union,
+            session.handle,
+            raw_delta,
+            keep_aspect,
+            from_center,
+            session.min_size,
+        );
+        let (snapped, guides) = SnapEngine::snap_resize_bounds(
+            session.original_union,
+            candidate,
+            session.handle,
+            &SnapContext {
+                config: &self.snap,
+                grid: &self.grid,
+                camera: &self.camera,
+                viewport: self.viewport,
+                index: &self.index,
+                excluded_ids: &session.resized_ids,
+            },
+            keep_aspect,
+            from_center,
+            session.min_size,
+        );
+        session.active_guides = guides;
+        session.current_union = snapped;
+
+        let mut changed = false;
+        if session.originals.len() == 1 {
+            let (id, orig) = session.originals[0];
+            if bounds_differ(orig, snapped) {
+                session.resized = true;
+            }
+            if self.index.update_bounds(id, snapped) {
+                changed = true;
+            }
+        } else {
+            let orig_u = session.original_union;
+            let sx = if orig_u.width > 1e-6 {
+                snapped.width / orig_u.width
+            } else {
+                1.0
+            };
+            let sy = if orig_u.height > 1e-6 {
+                snapped.height / orig_u.height
+            } else {
+                1.0
+            };
+            for &(id, orig) in &session.originals {
+                let nx = snapped.x + (orig.x - orig_u.x) * sx;
+                let ny = snapped.y + (orig.y - orig_u.y) * sy;
+                let min_w = session.min_size.min(orig.width).max(1e-3);
+                let min_h = session.min_size.min(orig.height).max(1e-3);
+                let nb = WorldRect::new(nx, ny, (orig.width * sx).max(min_w), (orig.height * sy).max(min_h));
+                if bounds_differ(orig, nb) {
+                    session.resized = true;
+                }
+                if self.index.update_bounds(id, nb) {
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            self.plan_dirty = true;
+        }
+        changed
+    }
+
+    /// Commits an active item resize and returns atomic resize records for host undo history.
+    pub fn finish_item_resize(&mut self) -> Vec<ItemResizeRecord> {
+        let Some(session) = self.item_resize.take() else {
+            return Vec::new();
+        };
+        if !session.resized {
+            return Vec::new();
+        }
+        session
+            .originals
+            .into_iter()
+            .filter_map(|(id, orig)| {
+                let current = self.index.get(id)?.bounds;
+                bounds_differ(orig, current).then_some(ItemResizeRecord {
+                    id,
+                    old_bounds: orig,
+                    new_bounds: current,
+                })
+            })
+            .collect()
+    }
+
+    /// Cancels an active item resize and restores every item to its exact starting bounds.
+    pub fn cancel_item_resize(&mut self) -> bool {
+        let Some(session) = self.item_resize.take() else {
+            return false;
+        };
+        for (id, orig) in session.originals {
+            self.index.update_bounds(id, orig);
+        }
+        self.plan_dirty = true;
+        true
+    }
+
     /// Aligns or distributes currently selected movable items and returns the applied move records.
     pub fn align_selection(&mut self, mode: SpatialAlignMode) -> Vec<ItemMoveRecord> {
         let moves = compute_alignment_moves(&self.index, &self.selection, mode);
@@ -569,7 +950,7 @@ impl SpatialCanvasController {
         let ids = self.selection.to_vec();
         for id in ids {
             if let Some(item) = self.index.get(id) {
-                if !item.is_movable() {
+                if !self.index.is_item_movable(item) {
                     continue;
                 }
                 let old_origin = item.bounds.origin();
@@ -606,4 +987,12 @@ impl SpatialCanvasController {
         self.mark_camera_changed();
         true
     }
+}
+
+#[inline]
+fn bounds_differ(a: WorldRect, b: WorldRect) -> bool {
+    (a.x - b.x).abs() > 1e-9
+        || (a.y - b.y).abs() > 1e-9
+        || (a.width - b.width).abs() > 1e-9
+        || (a.height - b.height).abs() > 1e-9
 }

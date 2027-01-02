@@ -11,14 +11,15 @@
 
 use crate::batch_render::{resolve_theme_palette, SpatialBatchBuilder};
 use crate::camera::{CameraPose, SpatialCamera};
-use crate::controller::{ItemMoveRecord, SpatialCanvasController};
+use crate::controller::{ItemMoveRecord, ItemResizeRecord, SpatialCanvasController};
 use crate::geometry::{
-    ColorRgba, ScreenPoint, ScreenSize, SpatialId, WorldPoint, WorldRect, WorldVec,
+    ColorRgba, LayerId, ScreenPoint, ScreenSize, SpatialId, WorldPoint, WorldRect, WorldVec,
 };
 use crate::grid::{GridConfig, GridRenderMode, GridStyle, SpatialThemePalette};
 use crate::lod::LodPolicy;
 use crate::selection::{
-    MarqueeMode, SelectionMode, SelectionModifierScheme, SpatialAlignMode,
+    project_world_rect_quad, MarqueeMode, ResizeHandle, SelectionMode, SelectionModifierScheme,
+    SpatialAlignMode,
 };
 use crate::shader::SpatialGridShaderEffect;
 use crate::snapping::{SnapAxis, SnapConfig, SnapGuide, SnapGuideKind};
@@ -30,9 +31,9 @@ use crate::visual_pool::{
 };
 use ferroui_base::input::gesture_recognizers::PinchGestureRecognizer;
 use ferroui_base::input::{
-    IPointer, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyModifiers,
-    MouseButton, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs,
-    PointerReleasedEventArgs, PointerWheelEventArgs,
+    Cursor, IPointer, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs,
+    KeyModifiers, MouseButton, PointerCaptureLostEventArgs, PointerEventArgs,
+    PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, StandardCursorType,
 };
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -78,6 +79,22 @@ ferro_markup_enum!(MarqueeMode {
     AlwaysContain,
 }, { namespace: "FerroUI.Controls" });
 
+/// How scroll wheel and two-finger trackpad scroll gestures navigate [`SpatialCanvas`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum WheelNavigationMode {
+    /// Mouse-wheel / CAD / Blender default: vertical wheel zooms around cursor;
+    /// holding `Shift` pans horizontally.
+    #[default]
+    Zoom,
+    /// Figma / trackpad mode: 2D scroll pans the camera; holding `Ctrl`/`Cmd` zooms around cursor.
+    PanWithCtrlZoom,
+}
+
+ferro_markup_enum!(WheelNavigationMode {
+    Zoom,
+    PanWithCtrlZoom,
+}, { namespace: "FerroUI.Controls" });
+
 /// Input binding configuration for [`SpatialCanvas`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CanvasInputPolicy {
@@ -86,6 +103,8 @@ pub struct CanvasInputPolicy {
     pub allow_rotation: bool,
     pub allow_selection: bool,
     pub allow_item_drag: bool,
+    /// Allow dragging the 8 selection handles to resize single or multi-selected items.
+    pub allow_resize: bool,
     /// Middle mouse button drags pan the camera.
     pub middle_drag_pans: bool,
     /// Right mouse button drags pan after `pan_drag_threshold_px` (shorter click triggers context menu).
@@ -98,6 +117,13 @@ pub struct CanvasInputPolicy {
     pub keyboard_pan_step_px: f64,
     /// Keyboard arrow nudge distance in world units when items are selected.
     pub keyboard_nudge_world: f64,
+    /// Minimum item width/height in world units during interactive 8-handle resize.
+    pub min_item_size_world: f64,
+    /// Viewport border margin in DIPs where active drag/resize/marquee auto-pans the camera.
+    /// Set to `0.0` to disable edge auto-panning.
+    pub edge_auto_pan_margin_px: f64,
+    /// Maximum edge auto-pan speed in viewport DIPs per second.
+    pub edge_auto_pan_speed_px_per_sec: f64,
 }
 
 impl Default for CanvasInputPolicy {
@@ -108,12 +134,16 @@ impl Default for CanvasInputPolicy {
             allow_rotation: false,
             allow_selection: true,
             allow_item_drag: true,
+            allow_resize: true,
             middle_drag_pans: true,
             right_drag_pans: true,
             space_drag_pans: true,
             pan_drag_threshold_px: 3.0,
             keyboard_pan_step_px: 64.0,
             keyboard_nudge_world: 1.0,
+            min_item_size_world: 8.0,
+            edge_auto_pan_margin_px: 32.0,
+            edge_auto_pan_speed_px_per_sec: 480.0,
         }
     }
 }
@@ -142,6 +172,12 @@ pub type CameraChangedCallback = Rc<dyn Fn(CameraPose)>;
 pub type SelectionChangedCallback = Rc<dyn Fn(&[SpatialId])>;
 /// Callback notified live during item dragging or after programmatic moves.
 pub type ItemsMovedCallback = Rc<dyn Fn(&[ItemMoveRecord])>;
+/// Callback notified live during interactive 8-handle resizing or upon resize commit.
+pub type ItemsResizedCallback = Rc<dyn Fn(&[ItemResizeRecord])>;
+/// Callback notified when the hovered selectable item changes.
+pub type HoverChangedCallback = Rc<dyn Fn(Option<SpatialId>)>;
+/// Callback notified when `Delete`/`Backspace` is pressed with a non-empty selection.
+pub type DeleteRequestedCallback = Rc<dyn Fn(&[SpatialId])>;
 /// Callback notified when an item is double-clicked.
 pub type ItemActivatedCallback = Rc<dyn Fn(SpatialId)>;
 /// Callback notified on a non-drag right-click: `(screen, world, hit_item)`.
@@ -163,12 +199,17 @@ enum CanvasGesture {
     },
     ItemDrag {
         pointer_id: i32,
+        collapse_on_click: Option<SpatialId>,
+    },
+    ItemResize {
+        pointer_id: i32,
     },
 }
 
 struct OverlayBrushes {
     selection_border: Rc<dyn IPen>,
     selection_fill: Rc<dyn IBrush>,
+    hover_border: Rc<dyn IPen>,
     window_fill: Rc<dyn IBrush>,
     window_border: Rc<dyn IPen>,
     crossing_fill: Rc<dyn IBrush>,
@@ -180,6 +221,9 @@ struct OverlayBrushes {
     hud_bg: Rc<dyn IBrush>,
     hud_border: Rc<dyn IPen>,
     hud_text: Rc<dyn IBrush>,
+    ruler_tick: Rc<dyn IPen>,
+    ruler_minor_tick: Rc<dyn IPen>,
+    ruler_cursor: Rc<dyn IPen>,
 }
 
 impl OverlayBrushes {
@@ -205,6 +249,7 @@ impl OverlayBrushes {
         Self {
             selection_border: pen(p.selection_accent, 1.5),
             selection_fill: brush(p.selection_fill),
+            hover_border: pen(p.selection_accent.with_alpha(140), 1.25),
             window_fill: brush(p.marquee_window_fill),
             window_border: pen(p.selection_accent, 1.25),
             crossing_fill: brush(p.marquee_crossing_fill),
@@ -216,12 +261,16 @@ impl OverlayBrushes {
             hud_bg: brush(p.hud_bg),
             hud_border: pen(p.hud_border, 1.0),
             hud_text: brush(p.hud_text),
+            ruler_tick: pen(p.hud_text.with_alpha(120), 1.0),
+            ruler_minor_tick: pen(p.hud_text.with_alpha(55), 1.0),
+            ruler_cursor: pen(p.selection_accent, 1.5),
         }
     }
 }
 
 /// Non-hit-testable overlay child sitting above mounted FerroUI visuals to paint crisp
-/// selection boxes, transform handles, smart snap guides, directional marquee, and HUD.
+/// hover outlines, selection boxes, 8 transform handles, smart snap guides, directional
+/// marquee, optional calibrated world rulers, and telemetry HUD.
 #[repr(C)]
 pub(crate) struct SpatialOverlayLayer {
     base: Control,
@@ -258,6 +307,32 @@ impl SpatialOverlayLayer {
     }
 }
 
+fn draw_world_rect_outline(
+    dc: &mut DrawingContext,
+    rect: WorldRect,
+    camera: &SpatialCamera,
+    viewport: ScreenSize,
+    pen: &Rc<dyn IPen>,
+    corner_radius: f32,
+) {
+    if camera.is_axis_aligned() {
+        let sr = camera.world_rect_to_screen_aabb(rect, viewport);
+        if sr.max_x() < -8.0
+            || sr.x > viewport.width + 8.0
+            || sr.max_y() < -8.0
+            || sr.y > viewport.height + 8.0
+        {
+            return;
+        }
+        dc.draw_rectangle_outline(pen, sr.to_ferro_rect(), corner_radius);
+    } else {
+        let quad = project_world_rect_quad(rect, camera, viewport);
+        for i in 0..4 {
+            dc.draw_line(pen, quad[i].to_ferro_point(), quad[(i + 1) % 4].to_ferro_point());
+        }
+    }
+}
+
 #[ferroui_base::ferro_override]
 impl VisualImpl for SpatialOverlayLayer {
     #[optimize(speed)]
@@ -278,6 +353,24 @@ impl VisualImpl for SpatialOverlayLayer {
         let ctrl = canvas.controller.borrow();
         let viewport = ScreenSize::new(size.width, size.height);
 
+        // 0. Subtle hover highlight outline for the hovered unselected item.
+        if let Some(hover_id) = ctrl.hovered_item() {
+            if !ctrl.selection.contains(hover_id) {
+                if let Some(item) = ctrl.index.get(hover_id) {
+                    if item.is_visible() && ctrl.index.is_layer_visible(item.layer) {
+                        draw_world_rect_outline(
+                            dc,
+                            item.bounds,
+                            &ctrl.camera,
+                            viewport,
+                            &brushes.hover_border,
+                            2.0,
+                        );
+                    }
+                }
+            }
+        }
+
         // 1. Selection outlines on visible selected items.
         if !ctrl.selection.is_empty() {
             for id in ctrl.selection.iter() {
@@ -285,51 +378,51 @@ impl VisualImpl for SpatialOverlayLayer {
                     if !item.is_visible() || !ctrl.index.is_layer_visible(item.layer) {
                         continue;
                     }
-                    let sr = ctrl.camera.world_rect_to_screen_aabb(item.bounds, viewport);
-                    if sr.max_x() < -8.0
-                        || sr.x > size.width + 8.0
-                        || sr.max_y() < -8.0
-                        || sr.y > size.height + 8.0
-                    {
-                        continue;
-                    }
-                    dc.draw_rectangle_outline(&brushes.selection_border, sr.to_ferro_rect(), 2.0);
+                    draw_world_rect_outline(
+                        dc,
+                        item.bounds,
+                        &ctrl.camera,
+                        viewport,
+                        &brushes.selection_border,
+                        2.0,
+                    );
                 }
             }
 
-            // Combined selection bounding box + 8 Figma-style resize handles.
+            // Combined selection bounding box + 8 Figma-style resize handles (axis-aligned & rotated).
             if canvas.show_selection_handles() {
                 if let Some(union_world) = ctrl.selection.bounds(&ctrl.index) {
-                    let sr = ctrl.camera.world_rect_to_screen_aabb(union_world, viewport);
                     if ctrl.selection.len() > 1 {
-                        dc.draw_rectangle(
-                            Some(&brushes.selection_fill),
-                            Some(&brushes.selection_border),
-                            sr.to_ferro_rect(),
-                            0.0,
-                            0.0,
-                            &BoxShadows::default(),
-                        );
+                        if ctrl.camera.is_axis_aligned() {
+                            let sr = ctrl.camera.world_rect_to_screen_aabb(union_world, viewport);
+                            dc.draw_rectangle(
+                                Some(&brushes.selection_fill),
+                                Some(&brushes.selection_border),
+                                sr.to_ferro_rect(),
+                                0.0,
+                                0.0,
+                                &BoxShadows::default(),
+                            );
+                        } else {
+                            draw_world_rect_outline(
+                                dc,
+                                union_world,
+                                &ctrl.camera,
+                                viewport,
+                                &brushes.selection_border,
+                                0.0,
+                            );
+                        }
                     }
                     let hs = 7.0;
                     let half = hs * 0.5;
-                    let mid_x = sr.x + sr.width * 0.5;
-                    let mid_y = sr.y + sr.height * 0.5;
-                    let corners = [
-                        (sr.x, sr.y),
-                        (mid_x, sr.y),
-                        (sr.max_x(), sr.y),
-                        (sr.max_x(), mid_y),
-                        (sr.max_x(), sr.max_y()),
-                        (mid_x, sr.max_y()),
-                        (sr.x, sr.max_y()),
-                        (sr.x, mid_y),
-                    ];
-                    for (hx, hy) in corners {
+                    for (_, pos) in
+                        ResizeHandle::screen_positions(union_world, &ctrl.camera, viewport)
+                    {
                         dc.draw_rectangle(
                             Some(&brushes.handle_fill),
                             Some(&brushes.handle_border),
-                            Rect::new(hx - half, hy - half, hs, hs),
+                            Rect::new(pos.x - half, pos.y - half, hs, hs),
                             1.5,
                             1.5,
                             &BoxShadows::default(),
@@ -373,9 +466,14 @@ impl VisualImpl for SpatialOverlayLayer {
             hook(&ctrl, dc, &palette);
         }
 
-        // 5. Optional crisp telemetry HUD pill (zoom %, visible/culled/mounted counts).
+        // 5. Optional calibrated Figma/PCB-style world-unit rulers.
+        if canvas.show_rulers() {
+            draw_rulers(dc, size, &ctrl, brushes);
+        }
+
+        // 6. Optional crisp telemetry HUD pill (zoom %, visible/culled/mounted counts).
         if canvas.show_hud() {
-            draw_hud_pill(dc, size, &ctrl, brushes);
+            draw_hud_pill(dc, size, &ctrl, brushes, canvas.show_rulers());
         }
     }
 }
@@ -433,11 +531,203 @@ fn draw_snap_guide(
     }
 }
 
+const RULER_THICKNESS: f64 = 22.0;
+
+fn format_ruler_coord(v: f64) -> String {
+    if v.abs() < 1e-6 {
+        "0".to_string()
+    } else if (v - v.round()).abs() < 1e-4 {
+        format!("{:.0}", v.round())
+    } else if (v * 10.0 - (v * 10.0).round()).abs() < 1e-3 {
+        format!("{v:.1}")
+    } else {
+        format!("{v:.2}")
+    }
+}
+
+fn draw_rulers(
+    dc: &mut DrawingContext,
+    size: Size,
+    ctrl: &SpatialCanvasController,
+    brushes: &OverlayBrushes,
+) {
+    if size.width <= RULER_THICKNESS * 2.0 || size.height <= RULER_THICKNESS * 2.0 {
+        return;
+    }
+    let viewport = ScreenSize::new(size.width, size.height);
+    let top_bar = Rect::new(RULER_THICKNESS, 0.0, size.width - RULER_THICKNESS, RULER_THICKNESS);
+    let left_bar = Rect::new(0.0, RULER_THICKNESS, RULER_THICKNESS, size.height - RULER_THICKNESS);
+    let corner = Rect::new(0.0, 0.0, RULER_THICKNESS, RULER_THICKNESS);
+
+    dc.fill_rectangle(&brushes.hud_bg, top_bar, 0.0);
+    dc.fill_rectangle(&brushes.hud_bg, left_bar, 0.0);
+    dc.draw_line(
+        &brushes.hud_border,
+        Point::new(RULER_THICKNESS, RULER_THICKNESS),
+        Point::new(size.width, RULER_THICKNESS),
+    );
+    dc.draw_line(
+        &brushes.hud_border,
+        Point::new(RULER_THICKNESS, RULER_THICKNESS),
+        Point::new(RULER_THICKNESS, size.height),
+    );
+
+    if ctrl.camera.is_axis_aligned() {
+        // Highlight active selection span on both rulers.
+        if let Some(sel_bounds) = ctrl.selection.bounds(&ctrl.index) {
+            let sr = ctrl.camera.world_rect_to_screen_aabb(sel_bounds, viewport);
+            let sx0 = sr.x.max(RULER_THICKNESS);
+            let sx1 = sr.max_x().min(size.width);
+            if sx1 > sx0 {
+                dc.fill_rectangle(
+                    &brushes.selection_fill,
+                    Rect::new(sx0, 0.0, sx1 - sx0, RULER_THICKNESS),
+                    0.0,
+                );
+            }
+            let sy0 = sr.y.max(RULER_THICKNESS);
+            let sy1 = sr.max_y().min(size.height);
+            if sy1 > sy0 {
+                dc.fill_rectangle(
+                    &brushes.selection_fill,
+                    Rect::new(0.0, sy0, RULER_THICKNESS, sy1 - sy0),
+                    0.0,
+                );
+            }
+        }
+
+        let metrics = ctrl.grid.compute_metrics(ctrl.camera.zoom, ctrl.dpi_scale);
+        let mut major_step = metrics.major_world_step;
+        while major_step * ctrl.camera.zoom < 56.0 {
+            major_step *= 2.0;
+        }
+        let minor_step = major_step / 5.0;
+        let vis = ctrl.camera.visible_world_bounds(viewport);
+
+        // Top horizontal ruler ticks + labels.
+        {
+            let clip = dc.push_clip(top_bar);
+            let mut rdc = dc.scope(clip);
+            let min_i = (vis.min_x() / minor_step).floor() as i64;
+            let max_i = ((vis.max_x() / minor_step).ceil() as i64).min(min_i + 600);
+            for i in min_i..=max_i {
+                let wx = i as f64 * minor_step;
+                let sx = ctrl.camera.world_to_screen(WorldPoint::new(wx, 0.0), viewport).x;
+                if sx < RULER_THICKNESS || sx > size.width {
+                    continue;
+                }
+                if i.rem_euclid(5) == 0 {
+                    rdc.draw_line(
+                        &brushes.ruler_tick,
+                        Point::new(sx, RULER_THICKNESS - 9.0),
+                        Point::new(sx, RULER_THICKNESS),
+                    );
+                    let label = format_ruler_coord(wx);
+                    let text = FormattedText::new(
+                        &label,
+                        Locale::UNKNOWN,
+                        FlowDirection::LeftToRight,
+                        Typeface::default(),
+                        9.5,
+                        Some(brushes.hud_text.clone()),
+                    );
+                    rdc.draw_text(&text, Point::new(sx + 3.0, 2.0));
+                } else {
+                    rdc.draw_line(
+                        &brushes.ruler_minor_tick,
+                        Point::new(sx, RULER_THICKNESS - 4.0),
+                        Point::new(sx, RULER_THICKNESS),
+                    );
+                }
+            }
+            if let Some(ptr) = ctrl.last_pointer_screen {
+                if ptr.x >= RULER_THICKNESS && ptr.x <= size.width {
+                    rdc.draw_line(
+                        &brushes.ruler_cursor,
+                        Point::new(ptr.x, 0.0),
+                        Point::new(ptr.x, RULER_THICKNESS),
+                    );
+                }
+            }
+        }
+
+        // Left vertical ruler ticks + labels.
+        {
+            let clip = dc.push_clip(left_bar);
+            let mut rdc = dc.scope(clip);
+            let min_i = (vis.min_y() / minor_step).floor() as i64;
+            let max_i = ((vis.max_y() / minor_step).ceil() as i64).min(min_i + 600);
+            for i in min_i..=max_i {
+                let wy = i as f64 * minor_step;
+                let sy = ctrl.camera.world_to_screen(WorldPoint::new(0.0, wy), viewport).y;
+                if sy < RULER_THICKNESS || sy > size.height {
+                    continue;
+                }
+                if i.rem_euclid(5) == 0 {
+                    rdc.draw_line(
+                        &brushes.ruler_tick,
+                        Point::new(RULER_THICKNESS - 9.0, sy),
+                        Point::new(RULER_THICKNESS, sy),
+                    );
+                    let label = format_ruler_coord(wy);
+                    let text = FormattedText::new(
+                        &label,
+                        Locale::UNKNOWN,
+                        FlowDirection::LeftToRight,
+                        Typeface::default(),
+                        9.0,
+                        Some(brushes.hud_text.clone()),
+                    );
+                    rdc.draw_text(&text, Point::new(2.0, sy + 2.0));
+                } else {
+                    rdc.draw_line(
+                        &brushes.ruler_minor_tick,
+                        Point::new(RULER_THICKNESS - 4.0, sy),
+                        Point::new(RULER_THICKNESS, sy),
+                    );
+                }
+            }
+            if let Some(ptr) = ctrl.last_pointer_screen {
+                if ptr.y >= RULER_THICKNESS && ptr.y <= size.height {
+                    rdc.draw_line(
+                        &brushes.ruler_cursor,
+                        Point::new(0.0, ptr.y),
+                        Point::new(RULER_THICKNESS, ptr.y),
+                    );
+                }
+            }
+        }
+    }
+
+    // Corner square (shows rotation angle when rotated, or subtle cross when axis-aligned).
+    dc.draw_rectangle(
+        Some(&brushes.hud_bg),
+        Some(&brushes.hud_border),
+        corner,
+        0.0,
+        0.0,
+        &BoxShadows::default(),
+    );
+    if !ctrl.camera.is_axis_aligned() {
+        let deg = format!("{:.0}°", ctrl.camera.rotation.to_degrees());
+        let text = FormattedText::new(
+            &deg,
+            Locale::UNKNOWN,
+            FlowDirection::LeftToRight,
+            Typeface::default(),
+            8.5,
+            Some(brushes.hud_text.clone()),
+        );
+        dc.draw_text(&text, Point::new(2.0, 5.0));
+    }
+}
+
 fn draw_hud_pill(
     dc: &mut DrawingContext,
     size: Size,
     ctrl: &SpatialCanvasController,
     brushes: &OverlayBrushes,
+    has_rulers: bool,
 ) {
     let stats = ctrl.stats();
     let zoom_pct = ctrl.camera.zoom * 100.0;
@@ -465,9 +755,10 @@ fn draw_hud_pill(
         11.0,
         Some(brushes.hud_text.clone()),
     );
-    let w = (formatted.width() + 16.0).min((size.width - 16.0).max(40.0));
+    let left_offset = if has_rulers { RULER_THICKNESS + 10.0 } else { 10.0 };
+    let w = (formatted.width() + 16.0).min((size.width - left_offset - 8.0).max(40.0));
     let h = formatted.height() + 8.0;
-    let box_rect = Rect::new(10.0, (size.height - h - 10.0).max(4.0), w, h);
+    let box_rect = Rect::new(left_offset, (size.height - h - 10.0).max(4.0), w, h);
     dc.draw_rectangle(
         Some(&brushes.hud_bg),
         Some(&brushes.hud_border),
@@ -499,6 +790,8 @@ pub struct SpatialCanvas {
     gesture: RefCell<CanvasGesture>,
     captured_pointer: RefCell<Option<Rc<dyn IPointer>>>,
     space_pressed: Cell<bool>,
+    last_modifiers: Cell<KeyModifiers>,
+    current_cursor: Cell<StandardCursorType>,
     pinch_start_zoom: Cell<Option<f64>>,
     physics_timer: RefCell<Option<Rc<DispatcherTimer>>>,
     last_physics_ms: Cell<Option<f64>>,
@@ -510,6 +803,10 @@ pub struct SpatialCanvas {
     selection_listeners: RefCell<Vec<SelectionChangedCallback>>,
     items_moved_listeners: RefCell<Vec<ItemsMovedCallback>>,
     drag_committed_listeners: RefCell<Vec<ItemsMovedCallback>>,
+    items_resized_listeners: RefCell<Vec<ItemsResizedCallback>>,
+    resize_committed_listeners: RefCell<Vec<ItemsResizedCallback>>,
+    hover_changed_listeners: RefCell<Vec<HoverChangedCallback>>,
+    delete_requested_listeners: RefCell<Vec<DeleteRequestedCallback>>,
     item_activated_listeners: RefCell<Vec<ItemActivatedCallback>>,
     context_menu_listeners: RefCell<Vec<ContextMenuCallback>>,
     minimap_invalidators: RefCell<Vec<Rc<dyn Fn()>>>,
@@ -616,6 +913,15 @@ ferro_properties! { impl SpatialCanvas {
         }
     );
     ferro_property!(
+        /// Defines the `WheelNavigationMode` property (`Zoom` or `PanWithCtrlZoom`).
+        pub fn wheel_navigation_mode_property() -> StyledProperty<WheelNavigationMode> {
+            FerroProperty::register::<SpatialCanvas, _>(
+                "WheelNavigationMode",
+                WheelNavigationMode::Zoom,
+            )
+        }
+    );
+    ferro_property!(
         /// Defines the `EnableCameraPhysics` property (kinetic pan inertia + log-zoom springs).
         pub fn enable_camera_physics_property() -> StyledProperty<bool> {
             FerroProperty::register::<SpatialCanvas, _>("EnableCameraPhysics", true)
@@ -631,6 +937,12 @@ ferro_properties! { impl SpatialCanvas {
         /// Defines the `ShowSelectionHandles` property.
         pub fn show_selection_handles_property() -> StyledProperty<bool> {
             FerroProperty::register::<SpatialCanvas, _>("ShowSelectionHandles", true)
+        }
+    );
+    ferro_property!(
+        /// Defines the `ShowRulers` property (calibrated world-unit top & left rulers).
+        pub fn show_rulers_property() -> StyledProperty<bool> {
+            FerroProperty::register::<SpatialCanvas, _>("ShowRulers", false)
         }
     );
     ferro_property!(
@@ -759,6 +1071,7 @@ impl FerroObjectImpl for SpatialCanvas {
                 ctrl.grid.show_origin_axes = this.show_origin_axes();
                 visual_changed = true;
             } else if prop == Self::show_selection_handles_property().as_property()
+                || prop == Self::show_rulers_property().as_property()
                 || prop == Self::show_hud_property().as_property()
             {
                 visual_changed = true;
@@ -918,7 +1231,9 @@ impl InputElementImpl for SpatialCanvas {
         let screen = ScreenPoint::from_ferro_point(pt_ferro);
         let props = e.properties();
         let policy = this.input_policy.get();
+        let modifiers = e.key_modifiers();
         let now_secs = Self::now_secs();
+        this.last_modifiers.set(modifiers);
 
         {
             let mut ctrl = this.controller.borrow_mut();
@@ -940,6 +1255,7 @@ impl InputElementImpl for SpatialCanvas {
                 ctrl.camera.center
             };
             this.capture_pointer(e.pointer());
+            this.set_cursor_type(StandardCursorType::SizeAll);
             *this.gesture.borrow_mut() = CanvasGesture::Panning {
                 pointer_id: e.pointer().id(),
                 start_screen: screen,
@@ -956,10 +1272,37 @@ impl InputElementImpl for SpatialCanvas {
             return;
         }
 
-        let modifiers = e.key_modifiers();
         let shift = modifiers.contains(KeyModifiers::SHIFT);
         let ctrl_or_meta =
             modifiers.contains(KeyModifiers::CONTROL) || modifiers.contains(KeyModifiers::META);
+
+        // 1. Hit-test the 8 active selection resize handles before item bodies.
+        if this.show_selection_handles() && policy.allow_resize {
+            let resize_hit = {
+                let ctrl = this.controller.borrow();
+                ctrl.selection.bounds(&ctrl.index).and_then(|bounds| {
+                    ResizeHandle::hit_test(screen, bounds, &ctrl.camera, ctrl.viewport, 7.5)
+                        .map(|h| (h, ctrl.camera.screen_to_world(screen, ctrl.viewport), ctrl.camera.rotation))
+                })
+            };
+            if let Some((handle, world, cam_rot)) = resize_hit {
+                if this
+                    .controller
+                    .borrow_mut()
+                    .begin_item_resize(handle, world, policy.min_item_size_world)
+                {
+                    this.stop_physics_timer();
+                    this.capture_pointer(e.pointer());
+                    this.set_cursor_type(resize_handle_cursor(handle, cam_rot));
+                    *this.gesture.borrow_mut() = CanvasGesture::ItemResize {
+                        pointer_id: e.pointer().id(),
+                    };
+                    this.invalidate_overlay();
+                    e.set_handled(true);
+                    return;
+                }
+            }
+        }
 
         let (world, hit, mode) = {
             let ctrl = this.controller.borrow();
@@ -985,14 +1328,16 @@ impl InputElementImpl for SpatialCanvas {
                 return;
             }
 
-            let selection_changed = {
+            let (selection_changed, collapse_on_click) = {
                 let mut ctrl = this.controller.borrow_mut();
                 // Keep an existing multi-selection intact on plain click so the user can drag all
-                // selected items together immediately.
+                // selected items together immediately; if released without dragging, collapse to
+                // the clicked item.
                 if mode == SelectionMode::Replace && ctrl.selection.contains(hit_id) {
-                    false
+                    let collapse = (ctrl.selection.len() > 1).then_some(hit_id);
+                    (false, collapse)
                 } else {
-                    ctrl.selection.select_one(hit_id, mode)
+                    (ctrl.selection.select_one(hit_id, mode), None)
                 }
             };
             if selection_changed {
@@ -1007,7 +1352,17 @@ impl InputElementImpl for SpatialCanvas {
                 this.capture_pointer(e.pointer());
                 *this.gesture.borrow_mut() = CanvasGesture::ItemDrag {
                     pointer_id: e.pointer().id(),
+                    collapse_on_click,
                 };
+            } else if let Some(cid) = collapse_on_click {
+                if this
+                    .controller
+                    .borrow_mut()
+                    .selection
+                    .select_one(cid, SelectionMode::Replace)
+                {
+                    this.notify_selection_changed();
+                }
             }
             this.invalidate_all_layers();
             e.set_handled(true);
@@ -1031,6 +1386,8 @@ impl InputElementImpl for SpatialCanvas {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_moved(this, e);
         let screen = ScreenPoint::from_ferro_point(e.get_position(Some(this)));
+        let modifiers = e.key_modifiers();
+        this.last_modifiers.set(modifiers);
         {
             let mut ctrl = this.controller.borrow_mut();
             ctrl.last_pointer_screen = Some(screen);
@@ -1039,9 +1396,18 @@ impl InputElementImpl for SpatialCanvas {
         let gesture = this.gesture.borrow().clone();
         match gesture {
             CanvasGesture::Idle => {
-                if this.show_hud() {
+                let (hover_changed, hovered) = {
+                    let mut ctrl = this.controller.borrow_mut();
+                    let changed = ctrl.update_hover(screen);
+                    (changed, ctrl.hovered_item())
+                };
+                if hover_changed {
+                    this.notify_hover_changed(hovered);
+                    this.invalidate_overlay();
+                } else if this.show_hud() || this.show_rulers() {
                     this.invalidate_overlay();
                 }
+                this.refresh_idle_cursor(Some(screen));
             }
             CanvasGesture::Panning {
                 pointer_id,
@@ -1085,32 +1451,21 @@ impl InputElementImpl for SpatialCanvas {
                 if sel_changed {
                     this.notify_selection_changed();
                 }
+                this.maybe_start_edge_auto_pan(screen);
                 this.invalidate_all_layers();
                 e.set_handled(true);
             }
-            CanvasGesture::ItemDrag { pointer_id } => {
+            CanvasGesture::ItemDrag { pointer_id, .. } => {
                 if e.pointer().id() != pointer_id {
                     return;
                 }
-                let constrain_angle = e.key_modifiers().contains(KeyModifiers::SHIFT);
+                let constrain_angle = modifiers.contains(KeyModifiers::SHIFT);
                 let live_moves = {
                     let mut ctrl = this.controller.borrow_mut();
                     let world = ctrl.camera.screen_to_world(screen, ctrl.viewport);
                     let changed = ctrl.update_item_drag(world, constrain_angle);
                     if changed {
-                        ctrl.active_drag().map(|d| {
-                            d.originals
-                                .iter()
-                                .filter_map(|&(id, orig)| {
-                                    let cur = ctrl.index.get(id)?.bounds;
-                                    Some(ItemMoveRecord {
-                                        id,
-                                        old_origin: orig.origin(),
-                                        new_origin: cur.origin(),
-                                    })
-                                })
-                                .collect::<Vec<_>>()
-                        })
+                        collect_live_move_records(&ctrl)
                     } else {
                         None
                     }
@@ -1119,6 +1474,31 @@ impl InputElementImpl for SpatialCanvas {
                     this.reconcile_virtualization(true);
                     this.notify_items_moved(&moves);
                 }
+                this.maybe_start_edge_auto_pan(screen);
+                this.invalidate_all_layers();
+                e.set_handled(true);
+            }
+            CanvasGesture::ItemResize { pointer_id, .. } => {
+                if e.pointer().id() != pointer_id {
+                    return;
+                }
+                let keep_aspect = modifiers.contains(KeyModifiers::SHIFT);
+                let from_center = modifiers.contains(KeyModifiers::ALT);
+                let live_resizes = {
+                    let mut ctrl = this.controller.borrow_mut();
+                    let world = ctrl.camera.screen_to_world(screen, ctrl.viewport);
+                    let changed = ctrl.update_item_resize(world, keep_aspect, from_center);
+                    if changed {
+                        collect_live_resize_records(&ctrl)
+                    } else {
+                        None
+                    }
+                };
+                if let Some(resizes) = live_resizes {
+                    this.reconcile_virtualization(true);
+                    this.notify_items_resized(&resizes);
+                }
+                this.maybe_start_edge_auto_pan(screen);
                 this.invalidate_all_layers();
                 e.set_handled(true);
             }
@@ -1129,6 +1509,7 @@ impl InputElementImpl for SpatialCanvas {
         Self::parent_on_pointer_released(this, e);
         let gesture = std::mem::replace(&mut *this.gesture.borrow_mut(), CanvasGesture::Idle);
         this.release_pointer_capture();
+        let release_screen = ScreenPoint::from_ferro_point(e.get_position(Some(this)));
 
         match gesture {
             CanvasGesture::Idle => {}
@@ -1138,39 +1519,85 @@ impl InputElementImpl for SpatialCanvas {
                 ..
             } => {
                 if !moved && context_on_click {
-                    let screen = ScreenPoint::from_ferro_point(e.get_position(Some(this)));
                     let (world, hit) = {
                         let ctrl = this.controller.borrow();
-                        let w = ctrl.camera.screen_to_world(screen, ctrl.viewport);
+                        let w = ctrl.camera.screen_to_world(release_screen, ctrl.viewport);
                         let h = ctrl.index.hit_test(w, false);
                         (w, h)
                     };
-                    this.notify_context_menu(screen, world, hit);
+                    this.notify_context_menu(release_screen, world, hit);
                 } else if moved {
                     let now_secs = Self::now_secs();
-                    let launched = this.controller.borrow_mut().physics.end_pan(now_secs);
-                    if launched {
+                    let keep_stepping = {
+                        let mut ctrl = this.controller.borrow_mut();
+                        let launched = ctrl.physics.end_pan(now_secs);
+                        launched || ctrl.physics.is_active_for(&ctrl.camera)
+                    };
+                    if keep_stepping {
                         this.ensure_physics_timer();
                     }
                 }
+                this.refresh_idle_cursor(Some(release_screen));
                 e.set_handled(true);
             }
             CanvasGesture::Marquee { .. } => {
                 this.controller.borrow_mut().finish_marquee();
+                this.refresh_idle_cursor(Some(release_screen));
                 this.invalidate_overlay();
                 e.set_handled(true);
             }
-            CanvasGesture::ItemDrag { .. } => {
+            CanvasGesture::ItemDrag {
+                collapse_on_click, ..
+            } => {
                 if e.initial_press_mouse_button() == MouseButton::Left {
                     let records = this.controller.borrow_mut().finish_item_drag();
                     if !records.is_empty() {
                         this.reconcile_virtualization(true);
                         this.notify_drag_committed(&records);
+                    } else if let Some(cid) = collapse_on_click {
+                        if this
+                            .controller
+                            .borrow_mut()
+                            .selection
+                            .select_one(cid, SelectionMode::Replace)
+                        {
+                            this.notify_selection_changed();
+                        }
                     }
+                    this.refresh_idle_cursor(Some(release_screen));
                     this.invalidate_all_layers();
                     e.set_handled(true);
                 }
             }
+            CanvasGesture::ItemResize { .. } => {
+                if e.initial_press_mouse_button() == MouseButton::Left {
+                    let records = this.controller.borrow_mut().finish_item_resize();
+                    if !records.is_empty() {
+                        this.reconcile_virtualization(true);
+                        this.notify_resize_committed(&records);
+                    }
+                    this.refresh_idle_cursor(Some(release_screen));
+                    this.invalidate_all_layers();
+                    e.set_handled(true);
+                }
+            }
+        }
+    }
+
+    fn on_pointer_exited(this: &Self, e: &PointerEventArgs) {
+        Self::parent_on_pointer_exited(this, e);
+        let cleared_hover = this.controller.borrow_mut().clear_hover();
+        if cleared_hover {
+            this.notify_hover_changed(None);
+        }
+        if matches!(*this.gesture.borrow(), CanvasGesture::Idle) {
+            this.controller.borrow_mut().last_pointer_screen = None;
+            this.set_cursor_type(StandardCursorType::Arrow);
+            if cleared_hover || this.show_hud() || this.show_rulers() {
+                this.invalidate_overlay();
+            }
+        } else if cleared_hover {
+            this.invalidate_overlay();
         }
     }
 
@@ -1180,23 +1607,57 @@ impl InputElementImpl for SpatialCanvas {
 
     fn on_pointer_wheel_changed(this: &Self, e: &PointerWheelEventArgs) {
         Self::parent_on_pointer_wheel_changed(this, e);
-        if e.handled() || !this.input_policy.get().allow_zoom {
+        if e.handled() {
             return;
         }
+        let policy = this.input_policy.get();
         let delta = e.delta();
+        let mods = e.key_modifiers();
+        let ctrl_or_meta = mods.contains(KeyModifiers::CONTROL) || mods.contains(KeyModifiers::META);
+        let shift = mods.contains(KeyModifiers::SHIFT);
         let anchor = ScreenPoint::from_ferro_point(e.get_position(Some(this)));
+
+        let mut mutated = false;
         {
             let mut ctrl = this.controller.borrow_mut();
             ctrl.last_pointer_screen = Some(anchor);
-            if delta.y != 0.0 {
-                ctrl.zoom_wheel(delta.y, anchor);
+            match this.wheel_navigation_mode() {
+                WheelNavigationMode::Zoom => {
+                    if shift && policy.allow_pan {
+                        let pan_x = if delta.x.abs() > 1e-6 { delta.x } else { delta.y };
+                        if pan_x != 0.0 {
+                            ctrl.pan_by_screen(pan_x * 48.0, 0.0);
+                            mutated = true;
+                        }
+                    } else if policy.allow_zoom && delta.y != 0.0 {
+                        ctrl.zoom_wheel(delta.y, anchor);
+                        mutated = true;
+                    }
+                }
+                WheelNavigationMode::PanWithCtrlZoom => {
+                    if ctrl_or_meta && policy.allow_zoom {
+                        if delta.y != 0.0 {
+                            ctrl.zoom_wheel(delta.y, anchor);
+                            mutated = true;
+                        }
+                    } else if policy.allow_pan && (delta.x != 0.0 || delta.y != 0.0) {
+                        ctrl.pan_by_screen(delta.x * 48.0, delta.y * 48.0);
+                        mutated = true;
+                    }
+                }
             }
         }
-        this.after_camera_mutated(true);
-        if this.controller.borrow().physics.is_active() {
-            this.ensure_physics_timer();
+        if mutated {
+            this.after_camera_mutated(true);
+            let active = {
+                let ctrl = this.controller.borrow();
+                ctrl.physics.is_active_for(&ctrl.camera)
+            };
+            if active {
+                this.ensure_physics_timer();
+            }
+            e.set_handled(true);
         }
-        e.set_handled(true);
     }
 
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
@@ -1205,6 +1666,7 @@ impl InputElementImpl for SpatialCanvas {
             return;
         }
         let policy = this.input_policy.get();
+        this.last_modifiers.set(e.key_modifiers);
         let ctrl_or_meta = e.key_modifiers.contains(KeyModifiers::CONTROL)
             || e.key_modifiers.contains(KeyModifiers::META);
         let shift = e.key_modifiers.contains(KeyModifiers::SHIFT);
@@ -1212,10 +1674,13 @@ impl InputElementImpl for SpatialCanvas {
         match e.key {
             Key::Space if policy.space_drag_pans => {
                 this.space_pressed.set(true);
+                if matches!(*this.gesture.borrow(), CanvasGesture::Idle) {
+                    this.set_cursor_type(StandardCursorType::Hand);
+                }
                 e.set_handled(true);
             }
             Key::Escape => {
-                if this.cancel_interaction() {
+                if this.cancel_interaction() || this.clear_selection() {
                     e.set_handled(true);
                 }
             }
@@ -1237,6 +1702,18 @@ impl InputElementImpl for SpatialCanvas {
             }
             Key::A if ctrl_or_meta && policy.allow_selection => {
                 if this.select_all() {
+                    e.set_handled(true);
+                }
+            }
+            Key::I if ctrl_or_meta && shift && policy.allow_selection => {
+                if this.invert_selection() {
+                    e.set_handled(true);
+                }
+            }
+            Key::Delete | Key::Back if policy.allow_selection => {
+                let selected = this.selected_ids();
+                if !selected.is_empty() && !this.delete_requested_listeners.borrow().is_empty() {
+                    this.notify_delete_requested(&selected);
                     e.set_handled(true);
                 }
             }
@@ -1296,8 +1773,11 @@ impl InputElementImpl for SpatialCanvas {
 
     fn on_key_up(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_up(this, e);
+        this.last_modifiers.set(e.key_modifiers);
         if e.key == Key::Space {
             this.space_pressed.set(false);
+            let ptr = this.controller.borrow().last_pointer_screen;
+            this.refresh_idle_cursor(ptr);
         }
     }
 }
@@ -1323,6 +1803,8 @@ impl SpatialCanvas {
             gesture: RefCell::new(CanvasGesture::Idle),
             captured_pointer: RefCell::new(None),
             space_pressed: Cell::new(false),
+            last_modifiers: Cell::new(KeyModifiers::NONE),
+            current_cursor: Cell::new(StandardCursorType::Arrow),
             pinch_start_zoom: Cell::new(None),
             physics_timer: RefCell::new(None),
             last_physics_ms: Cell::new(None),
@@ -1334,6 +1816,10 @@ impl SpatialCanvas {
             selection_listeners: RefCell::new(Vec::new()),
             items_moved_listeners: RefCell::new(Vec::new()),
             drag_committed_listeners: RefCell::new(Vec::new()),
+            items_resized_listeners: RefCell::new(Vec::new()),
+            resize_committed_listeners: RefCell::new(Vec::new()),
+            hover_changed_listeners: RefCell::new(Vec::new()),
+            delete_requested_listeners: RefCell::new(Vec::new()),
             item_activated_listeners: RefCell::new(Vec::new()),
             context_menu_listeners: RefCell::new(Vec::new()),
             minimap_invalidators: RefCell::new(Vec::new()),
@@ -1429,6 +1915,12 @@ impl SpatialCanvas {
     pub fn set_marquee_mode(&self, value: MarqueeMode) {
         self.set_value(Self::marquee_mode_property(), value);
     }
+    pub fn wheel_navigation_mode(&self) -> WheelNavigationMode {
+        self.get_value(Self::wheel_navigation_mode_property())
+    }
+    pub fn set_wheel_navigation_mode(&self, value: WheelNavigationMode) {
+        self.set_value(Self::wheel_navigation_mode_property(), value);
+    }
     pub fn enable_camera_physics(&self) -> bool {
         self.get_value(Self::enable_camera_physics_property())
     }
@@ -1446,6 +1938,12 @@ impl SpatialCanvas {
     }
     pub fn set_show_selection_handles(&self, value: bool) {
         self.set_value(Self::show_selection_handles_property(), value);
+    }
+    pub fn show_rulers(&self) -> bool {
+        self.get_value(Self::show_rulers_property())
+    }
+    pub fn set_show_rulers(&self, value: bool) {
+        self.set_value(Self::show_rulers_property(), value);
     }
     pub fn show_hud(&self) -> bool {
         self.get_value(Self::show_hud_property())
@@ -1710,10 +2208,14 @@ impl SpatialCanvas {
         self.fly_to(CameraPose::default());
     }
 
-    // ---- Selection & Alignment API ----
+    // ---- Selection, Hover, Layer & Z-Order API ----
 
     pub fn selected_ids(&self) -> Vec<SpatialId> {
         self.controller.borrow().selection.to_vec()
+    }
+
+    pub fn hovered_item(&self) -> Option<SpatialId> {
+        self.controller.borrow().hovered_item()
     }
 
     pub fn select_all(&self) -> bool {
@@ -1731,10 +2233,104 @@ impl SpatialCanvas {
         changed
     }
 
+    pub fn invert_selection(&self) -> bool {
+        let changed = {
+            let mut ctrl = self.controller.borrow_mut();
+            let SpatialCanvasController {
+                index, selection, ..
+            } = &mut *ctrl;
+            selection.invert(index)
+        };
+        if changed {
+            self.notify_selection_changed();
+            self.invalidate_all_layers();
+        }
+        changed
+    }
+
     pub fn clear_selection(&self) -> bool {
         let changed = self.controller.borrow_mut().selection.clear();
         if changed {
             self.notify_selection_changed();
+            self.invalidate_all_layers();
+        }
+        changed
+    }
+
+    pub fn set_layer_visible(&self, layer: LayerId, visible: bool) -> bool {
+        let prev_sel_rev = self.controller.borrow().selection.revision();
+        let prev_hover = self.controller.borrow().hovered_item();
+        let changed = self.controller.borrow_mut().set_layer_visible(layer, visible);
+        if changed {
+            if self.controller.borrow().selection.revision() != prev_sel_rev {
+                self.notify_selection_changed();
+            }
+            let next_hover = self.controller.borrow().hovered_item();
+            if next_hover != prev_hover {
+                self.notify_hover_changed(next_hover);
+            }
+            self.reconcile_virtualization(true);
+            self.invalidate_all_layers();
+        }
+        changed
+    }
+
+    pub fn is_layer_visible(&self, layer: LayerId) -> bool {
+        self.controller.borrow().is_layer_visible(layer)
+    }
+
+    pub fn set_layer_locked(&self, layer: LayerId, locked: bool) -> bool {
+        let prev_sel_rev = self.controller.borrow().selection.revision();
+        let prev_hover = self.controller.borrow().hovered_item();
+        let changed = self.controller.borrow_mut().set_layer_locked(layer, locked);
+        if changed {
+            if self.controller.borrow().selection.revision() != prev_sel_rev {
+                self.notify_selection_changed();
+            }
+            let next_hover = self.controller.borrow().hovered_item();
+            if next_hover != prev_hover {
+                self.notify_hover_changed(next_hover);
+            }
+            self.invalidate_all_layers();
+        }
+        changed
+    }
+
+    pub fn is_layer_locked(&self, layer: LayerId) -> bool {
+        self.controller.borrow().is_layer_locked(layer)
+    }
+
+    pub fn bring_selection_to_front(&self) -> bool {
+        let changed = self.controller.borrow_mut().bring_selection_to_front();
+        if changed {
+            self.reconcile_virtualization(true);
+            self.invalidate_all_layers();
+        }
+        changed
+    }
+
+    pub fn send_selection_to_back(&self) -> bool {
+        let changed = self.controller.borrow_mut().send_selection_to_back();
+        if changed {
+            self.reconcile_virtualization(true);
+            self.invalidate_all_layers();
+        }
+        changed
+    }
+
+    pub fn bring_selection_forward(&self) -> bool {
+        let changed = self.controller.borrow_mut().bring_selection_forward();
+        if changed {
+            self.reconcile_virtualization(true);
+            self.invalidate_all_layers();
+        }
+        changed
+    }
+
+    pub fn send_selection_backward(&self) -> bool {
+        let changed = self.controller.borrow_mut().send_selection_backward();
+        if changed {
+            self.reconcile_virtualization(true);
             self.invalidate_all_layers();
         }
         changed
@@ -1778,6 +2374,22 @@ impl SpatialCanvas {
         self.drag_committed_listeners.borrow_mut().push(cb);
     }
 
+    pub fn on_items_resized(&self, cb: ItemsResizedCallback) {
+        self.items_resized_listeners.borrow_mut().push(cb);
+    }
+
+    pub fn on_items_resize_committed(&self, cb: ItemsResizedCallback) {
+        self.resize_committed_listeners.borrow_mut().push(cb);
+    }
+
+    pub fn on_hover_changed(&self, cb: HoverChangedCallback) {
+        self.hover_changed_listeners.borrow_mut().push(cb);
+    }
+
+    pub fn on_delete_requested(&self, cb: DeleteRequestedCallback) {
+        self.delete_requested_listeners.borrow_mut().push(cb);
+    }
+
     pub fn on_item_activated(&self, cb: ItemActivatedCallback) {
         self.item_activated_listeners.borrow_mut().push(cb);
     }
@@ -1790,11 +2402,11 @@ impl SpatialCanvas {
         self.minimap_invalidators.borrow_mut().push(cb);
     }
 
-    /// Cancels any active pan, marquee, or item-drag gesture and restores pre-gesture state.
+    /// Cancels any active pan, marquee, item-drag, or item-resize gesture and restores pre-gesture state.
     pub fn cancel_interaction(&self) -> bool {
         let gesture = std::mem::replace(&mut *this_gesture(self), CanvasGesture::Idle);
         self.release_pointer_capture();
-        match gesture {
+        let cancelled = match gesture {
             CanvasGesture::Idle => false,
             CanvasGesture::Panning { start_center, .. } => {
                 {
@@ -1820,7 +2432,19 @@ impl SpatialCanvas {
                 }
                 true
             }
+            CanvasGesture::ItemResize { .. } => {
+                if self.controller.borrow_mut().cancel_item_resize() {
+                    self.reconcile_virtualization(true);
+                    self.invalidate_all_layers();
+                }
+                true
+            }
+        };
+        if cancelled {
+            let ptr = self.controller.borrow().last_pointer_screen;
+            self.refresh_idle_cursor(ptr);
         }
+        cancelled
     }
 
     // ---- Internal Helpers ----
@@ -1882,8 +2506,56 @@ impl SpatialCanvas {
     }
 
     fn release_pointer_capture(&self) {
-        if let Some(pointer) = self.captured_pointer.borrow_mut().take() {
+        let taken = self.captured_pointer.borrow_mut().take();
+        if let Some(pointer) = taken {
             pointer.capture(None);
+        }
+    }
+
+    fn set_cursor_type(&self, cursor_type: StandardCursorType) {
+        if self.current_cursor.get() != cursor_type {
+            self.current_cursor.set(cursor_type);
+            self.set_cursor(Some(Cursor::new(cursor_type)));
+        }
+    }
+
+    fn refresh_idle_cursor(&self, screen: Option<ScreenPoint>) {
+        let policy = self.input_policy.get();
+        if self.space_pressed.get() && policy.allow_pan {
+            self.set_cursor_type(StandardCursorType::Hand);
+            return;
+        }
+        if let Some(s) = screen {
+            if self.show_selection_handles() && policy.allow_resize {
+                let handle_cursor = {
+                    let ctrl = self.controller.borrow();
+                    ctrl.selection.bounds(&ctrl.index).and_then(|bounds| {
+                        ResizeHandle::hit_test(s, bounds, &ctrl.camera, ctrl.viewport, 7.5)
+                            .map(|h| resize_handle_cursor(h, ctrl.camera.rotation))
+                    })
+                };
+                if let Some(c) = handle_cursor {
+                    self.set_cursor_type(c);
+                    return;
+                }
+            }
+        }
+        self.set_cursor_type(StandardCursorType::Arrow);
+    }
+
+    fn maybe_start_edge_auto_pan(&self, screen: ScreenPoint) {
+        let policy = self.input_policy.get();
+        if !policy.allow_pan || policy.edge_auto_pan_margin_px <= 0.0 {
+            return;
+        }
+        let (dx, dy) = self.controller.borrow().compute_edge_auto_pan(
+            screen,
+            policy.edge_auto_pan_margin_px,
+            policy.edge_auto_pan_speed_px_per_sec,
+            1.0 / 60.0,
+        );
+        if dx.abs() > 1e-4 || dy.abs() > 1e-4 {
+            self.ensure_physics_timer();
         }
     }
 
@@ -1959,6 +2631,34 @@ impl SpatialCanvas {
         }
     }
 
+    fn notify_items_resized(&self, resizes: &[ItemResizeRecord]) {
+        let listeners = self.items_resized_listeners.borrow().clone();
+        for cb in listeners {
+            cb(resizes);
+        }
+    }
+
+    fn notify_resize_committed(&self, resizes: &[ItemResizeRecord]) {
+        let listeners = self.resize_committed_listeners.borrow().clone();
+        for cb in listeners {
+            cb(resizes);
+        }
+    }
+
+    fn notify_hover_changed(&self, hovered: Option<SpatialId>) {
+        let listeners = self.hover_changed_listeners.borrow().clone();
+        for cb in listeners {
+            cb(hovered);
+        }
+    }
+
+    fn notify_delete_requested(&self, selected: &[SpatialId]) {
+        let listeners = self.delete_requested_listeners.borrow().clone();
+        for cb in listeners {
+            cb(selected);
+        }
+    }
+
     fn notify_item_activated(&self, id: SpatialId) {
         let listeners = self.item_activated_listeners.borrow().clone();
         for cb in listeners {
@@ -1992,16 +2692,86 @@ impl SpatialCanvas {
                     .last_physics_ms
                     .replace(Some(now_ms))
                     .map_or(1.0 / 60.0, |prev| ((now_ms - prev) * 0.001).clamp(0.001, 0.05));
+
+                // 1. Edge auto-panning during active Marquee / ItemDrag / ItemResize near viewport border.
+                let mut auto_panned = false;
+                let gesture = this.gesture.borrow().clone();
+                let policy = this.input_policy.get();
+                if policy.allow_pan
+                    && policy.edge_auto_pan_margin_px > 0.0
+                    && matches!(
+                        gesture,
+                        CanvasGesture::Marquee { .. }
+                            | CanvasGesture::ItemDrag { .. }
+                            | CanvasGesture::ItemResize { .. }
+                    )
+                {
+                    let ptr = this.controller.borrow().last_pointer_screen;
+                    if let Some(screen) = ptr {
+                        let (dx, dy) = this.controller.borrow().compute_edge_auto_pan(
+                            screen,
+                            policy.edge_auto_pan_margin_px,
+                            policy.edge_auto_pan_speed_px_per_sec,
+                            dt_secs,
+                        );
+                        if dx.abs() > 1e-4 || dy.abs() > 1e-4 {
+                            auto_panned = true;
+                            let mods = this.last_modifiers.get();
+                            let shift = mods.contains(KeyModifiers::SHIFT);
+                            let alt = mods.contains(KeyModifiers::ALT);
+                            let mut sel_changed = false;
+                            let mut live_moves = None;
+                            let mut live_resizes = None;
+                            {
+                                let mut ctrl = this.controller.borrow_mut();
+                                ctrl.pan_by_screen(dx, dy);
+                                match gesture {
+                                    CanvasGesture::Marquee { .. } => {
+                                        sel_changed = ctrl.update_marquee(screen);
+                                    }
+                                    CanvasGesture::ItemDrag { .. } => {
+                                        let w = ctrl.camera.screen_to_world(screen, ctrl.viewport);
+                                        if ctrl.update_item_drag(w, shift) {
+                                            live_moves = collect_live_move_records(&ctrl);
+                                        }
+                                    }
+                                    CanvasGesture::ItemResize { .. } => {
+                                        let w = ctrl.camera.screen_to_world(screen, ctrl.viewport);
+                                        if ctrl.update_item_resize(w, shift, alt) {
+                                            live_resizes = collect_live_resize_records(&ctrl);
+                                        }
+                                    }
+                                    _ => {}
+                                }
+                            }
+                            this.after_camera_mutated(true);
+                            if sel_changed {
+                                this.notify_selection_changed();
+                            }
+                            if let Some(moves) = live_moves {
+                                this.notify_items_moved(&moves);
+                            }
+                            if let Some(resizes) = live_resizes {
+                                this.notify_items_resized(&resizes);
+                            }
+                        }
+                    }
+                }
+
+                // 2. Smooth camera physics (inertia, log-zoom springs, fly_to, elastic world bounds).
                 let step = this.controller.borrow_mut().step_physics(dt_secs);
                 if step.changed {
                     this.after_camera_mutated(true);
                 }
+
+                // 3. Paced native visual mount draining.
                 let deferred = this.controller.borrow().stats().deferred_mount_count > 0;
                 if deferred {
                     this.reconcile_virtualization(true);
                     this.invalidate_all_layers();
                 }
-                if !step.is_active && !deferred {
+
+                if !step.is_active && !deferred && !auto_panned {
                     timer.stop();
                     this.physics_timer.borrow_mut().take();
                     this.last_physics_ms.set(None);
@@ -2013,7 +2783,8 @@ impl SpatialCanvas {
     }
 
     fn stop_physics_timer(&self) {
-        if let Some(timer) = self.physics_timer.borrow_mut().take() {
+        let taken = self.physics_timer.borrow_mut().take();
+        if let Some(timer) = taken {
             timer.stop();
         }
         self.last_physics_ms.set(None);
@@ -2023,4 +2794,58 @@ impl SpatialCanvas {
 #[inline]
 fn this_gesture(canvas: &SpatialCanvas) -> std::cell::RefMut<'_, CanvasGesture> {
     canvas.gesture.borrow_mut()
+}
+
+fn collect_live_move_records(ctrl: &SpatialCanvasController) -> Option<Vec<ItemMoveRecord>> {
+    ctrl.active_drag().map(|d| {
+        d.originals
+            .iter()
+            .filter_map(|&(id, orig)| {
+                let cur = ctrl.index.get(id)?.bounds;
+                Some(ItemMoveRecord {
+                    id,
+                    old_origin: orig.origin(),
+                    new_origin: cur.origin(),
+                })
+            })
+            .collect()
+    })
+}
+
+fn collect_live_resize_records(ctrl: &SpatialCanvasController) -> Option<Vec<ItemResizeRecord>> {
+    ctrl.active_resize().map(|r| {
+        r.originals
+            .iter()
+            .filter_map(|&(id, orig)| {
+                let cur = ctrl.index.get(id)?.bounds;
+                Some(ItemResizeRecord {
+                    id,
+                    old_bounds: orig,
+                    new_bounds: cur,
+                })
+            })
+            .collect()
+    })
+}
+
+/// Maps a [`ResizeHandle`] + camera rotation angle to the visually aligned directional cursor.
+fn resize_handle_cursor(handle: ResizeHandle, camera_rotation_rad: f64) -> StandardCursorType {
+    let base_deg: f64 = match handle {
+        ResizeHandle::Right => 0.0,
+        ResizeHandle::BottomRight => 45.0,
+        ResizeHandle::Bottom => 90.0,
+        ResizeHandle::BottomLeft => 135.0,
+        ResizeHandle::Left => 180.0,
+        ResizeHandle::TopLeft => 225.0,
+        ResizeHandle::Top => 270.0,
+        ResizeHandle::TopRight => 315.0,
+    };
+    let angle = (base_deg + camera_rotation_rad.to_degrees()).rem_euclid(180.0);
+    let sector = ((angle + 22.5) / 45.0).floor() as i32 % 4;
+    match sector {
+        0 => StandardCursorType::SizeWestEast,
+        1 => StandardCursorType::TopLeftCorner,
+        2 => StandardCursorType::SizeNorthSouth,
+        _ => StandardCursorType::TopRightCorner,
+    }
 }

@@ -61,7 +61,8 @@ pub mod prelude {
         DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM,
     };
     pub use crate::controller::{
-        ItemDragSession, ItemMoveRecord, MinimapProjection, SpatialCanvasController,
+        ItemDragSession, ItemMoveRecord, ItemResizeRecord, ItemResizeSession, MinimapProjection,
+        SpatialCanvasController,
     };
     pub use crate::geometry::{
         Affine2D, ColorRgba, LayerId, ScreenPoint, ScreenRect, ScreenSize, SpatialId, WorldPoint,
@@ -73,8 +74,8 @@ pub mod prelude {
     };
     pub use crate::lod::{LodLevel, LodOverride, LodPolicy, LodTracker};
     pub use crate::selection::{
-        compute_alignment_moves, MarqueeMode, MarqueeSession, SelectionMode, SelectionModel,
-        SelectionModifierScheme, SpatialAlignMode,
+        compute_alignment_moves, project_world_rect_quad, MarqueeMode, MarqueeSession,
+        ResizeHandle, SelectionMode, SelectionModel, SelectionModifierScheme, SpatialAlignMode,
     };
     pub use crate::snapping::{
         SnapAxis, SnapConfig, SnapContext, SnapEngine, SnapGuide, SnapGuideKind, SnapResult,
@@ -94,8 +95,9 @@ pub mod prelude {
     #[cfg(feature = "ferroui")]
     pub use crate::canvas_control::{
         BackgroundBatchHook, CameraChangedCallback, CanvasInputPolicy, ContextMenuCallback,
-        ItemActivatedCallback, ItemsMovedCallback, OverlayRenderHook, SelectionChangedCallback,
-        SpatialCanvas, WorldRenderHook,
+        DeleteRequestedCallback, HoverChangedCallback, ItemActivatedCallback, ItemsMovedCallback,
+        ItemsResizedCallback, OverlayRenderHook, SelectionChangedCallback, SpatialCanvas,
+        WheelNavigationMode, WorldRenderHook,
     };
     #[cfg(feature = "ferroui")]
     pub use crate::minimap::SpatialMinimap;

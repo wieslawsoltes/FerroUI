@@ -10,8 +10,9 @@ use crate::controller::MinimapProjection;
 use crate::geometry::{ColorRgba, ScreenPoint, ScreenRect, WorldPoint};
 use crate::grid::SpatialThemePalette;
 use ferroui_base::input::{
-    InputElement, InputElementImpl, Key, KeyEventArgs, MouseButton, PointerCaptureLostEventArgs,
-    PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs,
+    IPointer, InputElement, InputElementImpl, Key, KeyEventArgs, MouseButton,
+    PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs,
+    PointerReleasedEventArgs, PointerWheelEventArgs,
 };
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -50,12 +51,18 @@ impl MinimapBrushes {
     }
 }
 
+struct MinimapDrag {
+    pointer_id: i32,
+    original_center: WorldPoint,
+    pointer: Rc<dyn IPointer>,
+}
+
 /// Interactive overview minimap bound to a [`SpatialCanvas`].
 #[repr(C)]
 pub struct SpatialMinimap {
     base: Control,
     canvas: RefCell<Option<WeakRef<SpatialCanvas>>>,
-    drag: RefCell<Option<(i32, WorldPoint)>>,
+    drag: RefCell<Option<MinimapDrag>>,
     brushes: RefCell<Option<(SpatialThemePalette, MinimapBrushes)>>,
 }
 
@@ -141,9 +148,13 @@ impl InputElementImpl for SpatialMinimap {
         };
         this.focus();
         let start_center = canvas.camera().center;
-        *this.drag.borrow_mut() = Some((e.pointer().id(), start_center));
         let input: Ref<InputElement> = this.to_ref().upcast();
         e.pointer().capture(Some(&input));
+        *this.drag.borrow_mut() = Some(MinimapDrag {
+            pointer_id: e.pointer().id(),
+            original_center: start_center,
+            pointer: e.pointer().clone(),
+        });
         this.jump_to(&canvas, e.get_position(Some(this)));
         e.set_handled(true);
     }
@@ -152,11 +163,13 @@ impl InputElementImpl for SpatialMinimap {
         let active = this
             .drag
             .borrow()
-            .is_some_and(|(id, _)| id == e.pointer().id());
+            .as_ref()
+            .is_some_and(|d| d.pointer_id == e.pointer().id());
         if !active {
             return;
         }
-        if let Some(canvas) = this.canvas.borrow().as_ref().and_then(WeakRef::upgrade) {
+        let canvas = this.canvas.borrow().as_ref().and_then(WeakRef::upgrade);
+        if let Some(canvas) = canvas {
             this.jump_to(&canvas, e.get_position(Some(this)));
             e.set_handled(true);
         }
@@ -167,25 +180,29 @@ impl InputElementImpl for SpatialMinimap {
             || !this
                 .drag
                 .borrow()
-                .is_some_and(|(id, _)| id == e.pointer().id())
+                .as_ref()
+                .is_some_and(|d| d.pointer_id == e.pointer().id())
         {
             return;
         }
         this.drag.borrow_mut().take();
         e.pointer().capture(None);
-        if let Some(canvas) = this.canvas.borrow().as_ref().and_then(WeakRef::upgrade) {
+        let canvas = this.canvas.borrow().as_ref().and_then(WeakRef::upgrade);
+        if let Some(canvas) = canvas {
             canvas.focus();
         }
         e.set_handled(true);
     }
 
     fn on_pointer_capture_lost(this: &Self, _e: &PointerCaptureLostEventArgs) {
-        if let Some((_, original_center)) = this.drag.borrow_mut().take() {
-            if let Some(canvas) = this.canvas.borrow().as_ref().and_then(WeakRef::upgrade) {
+        let taken = this.drag.borrow_mut().take();
+        if let Some(drag) = taken {
+            let canvas = this.canvas.borrow().as_ref().and_then(WeakRef::upgrade);
+            if let Some(canvas) = canvas {
                 {
                     let controller = canvas.controller();
                     let mut ctrl = controller.borrow_mut();
-                    ctrl.camera.center = original_center;
+                    ctrl.camera.center = drag.original_center;
                     ctrl.mark_camera_changed();
                 }
                 canvas.after_camera_mutated(true);
@@ -197,7 +214,8 @@ impl InputElementImpl for SpatialMinimap {
         if e.handled() {
             return;
         }
-        if let Some(canvas) = this.canvas.borrow().as_ref().and_then(WeakRef::upgrade) {
+        let canvas = this.canvas.borrow().as_ref().and_then(WeakRef::upgrade);
+        if let Some(canvas) = canvas {
             let anchor = canvas.controller().borrow().viewport.center();
             let factor = 1.12_f64.powf(e.delta().y.clamp(-20.0, 20.0));
             canvas.zoom_by_factor_at(factor, anchor);
@@ -210,19 +228,22 @@ impl InputElementImpl for SpatialMinimap {
             return;
         }
         if e.key == Key::Escape {
-            if let Some((_, original_center)) = this.drag.borrow_mut().take() {
-                if let Some(canvas) = this.canvas.borrow().as_ref().and_then(WeakRef::upgrade) {
+            let taken = this.drag.borrow_mut().take();
+            if let Some(drag) = taken {
+                drag.pointer.capture(None);
+                let canvas = this.canvas.borrow().as_ref().and_then(WeakRef::upgrade);
+                if let Some(canvas) = canvas {
                     {
                         let controller = canvas.controller();
                         let mut ctrl = controller.borrow_mut();
-                        ctrl.camera.center = original_center;
+                        ctrl.camera.center = drag.original_center;
                         ctrl.mark_camera_changed();
                     }
                     canvas.after_camera_mutated(true);
                     canvas.focus();
                 }
+                e.set_handled(true);
             }
-            e.set_handled(true);
         }
     }
 }

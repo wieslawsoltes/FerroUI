@@ -26,6 +26,12 @@ use std::rc::Rc;
 
 const IDENTITY_TRANSFORM: [f32; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BatchRun {
+    Quads(usize, usize),
+    Shadows(usize, usize),
+}
+
 /// Coalesced GPU draw operation submitting batched analytic [`UiQuad`] and [`UiShadow`] slices
 /// straight to ProGPU (and all FerroUI render backends) via `draw_primitive_batches`.
 #[derive(Clone, Debug, PartialEq)]
@@ -33,14 +39,37 @@ pub struct SpatialBatchOp {
     bounds: Rect,
     quads: Vec<UiQuad>,
     shadows: Vec<UiShadow>,
+    runs: Vec<BatchRun>,
 }
 
 impl SpatialBatchOp {
     pub fn new(bounds: Rect, quads: Vec<UiQuad>, shadows: Vec<UiShadow>) -> Self {
+        let mut runs = Vec::with_capacity(2);
+        if !shadows.is_empty() {
+            runs.push(BatchRun::Shadows(0, shadows.len()));
+        }
+        if !quads.is_empty() {
+            runs.push(BatchRun::Quads(0, quads.len()));
+        }
         Self {
             bounds,
             quads,
             shadows,
+            runs,
+        }
+    }
+
+    fn from_runs(
+        bounds: Rect,
+        quads: Vec<UiQuad>,
+        shadows: Vec<UiShadow>,
+        runs: Vec<BatchRun>,
+    ) -> Self {
+        Self {
+            bounds,
+            quads,
+            shadows,
+            runs,
         }
     }
 
@@ -52,6 +81,12 @@ impl SpatialBatchOp {
     #[inline]
     pub fn shadows(&self) -> &[UiShadow] {
         &self.shadows
+    }
+
+    /// Number of coalesced `UiPrimitiveBatch` slices submitted to `draw_primitive_batches`.
+    #[inline]
+    pub fn batch_slice_count(&self) -> usize {
+        self.runs.len()
     }
 
     #[inline]
@@ -71,69 +106,74 @@ impl ICustomDrawOperation for SpatialBatchOp {
 
     #[optimize(speed)]
     fn render(&self, context: &mut ImmediateDrawingContext<'_>) {
-        if self.shadows.is_empty() && self.quads.is_empty() {
+        if self.runs.is_empty() {
             return;
         }
-        let base_transform = context.current_transform();
-        let is_identity = base_transform == ferroui_base::Matrix::IDENTITY;
+        // `platform.transform()` includes both local `current_transform` AND ancestor
+        // `current_container_transform` (parent panel offset, window origin, DPI scale).
+        // `draw_primitive_batches` applies each primitive's `transform` absolutely via
+        // `set_transform`, so composing against `platform.transform()` preserves layout placement.
         let platform = context.platform_impl();
-        let saved = platform.transform();
+        let base_transform = platform.transform();
+        let is_identity = base_transform == ferroui_base::Matrix::IDENTITY;
 
         if !is_identity {
-            let mut tx_shadows = Vec::new();
-            let mut tx_quads = Vec::new();
-            if !self.shadows.is_empty() {
-                tx_shadows.reserve(self.shadows.len());
-                for s in &self.shadows {
-                    let mut copy = *s;
-                    let m = s.matrix() * base_transform;
-                    copy.transform = [
-                        m.m11 as f32,
-                        m.m12 as f32,
-                        m.m21 as f32,
-                        m.m22 as f32,
-                        m.m31 as f32,
-                        m.m32 as f32,
-                    ];
-                    tx_shadows.push(copy);
+            let mut tx_shadows = Vec::with_capacity(self.shadows.len());
+            for s in &self.shadows {
+                let mut copy = *s;
+                let m = s.matrix() * base_transform;
+                copy.transform = [
+                    m.m11 as f32,
+                    m.m12 as f32,
+                    m.m21 as f32,
+                    m.m22 as f32,
+                    m.m31 as f32,
+                    m.m32 as f32,
+                ];
+                tx_shadows.push(copy);
+            }
+            let mut tx_quads = Vec::with_capacity(self.quads.len());
+            for q in &self.quads {
+                let mut copy = *q;
+                let m = q.matrix() * base_transform;
+                copy.transform = [
+                    m.m11 as f32,
+                    m.m12 as f32,
+                    m.m21 as f32,
+                    m.m22 as f32,
+                    m.m31 as f32,
+                    m.m32 as f32,
+                ];
+                tx_quads.push(copy);
+            }
+            let mut batches = Vec::with_capacity(self.runs.len());
+            for &run in &self.runs {
+                match run {
+                    BatchRun::Quads(start, end) => {
+                        batches.push(UiPrimitiveBatch::Quads(&tx_quads[start..end]));
+                    }
+                    BatchRun::Shadows(start, end) => {
+                        batches.push(UiPrimitiveBatch::Shadows(&tx_shadows[start..end]));
+                    }
                 }
             }
-            if !self.quads.is_empty() {
-                tx_quads.reserve(self.quads.len());
-                for q in &self.quads {
-                    let mut copy = *q;
-                    let m = q.matrix() * base_transform;
-                    copy.transform = [
-                        m.m11 as f32,
-                        m.m12 as f32,
-                        m.m21 as f32,
-                        m.m22 as f32,
-                        m.m31 as f32,
-                        m.m32 as f32,
-                    ];
-                    tx_quads.push(copy);
-                }
-            }
-            if !tx_shadows.is_empty() {
-                let batch = [UiPrimitiveBatch::Shadows(&tx_shadows)];
-                platform.draw_primitive_batches(&batch);
-            }
-            if !tx_quads.is_empty() {
-                let batch = [UiPrimitiveBatch::Quads(&tx_quads)];
-                platform.draw_primitive_batches(&batch);
-            }
+            platform.draw_primitive_batches(&batches);
         } else {
-            if !self.shadows.is_empty() {
-                let batch = [UiPrimitiveBatch::Shadows(&self.shadows)];
-                platform.draw_primitive_batches(&batch);
+            let mut batches = Vec::with_capacity(self.runs.len());
+            for &run in &self.runs {
+                match run {
+                    BatchRun::Quads(start, end) => {
+                        batches.push(UiPrimitiveBatch::Quads(&self.quads[start..end]));
+                    }
+                    BatchRun::Shadows(start, end) => {
+                        batches.push(UiPrimitiveBatch::Shadows(&self.shadows[start..end]));
+                    }
+                }
             }
-            if !self.quads.is_empty() {
-                let batch = [UiPrimitiveBatch::Quads(&self.quads)];
-                platform.draw_primitive_batches(&batch);
-            }
+            platform.draw_primitive_batches(&batches);
         }
 
-        platform.set_transform(saved);
+        platform.set_transform(base_transform);
     }
 
     fn equals(&self, other: &dyn ICustomDrawOperation) -> bool {
@@ -143,11 +183,13 @@ impl ICustomDrawOperation for SpatialBatchOp {
     fn dispose(&self) {}
 }
 
-/// Builder for coalescing world-space and screen-space quads/shadows into a single ProGPU batch.
+/// Builder for coalescing world-space and screen-space quads/shadows into a single ProGPU batch
+/// while preserving exact painter z-order between interleaved shadows and quads.
 #[derive(Clone, Debug, Default)]
 pub struct SpatialBatchBuilder {
     quads: Vec<UiQuad>,
     shadows: Vec<UiShadow>,
+    runs: Vec<BatchRun>,
     next_order: u32,
 }
 
@@ -185,7 +227,30 @@ impl SpatialBatchBuilder {
         Self {
             quads: Vec::with_capacity(quads),
             shadows: Vec::with_capacity(shadows),
+            runs: Vec::with_capacity(4),
             next_order: 0,
+        }
+    }
+
+    #[inline]
+    fn push_quad(&mut self, quad: UiQuad) {
+        let idx = self.quads.len();
+        self.quads.push(quad);
+        if let Some(BatchRun::Quads(_, end)) = self.runs.last_mut() {
+            *end = idx + 1;
+        } else {
+            self.runs.push(BatchRun::Quads(idx, idx + 1));
+        }
+    }
+
+    #[inline]
+    fn push_shadow(&mut self, shadow: UiShadow) {
+        let idx = self.shadows.len();
+        self.shadows.push(shadow);
+        if let Some(BatchRun::Shadows(_, end)) = self.runs.last_mut() {
+            *end = idx + 1;
+        } else {
+            self.runs.push(BatchRun::Shadows(idx, idx + 1));
         }
     }
 
@@ -219,7 +284,7 @@ impl SpatialBatchBuilder {
         }
         let draw_order = self.next_order;
         self.next_order = self.next_order.wrapping_add(1);
-        self.quads.push(UiQuad {
+        self.push_quad(UiQuad {
             bounds: [x, y, width, height],
             corner_radii: [corner_radius; 4],
             fill_rgba: fill.to_rgba_f32(1.0),
@@ -292,7 +357,7 @@ impl SpatialBatchBuilder {
 
         let draw_order = self.next_order;
         self.next_order = self.next_order.wrapping_add(1);
-        self.quads.push(UiQuad {
+        self.push_quad(UiQuad {
             bounds: [0.0, 0.0, sw.max(1.0), sh.max(1.0)],
             corner_radii: [radius; 4],
             fill_rgba,
@@ -339,7 +404,7 @@ impl SpatialBatchBuilder {
         };
         let draw_order = self.next_order;
         self.next_order = self.next_order.wrapping_add(1);
-        self.shadows.push(UiShadow {
+        self.push_shadow(UiShadow {
             bounds: [0.0, 0.0, sw.max(1.0), sh.max(1.0)],
             corner_radii: [radius; 4],
             color_rgba: style.color.to_rgba_f32(1.0),
@@ -380,7 +445,7 @@ impl SpatialBatchBuilder {
         let sin = (dy / len) as f32;
         let draw_order = self.next_order;
         self.next_order = self.next_order.wrapping_add(1);
-        self.quads.push(UiQuad {
+        self.push_quad(UiQuad {
             bounds: [0.0, -thickness * 0.5, len as f32, thickness],
             corner_radii: [0.0; 4],
             fill_rgba: color.to_rgba_f32(1.0),
@@ -497,7 +562,45 @@ impl SpatialBatchBuilder {
                         count += 1;
                     }
                 } else {
-                    // Rotated camera: emit world-aligned segments projected to screen.
+                    // Rotated camera: emit minor + major world-aligned segments projected to screen.
+                    let subdiv = grid.subdivisions.max(2) as i64;
+                    if metrics.minor_alpha > 0.01 && metrics.minor_screen_px >= 4.0 {
+                        let mstep = metrics.minor_world_step;
+                        let mix0 = (visible_world.min_x() / mstep).floor() as i64;
+                        let mix1 = (visible_world.max_x() / mstep).ceil() as i64;
+                        let miy0 = (visible_world.min_y() / mstep).floor() as i64;
+                        let miy1 = (visible_world.max_y() / mstep).ceil() as i64;
+                        for ix in mix0..=mix1.min(mix0 + max_lines as i64) {
+                            if ix.rem_euclid(subdiv) == 0 {
+                                continue;
+                            }
+                            let wx = ix as f64 * mstep;
+                            let p0 = camera.world_to_screen(
+                                WorldPoint::new(wx, visible_world.min_y()),
+                                viewport,
+                            );
+                            let p1 = camera.world_to_screen(
+                                WorldPoint::new(wx, visible_world.max_y()),
+                                viewport,
+                            );
+                            self.push_screen_segment(p0.x, p0.y, p1.x, p1.y, hairline, minor_color);
+                        }
+                        for iy in miy0..=miy1.min(miy0 + max_lines as i64) {
+                            if iy.rem_euclid(subdiv) == 0 {
+                                continue;
+                            }
+                            let wy = iy as f64 * mstep;
+                            let p0 = camera.world_to_screen(
+                                WorldPoint::new(visible_world.min_x(), wy),
+                                viewport,
+                            );
+                            let p1 = camera.world_to_screen(
+                                WorldPoint::new(visible_world.max_x(), wy),
+                                viewport,
+                            );
+                            self.push_screen_segment(p0.x, p0.y, p1.x, p1.y, hairline, minor_color);
+                        }
+                    }
                     let step = metrics.major_world_step;
                     let ix0 = (visible_world.min_x() / step).floor() as i64;
                     let ix1 = (visible_world.max_x() / step).ceil() as i64;
@@ -505,14 +608,18 @@ impl SpatialBatchBuilder {
                     let iy1 = (visible_world.max_y() / step).ceil() as i64;
                     for ix in ix0..=ix1.min(ix0 + max_lines as i64) {
                         let wx = ix as f64 * step;
-                        let p0 = camera.world_to_screen(WorldPoint::new(wx, visible_world.min_y()), viewport);
-                        let p1 = camera.world_to_screen(WorldPoint::new(wx, visible_world.max_y()), viewport);
+                        let p0 = camera
+                            .world_to_screen(WorldPoint::new(wx, visible_world.min_y()), viewport);
+                        let p1 = camera
+                            .world_to_screen(WorldPoint::new(wx, visible_world.max_y()), viewport);
                         self.push_screen_segment(p0.x, p0.y, p1.x, p1.y, hairline, major_color);
                     }
                     for iy in iy0..=iy1.min(iy0 + max_lines as i64) {
                         let wy = iy as f64 * step;
-                        let p0 = camera.world_to_screen(WorldPoint::new(visible_world.min_x(), wy), viewport);
-                        let p1 = camera.world_to_screen(WorldPoint::new(visible_world.max_x(), wy), viewport);
+                        let p0 = camera
+                            .world_to_screen(WorldPoint::new(visible_world.min_x(), wy), viewport);
+                        let p1 = camera
+                            .world_to_screen(WorldPoint::new(visible_world.max_x(), wy), viewport);
                         self.push_screen_segment(p0.x, p0.y, p1.x, p1.y, hairline, major_color);
                     }
                 }
@@ -755,7 +862,7 @@ impl SpatialBatchBuilder {
 
     /// Finalizes the builder into a thread-safe [`SpatialBatchOp`] ready for `DrawingContext::custom`.
     pub fn finish(self, bounds: Rect) -> SpatialBatchOp {
-        SpatialBatchOp::new(bounds, self.quads, self.shadows)
+        SpatialBatchOp::from_runs(bounds, self.quads, self.shadows, self.runs)
     }
 }
 
