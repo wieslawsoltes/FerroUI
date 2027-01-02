@@ -47935,7 +47935,7 @@
       "id": "src.ferro_ui_browser.ts_paste_route_denied",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.Clipboard.ts_paste_route",
-      "pattern": "if \\(this\\.clipboardRead !== \"granted\" && this\\.pasteKeyDown\\) \\{\\s*const pasted = await this\\.readClipboardFromPaste\\(targetWin\\);\\s*if \\(pasted\\.result !== undefined \\|\\| this\\.clipboardRead === \"denied\"\\) \\{\\s*return pasted;"
+      "pattern": "const canRead = this\\.clipboardRead === \"granted\" && Boolean\\(clipboard\\?\\.read \\?\\? clipboard\\?\\.readText\\);\\s*if \\(!canRead && this\\.pasteKeyDown\\) \\{\\s*const pasted = await this\\.readClipboardFromPaste\\(targetWin\\);\\s*if \\(pasted\\.result !== undefined \\|\\| this\\.clipboardRead === \"denied\"\\) \\{\\s*return pasted;"
     },
     {
       "id": "src.ferro_ui_browser.ts_paste_route_without_api",

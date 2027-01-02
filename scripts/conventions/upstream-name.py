@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 # The model of the bindings, and the check that reads it beside them.
 MODEL = ("formal/FerroLean/Bindings/DotNet/", "formal/tools/check_boundary_map.py")
 PLACES = ["src", "external", "tests", "samples", "native", "formal", "Cargo.toml"]
-NAME = re.compile(r"avalonia|axaml|avares|\bavn", re.IGNORECASE)
+# `AVNumberOf...` are names of the AVFoundation of Apple.
+NAME = re.compile(r"avalonia|axaml|avares|\bavn(?!umberof)", re.IGNORECASE)
 # The package, its folder, the module of its model, and what these two write.
 OWN = re.compile(
     r"bindings/dotnet(?:/[\w./`-]*)?"

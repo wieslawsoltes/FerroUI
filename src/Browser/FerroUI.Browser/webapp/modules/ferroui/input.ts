@@ -288,7 +288,9 @@ export class InputHelper {
         const clipboard = targetWin.navigator?.clipboard ?? window.navigator?.clipboard;
 
         try {
-            if (this.clipboardRead !== "granted" && this.pasteKeyDown) {
+            // A browser may give the permission and have no function to read with.
+            const canRead = this.clipboardRead === "granted" && Boolean(clipboard?.read ?? clipboard?.readText);
+            if (!canRead && this.pasteKeyDown) {
                 const pasted = await this.readClipboardFromPaste(targetWin);
                 if (pasted.result !== undefined || this.clipboardRead === "denied") {
                     return pasted;
@@ -600,8 +602,8 @@ export class InputHelper {
     // when the application handled it.
     //
     // One exception to 2: a key down whose handling started a read of the clipboard through the
-    // paste event (unless the page has the permission to read it) keeps its default action, which
-    // is the paste.
+    // paste event (unless the page can read it and has the permission) keeps its default action,
+    // which is the paste.
     private static isComposingKey(args: KeyboardEvent): boolean {
         return args.isComposing || isEditContextComposing(args.target);
     }

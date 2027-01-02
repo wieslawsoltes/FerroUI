@@ -22,14 +22,15 @@ const bundled = await build({
 const source = "data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].text).toString("base64");
 
 let copies = 0;
-// A page whose clipboard may be read or not, with one focused element.
-async function page(t, state) {
+// A page whose clipboard may be read or not, with one focused element. `functions` tells whether the
+// browser has a function to read it with.
+async function page(t, state, functions = true) {
     const { InputHelper, FerroExports } = await import(`${source}#${++copies}`);
     const permission = Object.assign(new EventTarget(), { state });
     const element = new EventTarget();
     const document = Object.assign(new EventTarget(), { activeElement: element });
     const reads = { count: 0 };
-    const clipboard = {
+    const clipboard = !functions ? {} : {
         read() {
             reads.count++;
             return permission.state === "denied"
@@ -120,6 +121,15 @@ test("a permission that is given reads the clipboard", async (t) => {
     assert.equal(key.defaultPrevented, true);
     assert.equal((await answer).result[0].type, "clipboardItem");
     assert.equal(reads.count, 1);
+});
+
+test("a permission without a function to read with leaves the paste to the paste event", async (t) => {
+    const { press, paste, InputHelper, window } = await page(t, "granted", false);
+    const { key, answer } = press();
+    assert.equal(key.defaultPrevented, false, "the browser must still paste");
+    paste("text");
+    assert.equal((await answer).result[0].value, "text");
+    assert.deepEqual(await InputHelper.readClipboard(window), { error: "denied" });
 });
 
 test("a read without a key asks", async (t) => {
