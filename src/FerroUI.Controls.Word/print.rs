@@ -250,6 +250,7 @@ impl WordSession {
             hidden_text: false,
             field_codes: false,
             arrangement: Arrangement::Print,
+            outline: None,
             ..shown
         };
         let own = (wanted != shown)

@@ -8,6 +8,7 @@ mod exchange;
 mod frames;
 mod mailings;
 mod mapping;
+mod outline;
 mod references;
 mod rich;
 mod touch;

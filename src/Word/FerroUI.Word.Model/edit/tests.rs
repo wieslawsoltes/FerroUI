@@ -1973,3 +1973,80 @@ fn counting_again_counts_the_same() {
     let count = counter.count(editor.document(), true);
     assert_eq!(count, editor.document().statistics(true));
 }
+
+/// Five paragraphs of text under three headings: `One`, `Two` under it, and `Three`.
+fn sections() -> Editor {
+    let mut editor = editor(&["One", "a", "Two", "b", "b2", "Three", "c", "c2"]);
+    for (block, style) in [(0, "heading 1"), (2, "heading 2"), (5, "heading 1")] {
+        editor.select(Selection::at(at(block, 0)));
+        assert!(editor.set_style_by_name(style));
+    }
+    editor
+}
+
+#[test]
+fn headings_are_folded_without_a_step_to_undo() {
+    let mut editor = sections();
+    let steps = editor.undo_actions().count();
+    let away = |editor: &mut Editor| {
+        (0..8)
+            .filter(|block| editor.is_folded_away(*block))
+            .collect::<Vec<_>>()
+    };
+    let version = editor.version();
+    assert!(!editor.fold(1, true), "text is not folded");
+    assert!(editor.fold(2, true));
+    assert!(!editor.fold(2, true));
+    assert_ne!(editor.version(), version);
+    assert_eq!(away(&mut editor), [3, 4]);
+    assert!(editor.fold(0, true));
+    assert_eq!(away(&mut editor), [1, 2, 3, 4]);
+    assert_eq!(editor.section_at(0), 0..5);
+    assert_eq!(editor.section_at(3), 3..4);
+    assert_eq!(editor.heading_above(4), Some(2));
+    assert_eq!(editor.undo_actions().count(), steps);
+
+    assert!(editor.unfold_around(3));
+    assert_eq!(away(&mut editor), []);
+    assert!(editor.fold_all(true));
+    assert_eq!(away(&mut editor), [1, 2, 3, 4, 6, 7]);
+    assert!(editor.forget_folds());
+    assert!(!editor.forget_folds());
+    assert_eq!(away(&mut editor), []);
+
+    // The two parts of a heading are open when it is divided.
+    editor.fold(0, true);
+    editor.select(Selection::at(at(0, 2)));
+    editor.new_paragraph();
+    assert_eq!(text(&editor).lines().next(), Some("On"));
+    assert!(!editor.is_folded_away(2) || editor.unfold_around(2));
+}
+
+#[test]
+fn hidden_text_goes_with_its_heading() {
+    let mut editor = sections();
+    editor.fold(2, true);
+    let is_shown = |block: usize| !matches!(block, 3 | 4);
+    editor.select(Selection::at(at(5, 0)));
+    assert!(editor.move_shown_paragraphs(false, &is_shown));
+    assert_eq!(text(&editor), "One\na\nThree\nTwo\nb\nb2\nc\nc2\n");
+    assert!(editor.undo());
+
+    editor.select(Selection::at(at(2, 1)));
+    assert!(editor.move_shown_paragraphs(true, &is_shown));
+    assert_eq!(text(&editor), "One\na\nThree\nTwo\nb\nb2\nc\nc2\n");
+    assert!(editor.undo());
+    assert!(editor.move_section(5, 0));
+    assert_eq!(text(&editor), "Three\nc\nc2\nOne\na\nTwo\nb\nb2\n");
+    assert!(editor.undo());
+
+    // The heading under a folded one gets another level with it.
+    editor.fold(0, true);
+    editor.select(Selection::at(at(0, 0)));
+    assert!(editor.change_shown_outline(true, &|block| matches!(block, 0 | 5..)));
+    let levels: Vec<u8> = editor.headings().iter().map(|found| found.level).collect();
+    assert_eq!(levels, [2, 3, 1]);
+    assert!(editor.set_outline(None));
+    assert!(editor.set_outline(Some(4)));
+    assert_eq!(editor.headings()[0].level, 4);
+}

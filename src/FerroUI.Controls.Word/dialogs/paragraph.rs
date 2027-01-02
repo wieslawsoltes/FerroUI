@@ -244,6 +244,15 @@ impl ParagraphFields {
             let value = value.map(|value| value != turned);
             (form.check(name, value), field, turned)
         };
+        let mut breaks = Vec::from(breaks);
+        if props.outline_level.is_some_and(|level| level < 9) {
+            breaks.push((
+                "Collapsed by default",
+                props.collapsed,
+                |props| &mut props.collapsed,
+                false,
+            ));
+        }
         let breaks: Vec<_> = breaks.into_iter().map(make).collect();
         let east: Vec<_> = east.into_iter().map(make).collect();
 

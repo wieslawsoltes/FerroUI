@@ -166,6 +166,8 @@ flyouts! {
     Reject, "Reject", "RejectChange";
     Compare, "Compare", "Compare";
     PageFlow, "Page Arrangement", "MultiplePages";
+    OutlineLevel, "Outline Level", "Styles";
+    ShownLevels, "Show Level", "MultilevelList";
     // Equations
     EquationStructures, "Structures", "Equation";
     EquationSymbols, "Symbols", "Symbol";

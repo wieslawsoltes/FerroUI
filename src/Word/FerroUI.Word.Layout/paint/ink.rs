@@ -92,6 +92,22 @@ impl Ink {
         }
     }
 
+    /// A circle by its middle, with a line of a width or filled.
+    pub fn ring(
+        &self,
+        scene: &mut Scene,
+        (x, y): (f64, f64),
+        radius: f64,
+        line: Option<f64>,
+        color: Rgb,
+    ) {
+        let rect = Rect::new(x - radius, y - radius, 2.0 * radius, 2.0 * radius);
+        let geometry = self.render.create_ellipse_geometry(rect);
+        let fill = line.is_none().then(|| self.brush(color) as _);
+        let pen = line.map(|width| self.pen(color, width, None, false));
+        scene.geometry(&geometry, fill, pen);
+    }
+
     /// Fills an area.
     pub fn fill(&self, scene: &mut Scene, area: Area, color: Rgb) {
         let (left, top) = (self.snap(area.left), self.snap(area.top));

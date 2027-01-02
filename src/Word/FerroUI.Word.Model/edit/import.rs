@@ -207,6 +207,7 @@ impl<'d> Importer<'d> {
             points: Vec::new(),
             wrap: self.wrap(paragraph.wrap.as_ref()),
             id: None,
+            folded: paragraph.folded,
         };
         for run in &paragraph.runs {
             let content = match &run.content {

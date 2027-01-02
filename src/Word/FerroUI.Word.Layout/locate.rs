@@ -402,7 +402,7 @@ impl Locator<'_> {
         }
     }
 
-    fn shape(&self, page: usize, node: &Rc<ParagraphNode>) -> Rc<Shape> {
+    pub(crate) fn shape(&self, page: usize, node: &Rc<ParagraphNode>) -> Rc<Shape> {
         let live = &self.layout.pages[page].page.live;
         node.shape(&self.layout.context, live)
     }
@@ -550,6 +550,8 @@ impl Locator<'_> {
                         let shape = self.shape(page, &paragraph.node);
                         let shown = shape.shown(position.offset as usize);
                         if let Some(line) = line_of(paragraph, shown, trailing) {
+                            // An outline can show the first line only.
+                            let shown = shown.min(paragraph.lines.lines[line].line.range().end);
                             levels.push((spot.clone(), index, 0));
                             return Some(Trace {
                                 levels: std::mem::take(levels),

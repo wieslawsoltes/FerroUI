@@ -50,7 +50,7 @@ impl WordCanvas {
         }
         self.cancel_drag();
         let draws = matches!(tool, WordTool::Shape(_) | WordTool::TextBox);
-        if draws && self.view() == WordView::Draft {
+        if draws && matches!(self.view(), WordView::Draft | WordView::Outline) {
             // What floats beside the text is not seen there.
             self.set_view(WordView::Print);
         }

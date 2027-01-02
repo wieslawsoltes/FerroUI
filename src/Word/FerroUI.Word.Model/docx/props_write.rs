@@ -427,6 +427,15 @@ impl PartWriter<'_> {
         self.int_value("outlineLvl", props.outline_level);
         self.text_value("divId", &props.div_id);
         self.text_value("cnfStyle", &props.conditional_style);
+        match props.collapsed {
+            Some(true) => {
+                self.out.empty(Ns::W15, "collapsed");
+            }
+            Some(false) => {
+                self.out.val(Ns::W15, "collapsed", "0");
+            }
+            None => {}
+        }
     }
 
     fn named(&mut self, local: &str, value: Option<&str>) {

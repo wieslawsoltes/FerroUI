@@ -1,5 +1,5 @@
-//! The views of a document: the printed pages, one page as wide as the window, the text alone, and
-//! screens for reading.
+//! The views of a document: the printed pages, one page as wide as the window, the text alone,
+//! screens for reading, and the outline.
 
 use super::WordCanvas;
 use crate::session::{WordSession, WordView};
@@ -77,7 +77,7 @@ impl WordCanvas {
             WordView::Print => Some(Arrangement::Print),
             WordView::Draft => Some(Arrangement::Draft),
             _ if !is_known => None,
-            WordView::Web => Some(Arrangement::Web {
+            WordView::Web | WordView::Outline => Some(Arrangement::Web {
                 width: (seen.width / zoom).max(LEAST_WIDTH),
             }),
             WordView::Read => {
@@ -101,13 +101,16 @@ impl WordCanvas {
         let Some(wanted) = self.wanted(&session) else {
             return;
         };
-        if options.layout.arrangement == wanted {
+        let is_outline = options.view == WordView::Outline;
+        let outline = is_outline.then_some(options.outlining);
+        if options.layout.arrangement == wanted && options.layout.outline == outline {
             return;
         }
         // While the size changes quickly, the first place counts.
         let is_waiting = self.anchor.borrow().is_some();
         let anchor = if is_waiting { None } else { self.find_anchor() };
         options.layout.arrangement = wanted;
+        options.layout.outline = outline;
         session.set_view_options(options);
         self.invalidate_visual();
         if let Some(anchor) = anchor {

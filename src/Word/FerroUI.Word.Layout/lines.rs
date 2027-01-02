@@ -354,6 +354,7 @@ impl Breaker<'_> {
         let hyphens = context.hyphens.as_ref();
         let hyphens = hyphens.filter(|_| self.node.props().suppress_hyphens != Some(true));
         let mut ladder = Ladder::default();
+        let first_line_only = self.node.has_one_line(context);
         let end = self.room.width - metrics.end;
         let mut at = from;
         let mut top = 0.0;
@@ -381,7 +382,7 @@ impl Breaker<'_> {
                 top = bottom;
                 (next, last)
             };
-            if last || next <= at && next != 0 {
+            if last || next <= at && next != 0 || first_line_only {
                 break;
             }
             if let Some(made) = boxes.last() {

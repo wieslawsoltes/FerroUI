@@ -7,6 +7,7 @@ mod context;
 mod diagrams;
 mod exclusion;
 mod flow;
+mod headings;
 mod hyphens;
 mod lines;
 mod locate;
@@ -24,10 +25,11 @@ mod turn;
 mod units;
 mod vml;
 
-pub use context::{Arrangement, Markup, Options};
+pub use context::{Arrangement, Markup, Options, Outlining};
 pub use diagrams::{DocumentDiagram, EmptyPlace};
 pub use ferroui_drawingml::drawing::{DrawTarget, Scene};
 pub use ferroui_openxml_math as equations;
+pub use headings::HeadingPlace;
 pub use locate::{
     Caret, CellPlace, EquationHit, EquationPart, EquationPlace, Locator, ObjectPlace, Patch, Reach,
     TableEdge, TextHit,

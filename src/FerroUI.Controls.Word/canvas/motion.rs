@@ -99,6 +99,7 @@ impl WordCanvas {
         let Some((position, trailing)) = place else {
             return false;
         };
+        let position = self.shown_place(position, forward);
         self.select_to(position, trailing, extends);
         // Lines above and below keep the column, everything else begins another one.
         self.column

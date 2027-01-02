@@ -76,6 +76,8 @@ pub(crate) struct ParagraphNode {
     pub notes: SmallVec<[Str; 1]>,
     /// Nothing of the paragraph is shown.
     pub hidden: bool,
+    /// How deep the paragraph is indented in an outline.
+    depth: Option<u8>,
     /// The lines go from top to bottom, with upright East Asian text.
     pub upright: bool,
     pub metrics: OnceCell<Metrics>,
@@ -113,6 +115,14 @@ impl ParagraphNode {
 
     pub fn props(&self) -> &ParagraphProps {
         &self.format.props
+    }
+
+    /// Whether the outline shows only the first line of the paragraph.
+    pub fn has_one_line(&self, context: &Context) -> bool {
+        let outline = context.options.outline;
+        self.depth.is_some()
+            && outline.is_some_and(|outline| outline.first_lines)
+            && heading_level(&self.format).is_none()
     }
 
     /// Drops the glyphs. The lines stay.
@@ -204,6 +214,14 @@ struct State {
     counters: ListCounters,
     notes: [i32; 2],
     fields: Vec<OpenField>,
+    /// The level of a folded heading, whose text is hidden.
+    fold: Option<u8>,
+    /// The level of the last heading, for an outline.
+    heading: u8,
+    /// A bit for the level of each heading that the next paragraph is under.
+    above: u16,
+    /// Those of them that are unfolded where the outline shows only some levels.
+    open: u16,
 }
 
 /// A story with its nodes.
@@ -454,10 +472,16 @@ impl Builder<'_> {
         old: Option<&Node>,
         cell: Option<&Arc<CellFormat>>,
     ) -> Node {
+        let is_folded = cell.is_none() && self.state.fold.is_some();
         match &**block {
             Block::Paragraph(paragraph) => {
                 let old = old.and_then(Node::paragraph);
                 Node::Paragraph(self.paragraph(block, paragraph, old, cell))
+            }
+            Block::Table(table) if is_folded || cell.is_none() && self.hides_text() => {
+                // The numbers in it count.
+                self.table(block, table, None);
+                Node::Hidden(block.clone())
             }
             Block::Table(table) if table.rows.is_empty() => Node::Hidden(block.clone()),
             Block::Table(table) => {
@@ -493,6 +517,51 @@ impl Builder<'_> {
             .collect()
     }
 
+    /// Whether text at this place is hidden, because only headings are shown.
+    fn hides_text(&self) -> bool {
+        let outline = self.context.options.outline;
+        !self.sections.is_empty()
+            && outline.is_some_and(|outline| outline.level.is_some())
+            && !self.is_under_open(u16::MAX)
+    }
+
+    /// Whether the nearest heading above, of those with these levels, is unfolded.
+    fn is_under_open(&self, levels: u16) -> bool {
+        let above = self.state.above & levels;
+        above != 0 && self.state.open & (1 << above.ilog2()) != 0
+    }
+
+    /// Notes a block of the body among the headings before it. Returns whether it is hidden, and
+    /// how deep it is in an outline.
+    fn fold(&mut self, paragraph: &Paragraph, format: &ParagraphFormat) -> (bool, Option<u8>) {
+        let outline = self.context.options.outline;
+        let level = heading_level(format);
+        let Some(level) = level else {
+            let is_hidden = self.state.fold.is_some() || self.hides_text();
+            return (is_hidden, outline.map(|_| self.state.heading));
+        };
+        let most = outline.and_then(|outline| outline.level);
+        let (bit, higher) = (1 << level, (1 << level) - 1);
+        let is_deep = most.is_some_and(|most| level > most) && !self.is_under_open(higher);
+        let is_folded = match most {
+            Some(_) => paragraph.folded == Some(true),
+            None => paragraph.is_folded(),
+        };
+        let is_open = most.is_some() && !is_deep && paragraph.folded == Some(false);
+        let fold = self.state.fold.filter(|fold| *fold < level);
+        let state = State {
+            fold: fold.or(is_folded.then_some(level)),
+            heading: outline.map_or(0, |_| level),
+            above: self.state.above & higher | bit,
+            open: self.state.open & higher | if is_open { bit } else { 0 },
+            ..(*self.state).clone()
+        };
+        if state != *self.state {
+            self.state = Rc::new(state);
+        }
+        (fold.is_some() || is_deep, outline.map(|_| level - 1))
+    }
+
     fn paragraph(
         &mut self,
         block: &Arc<Block>,
@@ -501,13 +570,25 @@ impl Builder<'_> {
         cell: Option<&Arc<CellFormat>>,
     ) -> Rc<ParagraphNode> {
         let context = self.context;
-        let format = match old {
+        let mut format = match old {
             // The format keeps the one of the cell, so an equal format was made for the same cell.
-            Some(old) if Arc::ptr_eq(&old.block, block) && format_is_for(&old.format, cell) => {
+            Some(old)
+                if Arc::ptr_eq(&old.block, block)
+                    && format_is_for(&old.format, cell)
+                    && old.depth.is_none() =>
+            {
                 old.format.clone()
             }
             _ => context.resolver.paragraph(&paragraph.props, cell),
         };
+        let is_top = cell.is_none() && !self.sections.is_empty();
+        let (folded, depth) = match is_top {
+            true => self.fold(paragraph, &format),
+            false => (false, None),
+        };
+        if let (Some(depth), Some(outline)) = (depth, context.options.outline) {
+            format = context.resolver.outlined(&format, depth, outline.plain);
+        }
         let options = &context.options;
         let fields: Rc<[OpenField]> = match old {
             Some(old) if *old.fields == *self.state.fields => old.fields.clone(),
@@ -574,7 +655,7 @@ impl Builder<'_> {
         }
         // A paragraph goes with its mark when nothing is left in it.
         let mark_hidden = !options.hidden_text && paragraph.mark.vanish == Some(true);
-        let hidden = removed || (!visible && mark_hidden && paragraph.section.is_none());
+        let hidden = folded || removed || (!visible && mark_hidden && paragraph.section.is_none());
         let upright = self.cell_upright.unwrap_or_else(|| {
             let section = self.sections.get(self.section);
             section.is_some_and(|section| is_upright(section.props.text_direction, true))
@@ -585,6 +666,7 @@ impl Builder<'_> {
                 && old.label == label
                 && old.fields == fields
                 && old.notes == notes
+                && old.hidden == hidden
                 && old.upright == upright;
             if same {
                 return old.clone();
@@ -597,6 +679,7 @@ impl Builder<'_> {
             fields,
             notes,
             hidden,
+            depth,
             upright,
             metrics: OnceCell::new(),
             shape: RefCell::default(),
@@ -813,6 +896,12 @@ fn has_notes(nodes: &[Node]) -> bool {
         Node::Table(table) => table.rows.iter().any(|row| row.numbered),
         Node::Hidden(_) => false,
     })
+}
+
+/// The level of a heading, 1 for the highest one.
+pub(crate) fn heading_level(format: &ParagraphFormat) -> Option<u8> {
+    let level = format.props.outline_level.filter(|level| *level < 9);
+    level.map(|level| level + 1)
 }
 
 fn format_is_for(format: &ParagraphFormat, cell: Option<&Arc<CellFormat>>) -> bool {

@@ -12,6 +12,7 @@ mod keyboard;
 mod marks;
 mod motion;
 mod objects;
+mod outline;
 mod overlay;
 mod page;
 mod pointer;
@@ -103,6 +104,8 @@ pub struct WordCanvas {
     pointer: Cell<Option<Point>>,
     /// The table whose handle is shown, because the pointer is over it.
     hovered: RefCell<Option<tables::Hovered>>,
+    /// The heading whose triangle is shown, because the pointer is over it.
+    heading: RefCell<Option<outline::Heading>>,
     /// The picture that is cropped.
     is_cropping: Cell<bool>,
     client: RefCell<Option<Rc<WordTextClient>>>,
@@ -254,6 +257,7 @@ impl WordCanvas {
             scrolling: RefCell::default(),
             pointer: Cell::new(None),
             hovered: RefCell::default(),
+            heading: RefCell::default(),
             is_cropping: Cell::new(false),
             client: RefCell::default(),
             is_composing: Cell::new(false),
@@ -330,6 +334,7 @@ impl WordCanvas {
         }
         if change.document || change.selection {
             self.check_equation(&session);
+            self.show_selection(&session);
         }
         if change.selection && self.is_cropping.get() && self.selected_object().is_none() {
             self.is_cropping.set(false);
@@ -345,6 +350,9 @@ impl WordCanvas {
             self.update_pages();
         } else {
             self.update_marks();
+        }
+        if (change.document || change.options) && self.heading.borrow().is_some() {
+            self.update_heading(self.pointer.get());
         }
         self.overlay.invalidate_visual();
         if change.document || change.selection {

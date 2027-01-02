@@ -3,6 +3,7 @@
 
 use super::chart::ChartDrag;
 use super::objects::ObjectDrag;
+use super::outline::SectionDrag;
 use super::tables::EdgeDrag;
 use super::target::Target;
 use super::{WordCanvas, WordTool};
@@ -59,6 +60,8 @@ pub(super) enum Drag {
     Rows(StoryId, Path, usize),
     Columns(StoryId, Path, usize),
     Cells(StoryId, Path, (usize, usize)),
+    /// A part of an outline.
+    Section(SectionDrag),
     /// A finger that has done nothing yet, and may scroll the pages.
     Touch {
         start: Point,
@@ -137,6 +140,7 @@ impl InputElementImpl for WordCanvas {
         this.follows_links.set(keys.control);
         if matches!(&*this.drag.borrow(), Drag::None) {
             this.update_hovered(at);
+            this.update_heading(Some(at));
             this.update_cursor();
             return;
         }
@@ -175,6 +179,7 @@ impl InputElementImpl for WordCanvas {
     fn on_pointer_exited(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_exited(this, e);
         this.pointer.set(None);
+        this.update_heading(None);
         if this.hovered.borrow_mut().take().is_some() {
             this.overlay.invalidate_visual();
         }
@@ -340,6 +345,7 @@ impl WordCanvas {
                 self.press_grain(&hit, grain, keys);
             }
             Target::Control => self.open_control(),
+            Target::Mark(place) => self.press_mark(&place, at, clicks),
         }
     }
 
@@ -472,6 +478,10 @@ impl WordCanvas {
             Target::Table(story, table) => {
                 self.select_table(*story, table);
             }
+            Target::Mark(place) => {
+                let end = Position::new(StoryId::BODY, Path::top(place.block), 0);
+                self.select_to(end, false, false);
+            }
             Target::Text(_, hit) | Target::Margin(hit) if !self.is_in_selection(&hit.position) => {
                 self.select_to(hit.position.clone(), hit.trailing, false);
             }
@@ -596,6 +606,7 @@ impl WordCanvas {
                     self.select_cells(*story, table, *cell, to);
                 }
             }
+            Drag::Section(section) => self.drag_section(section, at),
             Drag::Draw { now, .. } => *now = at,
             Drag::Touch { .. } => {}
             Drag::Grip { other, to_line } => {
@@ -657,6 +668,7 @@ impl WordCanvas {
                 self.edit(|editor| editor.end_gesture());
             }
             Drag::Chart(chart) => self.release_chart(&chart),
+            Drag::Section(section) => self.drop_section(&section),
             Drag::Draw { start, .. } => self.draw(start, at, keys),
             _ => {}
         }

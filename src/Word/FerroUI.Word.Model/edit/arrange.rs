@@ -1,6 +1,7 @@
 //! Commands for whole paragraphs and for what a place belongs to.
 
 use super::{Action, Editor, Selection};
+use crate::content::StoryId;
 use crate::props::*;
 use crate::{Path, Position, TextRange};
 
@@ -18,11 +19,43 @@ impl Editor {
         })
     }
 
+    /// Makes the selected paragraphs headings of a level from 1 to 9, or usual text.
+    pub fn set_outline(&mut self, level: Option<u8>) -> bool {
+        let name = match level {
+            Some(level) => format!("heading {}", level.clamp(1, 9)),
+            None => "Normal".to_owned(),
+        };
+        self.set_style_by_name(&name)
+    }
+
+    /// The index of the block behind the hidden ones that follow a block of the body.
+    fn end_of_hidden(&self, block: usize, is_shown: &dyn Fn(usize) -> bool) -> usize {
+        let count = self.document.body().blocks.len();
+        (block + 1..count)
+            .find(|next| is_shown(*next))
+            .unwrap_or(count)
+    }
+
     /// Makes the selected headings ones of the next or the previous level, and other text a
     /// heading. Paragraphs of a list go to another level of it.
     pub fn change_outline(&mut self, deeper: bool) -> bool {
+        self.change_shown_outline(deeper, &|_| true)
+    }
+
+    /// Does what [`change_outline`](Self::change_outline) does, and with the headings that are
+    /// hidden under the selected ones too. `is_shown` says whether a block of the body is shown.
+    pub fn change_shown_outline(&mut self, deeper: bool, is_shown: &dyn Fn(usize) -> bool) -> bool {
         let story = self.selection.focus.story;
-        let paths = self.selected_paragraphs();
+        let mut paths = self.selected_paragraphs();
+        let last = paths.last().filter(|last| last.steps.is_empty());
+        if let Some(last) = last.filter(|_| story == StoryId::BODY) {
+            let last = last.block as usize;
+            for block in last + 1..self.end_of_hidden(last, is_shown) {
+                if self.level_of(block).is_some() {
+                    paths.push(Path::top(block));
+                }
+            }
+        }
         let levels: Vec<Option<u8>> = {
             let content = self.document.story(story).cloned();
             let resolver = self.resolver();
@@ -59,6 +92,12 @@ impl Editor {
     /// Moves the selected paragraphs before the one above them or behind the one below. In a
     /// table whole rows move.
     pub fn move_paragraphs(&mut self, down: bool) -> bool {
+        self.move_shown_paragraphs(down, &|_| true)
+    }
+
+    /// Does what [`move_paragraphs`](Self::move_paragraphs) does where some blocks of the body are
+    /// hidden: they move with the heading in front of them. `is_shown` says whether one is shown.
+    pub fn move_shown_paragraphs(&mut self, down: bool, is_shown: &dyn Fn(usize) -> bool) -> bool {
         let range = self.selection.range();
         let (start, end) = (&range.start.path, &range.end.path);
         let story = range.start.story;
@@ -71,8 +110,14 @@ impl Editor {
         if range.end.offset == 0 && last > first && end.steps.is_empty() {
             last -= 1;
         }
+        let hides = story == StoryId::BODY;
+        if hides {
+            last = self.end_of_hidden(last, is_shown) - 1;
+        }
         let Some(to) = (match down {
+            true if hides => Some(self.end_of_hidden(last + 1, is_shown).max(last + 2)),
             true => Some(last + 2),
+            false if hides => (0..first).rev().find(|block| is_shown(*block)),
             false => first.checked_sub(1),
         }) else {
             return false;

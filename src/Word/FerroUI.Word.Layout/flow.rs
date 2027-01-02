@@ -212,7 +212,7 @@ const NEAR: f64 = 0.02;
 
 /// Whether only the text is shown, and nothing that floats beside it.
 fn is_plain(context: &Context) -> bool {
-    context.options.arrangement == Arrangement::Draft
+    context.options.arrangement == Arrangement::Draft || context.options.outline.is_some()
 }
 
 impl<'a> Flow<'a> {

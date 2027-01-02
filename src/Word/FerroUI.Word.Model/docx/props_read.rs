@@ -320,6 +320,11 @@ impl Context<'_> {
     ) -> Result<ParagraphProps> {
         let mut props = ParagraphProps::default();
         while let Some(start) = reader.next_child()? {
+            if start.is(Ns::W15, "collapsed") {
+                props.collapsed = flag(reader);
+                reader.skip_element()?;
+                continue;
+            }
             if start.ns != W {
                 props.extra.push(Arc::new(reader.read_element()?));
                 continue;

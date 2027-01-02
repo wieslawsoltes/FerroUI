@@ -11,7 +11,7 @@ use ferroui_controls::{
     Calendar, ContextMenu, Control, Flyout, MenuItem, MenuItemToggleType, PlacementMode, Separator,
 };
 use ferroui_word_model::edit::{Editor, Format, PlacedControl};
-use ferroui_word_model::{ControlKind, DateTime};
+use ferroui_word_model::{ControlKind, DateTime, StoryId};
 use std::rc::Rc;
 
 /// An item of a menu.
@@ -210,6 +210,19 @@ impl WordEditor {
                 C::ContinueList,
                 C::NumberValueDialog,
             ]));
+            menu.push(Entry::Line);
+        }
+        let level = format.paragraph.outline_level;
+        if at.story == StoryId::BODY && level.is_some_and(|level| level < 9) {
+            menu.push(Entry::Menu(
+                "Expand/Collapse",
+                vec![
+                    Entry::Named("Expand Heading", C::ExpandHeading),
+                    Entry::Named("Collapse Heading", C::CollapseHeading),
+                    C::ExpandAllHeadings.into(),
+                    C::CollapseAllHeadings.into(),
+                ],
+            ));
             menu.push(Entry::Line);
         }
         let in_field = session.read(|editor| {

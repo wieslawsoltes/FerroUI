@@ -23,7 +23,11 @@ pub struct Resolver {
     paragraphs: RefCell<FxHashMap<ParagraphKey, Arc<ParagraphFormat>>>,
     runs: RefCell<Runs>,
     cells: RefCell<FxHashMap<CellKey, Arc<CellFormat>>>,
+    outlined: RefCell<FxHashMap<(usize, u8, bool), Arc<ParagraphFormat>>>,
 }
+
+/// Twips from one level of an outline to the next.
+const OUTLINE_STEP: i32 = 360;
 
 /// The properties of text by the address of the format of its paragraph and its own.
 type Runs = FxHashMap<(usize, Arc<RunProps>), Arc<RunProps>>;
@@ -146,6 +150,7 @@ impl Resolver {
             paragraphs: RefCell::default(),
             runs: RefCell::default(),
             cells: RefCell::default(),
+            outlined: RefCell::default(),
         }
     }
 
@@ -304,6 +309,42 @@ impl Resolver {
         });
         self.paragraphs.borrow_mut().insert(key, format.clone());
         format
+    }
+
+    /// The format of a paragraph in an outline, where it is indented by its depth and has nothing
+    /// of its own beside the look of its text. That is the usual one too where the outline is
+    /// `plain`.
+    pub fn outlined(
+        &self,
+        format: &Arc<ParagraphFormat>,
+        depth: u8,
+        plain: bool,
+    ) -> Arc<ParagraphFormat> {
+        // The formats stay in the resolver, so their addresses are good for a key.
+        let key = (Arc::as_ptr(format) as usize, depth, plain);
+        if let Some(known) = self.outlined.borrow().get(&key) {
+            return known.clone();
+        }
+        let usual = plain.then(|| self.paragraph(&Arc::default(), None));
+        let look = usual.as_ref().unwrap_or(format);
+        // A number or a bullet stands where other text begins.
+        let hanging = format.list.map_or(0, |_| OUTLINE_STEP);
+        let outlined = Arc::new(ParagraphFormat {
+            props: ParagraphProps {
+                list: format.props.list,
+                outline_level: format.props.outline_level,
+                right_to_left: format.props.right_to_left,
+                indent_start: Some((i32::from(depth) + 1) * OUTLINE_STEP + hanging),
+                first_line: Some(-hanging),
+                ..ParagraphProps::default()
+            },
+            list: format.list,
+            base: look.base.clone(),
+            toggles: look.toggles,
+            cell: None,
+        });
+        self.outlined.borrow_mut().insert(key, outlined.clone());
+        outlined
     }
 
     /// The effective properties of text in a paragraph.

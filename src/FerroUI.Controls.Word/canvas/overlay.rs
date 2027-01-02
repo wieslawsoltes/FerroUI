@@ -2,6 +2,7 @@
 //! and content controls, the edges of headers, and what a drag is doing. All of it is in the
 //! coordinates of the control, so it has the same size at every zoom.
 
+use super::outline::SectionDrag;
 use super::pointer::Drag;
 use super::target::Handle;
 use super::tools::drawn_area;
@@ -11,9 +12,10 @@ use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::immutable::{ImmutableDashStyle, ImmutablePen, ImmutableSolidColorBrush};
 use ferroui_base::media::{
-    Color, DrawingContext, FlowDirection, FontFamily, FormattedText, IBrush, IImmutableBrush, IPen,
-    PenLineCap, PenLineJoin, Typeface,
+    Color, DrawingContext, FlowDirection, FontFamily, FormattedText, Geometry, IBrush,
+    IImmutableBrush, IPen, PenLineCap, PenLineJoin, StreamGeometry, Typeface,
 };
+use ferroui_base::platform::IGeometryContext;
 use ferroui_base::utilities::Locale;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Point, Rect, Ref,
@@ -227,6 +229,9 @@ impl WordCanvas {
         if self.is_in_edge() {
             self.draw_edges(context);
         }
+        for (at, is_folded) in self.fold_marks() {
+            draw_fold_mark(context, at, is_folded);
+        }
         if self.is_read_only() {
             return;
         }
@@ -439,6 +444,13 @@ impl WordCanvas {
 
     fn draw_drag(&self, context: &mut DrawingContext) {
         match &*self.drag.borrow() {
+            Drag::Section(SectionDrag {
+                to: Some((_, from, end)),
+                ..
+            }) => {
+                let pen = make_pen(0xFF20_2020, 1.5, &[1.5, 1.5]);
+                context.draw_line(&pen, *from, Point::new(*end, from.y));
+            }
             Drag::MoveText { to: Some(to), .. } => {
                 let near = self
                     .pointer
@@ -481,6 +493,26 @@ fn near(one: Point, other: Point) -> bool {
 }
 
 /// A cross with arrows in a small box.
+/// The triangle beside a heading: it points to the text when that is hidden, and down else.
+fn draw_fold_mark(context: &mut DrawingContext, at: Point, is_folded: bool) {
+    let corners = match is_folded {
+        true => [(-2.5, -4.5), (2.5, 0.0), (-2.5, 4.5)],
+        false => [(3.0, -3.5), (3.0, 3.5), (-4.0, 3.5)],
+    };
+    let corners = corners.map(|(x, y)| Point::new(at.x + x, at.y + y));
+    let geometry = StreamGeometry::new();
+    let mut lines = geometry.open();
+    lines.begin_figure(corners[0], true);
+    lines.line_to(corners[1], true);
+    lines.line_to(corners[2], true);
+    lines.end_figure(true);
+    drop(lines);
+    let geometry: Ref<Geometry> = geometry.upcast();
+    let fill = is_folded.then(|| brush(OUTLINE));
+    let line = pen(OUTLINE, 1.0);
+    context.draw_geometry(fill.as_ref(), Some(&line), &geometry);
+}
+
 fn draw_table_handle(context: &mut DrawingContext, place: Rect) {
     frame(context, Some(HANDLE), &pen(OUTLINE, 1.0), place);
     let middle = place.center();

@@ -59,7 +59,7 @@ else, and the one of Document Studio is a table of them
 
 `WordEditor::status_changed` tells when a bar around the editor should look again.
 
-The document is shown in one of four views (`WordView`):
+The document is shown in one of five views (`WordView`):
 
 - **Print** has the pages as they are printed.
 - **Web** has one page as wide as the window, which is laid out again when the window or the zoom
@@ -68,6 +68,16 @@ The document is shown in one of four views (`WordView`):
   ends. What floats beside the text is not shown.
 - **Read** has screens with one or two columns, which are turned with the arrow keys, and nothing
   can be changed. Escape leads back.
+- **Outline** has the headings, indented by their levels, with the text under them. It can show the
+  headings down to a level, the first line of each paragraph, and all text with the same look. The
+  mark in front of a heading selects everything under it, moves it where it is dragged, and hides or
+  shows it with a double click.
+
+A file keeps its view, and is opened in it.
+
+In the other views a triangle beside a heading hides what is under it, until something in it is
+found, or the caret comes there. That is not a change of the document: a heading is only collapsed
+when the file is opened again if its paragraph says so.
 
 Fields, tables of contents and the printer have the numbers of the printed pages in every view.
 

@@ -56,6 +56,18 @@ impl Arrangement {
     }
 }
 
+/// What an outline shows of the text.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Outlining {
+    /// The lowest level of headings that is shown, from 1 to 9, and with it only what is right
+    /// under a heading that was unfolded. All text is shown without it.
+    pub level: Option<u8>,
+    /// Shows only the first line of each paragraph that is no heading.
+    pub first_lines: bool,
+    /// Shows all text with the same look.
+    pub plain: bool,
+}
+
 /// What of a document is shown.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Options {
@@ -67,6 +79,9 @@ pub struct Options {
     pub field_codes: bool,
     /// Shows dotted boxes for the empty places of equations.
     pub placeholders: bool,
+    /// Shows the body as an outline, where the paragraphs are indented by the level of their
+    /// headings. It is for an endless page.
+    pub outline: Option<Outlining>,
 }
 
 pub(crate) type Rgb = [u8; 3];
@@ -170,7 +185,15 @@ impl Context {
 
     /// The look of text with these properties in a paragraph.
     pub fn look(&self, props: &Arc<RunProps>, paragraph: &Arc<ParagraphFormat>) -> Rc<Look> {
-        self.look_of(self.resolver.run(props, paragraph))
+        let found = self.resolver.run(props, paragraph);
+        if self.options.outline.is_some_and(|outline| outline.plain) {
+            let plain = Arc::new(RunProps {
+                vanish: found.vanish,
+                ..RunProps::default()
+            });
+            return self.look_of(self.resolver.run(&plain, paragraph));
+        }
+        self.look_of(found)
     }
 
     /// The look of effective properties.

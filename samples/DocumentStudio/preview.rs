@@ -120,10 +120,15 @@ fn pictures(folder: &Path, path: Option<&Path>) {
         ("web", WordCommand::WebView),
         ("read", WordCommand::ReadView),
         ("draft", WordCommand::DraftView),
+        ("outline", WordCommand::OutlineView),
         ("print", WordCommand::PrintView),
     ] {
         studio.editor().run(view);
         run(300);
+        if name == "outline" {
+            ribbon.select_tab_id("outline");
+            run(60);
+        }
         save(&window, &folder.join(format!("view-{name}.png")));
     }
     ribbon.set_is_backstage_open(true);

@@ -18,7 +18,7 @@ fn page(word: &Word) -> String {
     let canvas = word.editor().canvas();
     match canvas.view() {
         WordView::Print | WordView::Draft => format!("Page {page} of {count}"),
-        WordView::Web => String::new(),
+        WordView::Web | WordView::Outline => String::new(),
         WordView::Read => {
             let (first, columns) = canvas.screen();
             match count.min(first + columns) {

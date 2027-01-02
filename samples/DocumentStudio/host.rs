@@ -390,6 +390,7 @@ impl Host for Word {
 
     fn about_context(&self, context: WordContext) -> (&'static str, &'static str) {
         match context {
+            WordContext::Outline => ("outline", "Outline Tools"),
             WordContext::Header => ("header", "Header & Footer Tools"),
             WordContext::Table => ("table", "Table Tools"),
             WordContext::Picture => ("picture", "Picture Tools"),

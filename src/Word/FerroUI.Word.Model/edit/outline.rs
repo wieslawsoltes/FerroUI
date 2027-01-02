@@ -6,6 +6,7 @@ use super::{Action, Editor, Selection};
 use crate::content::*;
 use crate::resolve::ListCounters;
 use crate::{Path, Position, TextRange};
+use std::sync::Arc;
 
 /// A heading of the body.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -87,14 +88,7 @@ impl Editor {
             return false;
         }
         let blocks = self.section_of(headings, index);
-        let body = self.document.body();
-        let end = if blocks.end < body.blocks.len() {
-            Position::new(StoryId::BODY, body.nearest(&Path::top(blocks.end)), 0)
-        } else {
-            self.document.end_of(StoryId::BODY)
-        };
-        self.select(Selection::new(headings[index].range.start.clone(), end));
-        true
+        self.select_blocks(blocks)
     }
 
     /// Moves a heading with the text under it before another one, or to the end of the document.
@@ -141,6 +135,150 @@ impl Editor {
             editor.selection = selection;
         });
         true
+    }
+
+    /// The level of a block of the body when it is a heading: 1 for the highest one.
+    pub(super) fn level_of(&mut self, block: usize) -> Option<u8> {
+        let block = self.document.body().blocks.get(block)?.clone();
+        let paragraph = block.paragraph()?;
+        let format = self.resolver().paragraph(&paragraph.props, None);
+        let level = format.props.outline_level.filter(|level| *level < 9);
+        level.map(|level| level + 1)
+    }
+
+    /// A heading of the body with everything under it, or another block alone.
+    pub fn section_at(&mut self, block: usize) -> std::ops::Range<usize> {
+        let count = self.document.body().blocks.len();
+        let Some(level) = self.level_of(block) else {
+            return block..(block + 1).min(count);
+        };
+        let next = |next: &usize| self.level_of(*next).is_some_and(|next| next <= level);
+        let end = (block + 1..count).find(next).unwrap_or(count);
+        block..end
+    }
+
+    /// Selects blocks of the body with the marks of their paragraphs.
+    pub fn select_blocks(&mut self, blocks: std::ops::Range<usize>) -> bool {
+        let body = self.document.body();
+        if blocks.is_empty() || blocks.end > body.blocks.len() {
+            return false;
+        }
+        let start_of = |block: usize| {
+            let path = body.nearest(&Path::top(block));
+            Position::new(StoryId::BODY, path, 0)
+        };
+        let end = match blocks.end < body.blocks.len() {
+            true => start_of(blocks.end),
+            false => self.document.end_of(StoryId::BODY),
+        };
+        let start = start_of(blocks.start);
+        self.select(Selection::new(start, end));
+        true
+    }
+
+    /// Moves a heading of the body with everything under it, or another block alone, before
+    /// another block.
+    pub fn move_section(&mut self, block: usize, before: usize) -> bool {
+        let blocks = self.section_at(block);
+        self.move_blocks(StoryId::BODY, blocks, before)
+    }
+
+    /// Hides or shows what is under a heading, which is a block of the body. It changes only what
+    /// is seen of the document, so it is no step to undo.
+    pub fn fold(&mut self, block: usize, is_folded: bool) -> bool {
+        if self.level_of(block).is_none() {
+            return false;
+        }
+        let body = Arc::make_mut(&mut self.document.stories[StoryId::BODY.0 as usize]);
+        let Block::Paragraph(paragraph) = &*body.blocks[block] else {
+            return false;
+        };
+        if paragraph.folded == Some(is_folded) {
+            return false;
+        }
+        let paragraph = Paragraph {
+            folded: Some(is_folded),
+            ..paragraph.clone()
+        };
+        body.blocks[block] = Arc::new(Block::Paragraph(paragraph));
+        self.version += 1;
+        true
+    }
+
+    /// Forgets which headings were folded and unfolded, as if the document was just opened.
+    pub fn forget_folds(&mut self) -> bool {
+        let is_known = |block: &Arc<Block>| {
+            let paragraph = block.paragraph();
+            paragraph.is_some_and(|paragraph| paragraph.folded.is_some())
+        };
+        if !self.document.body().blocks.iter().any(is_known) {
+            return false;
+        }
+        let body = Arc::make_mut(&mut self.document.stories[StoryId::BODY.0 as usize]);
+        for block in &mut body.blocks {
+            if let Block::Paragraph(paragraph) = &**block {
+                if paragraph.folded.is_some() {
+                    let paragraph = Paragraph {
+                        folded: None,
+                        ..paragraph.clone()
+                    };
+                    *block = Arc::new(Block::Paragraph(paragraph));
+                }
+            }
+        }
+        self.version += 1;
+        true
+    }
+
+    /// Hides or shows what is under every heading.
+    pub fn fold_all(&mut self, is_folded: bool) -> bool {
+        let mut is_changed = false;
+        for block in 0..self.document.body().blocks.len() {
+            is_changed |= self.fold(block, is_folded);
+        }
+        is_changed
+    }
+
+    /// The heading that a block of the body is under, or the block itself when it is one.
+    pub fn heading_above(&mut self, block: usize) -> Option<usize> {
+        (0..=block)
+            .rev()
+            .find(|block| self.level_of(*block).is_some())
+    }
+
+    /// The headings that a block of the body is under, with the nearest one first.
+    fn headings_over(&mut self, block: usize) -> Vec<usize> {
+        let mut level = self.level_of(block).unwrap_or(10);
+        let mut headings = Vec::new();
+        for above in (0..block).rev() {
+            if level == 1 {
+                break;
+            }
+            if let Some(own) = self.level_of(above).filter(|own| *own < level) {
+                level = own;
+                headings.push(above);
+            }
+        }
+        headings
+    }
+
+    /// Whether a folded heading hides a block of the body.
+    pub fn is_folded_away(&mut self, block: usize) -> bool {
+        let headings = self.headings_over(block);
+        let blocks = &self.document.body().blocks;
+        headings.iter().any(|heading| {
+            let paragraph = blocks[*heading].paragraph();
+            paragraph.is_some_and(Paragraph::is_folded)
+        })
+    }
+
+    /// Unfolds the headings that a block of the body is under.
+    pub fn unfold_around(&mut self, block: usize) -> bool {
+        let mut is_changed = false;
+        for heading in self.headings_over(block) {
+            is_changed |= self.fold(heading, false);
+        }
+        is_changed
     }
 
     /// Moves blocks of a story before another one of its blocks.

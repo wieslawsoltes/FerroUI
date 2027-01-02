@@ -9,7 +9,8 @@ use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::{CorrectOptions, TextContext};
 use ferroui_word_layout::{
-    Arrangement, DocumentChart, DocumentDiagram, Layout, Locator, Markup, Options, PagePainter,
+    Arrangement, DocumentChart, DocumentDiagram, Layout, Locator, Markup, Options, Outlining,
+    PagePainter,
 };
 use ferroui_word_model::edit::{Action, Editor, FieldSource, Fragment, Search};
 use ferroui_word_model::{
@@ -88,6 +89,37 @@ pub enum WordView {
     Draft,
     /// Screens with large text, which cannot be changed.
     Read,
+    /// The headings with what is under them, indented by their levels.
+    Outline,
+}
+
+impl WordView {
+    /// The view that a document was saved in.
+    fn of(document: &Document) -> Self {
+        match document.settings.value("view") {
+            Some("web") => Self::Web,
+            Some("normal") => Self::Draft,
+            Some("outline" | "masterPages") => Self::Outline,
+            _ => Self::Print,
+        }
+    }
+
+    /// Notes the view in the settings of a document for its file. Screens for reading are never
+    /// what a document begins with.
+    fn note_in(self, document: &mut Document) {
+        if self == Self::Read || self == Self::of(document) {
+            return;
+        }
+        let name = match self {
+            Self::Web => "web",
+            Self::Draft => "normal",
+            Self::Outline => "outline",
+            Self::Print | Self::Read => {
+                return Arc::make_mut(&mut document.settings).set("view", None);
+            }
+        };
+        Arc::make_mut(&mut document.settings).set_value("view", name);
+    }
 }
 
 /// How pages are placed beside each other.
@@ -115,6 +147,8 @@ pub struct ViewOptions {
     /// Wrong words are looked for and marked, where the application has a spell checker.
     pub checks_spelling: bool,
     pub view: WordView,
+    /// What the outline shows of the text.
+    pub outlining: Outlining,
     pub flow: PageFlow,
     /// The pane on the left of the pages.
     pub left_pane: Option<WordPane>,
@@ -159,6 +193,7 @@ impl Default for ViewOptions {
             shows_comments: true,
             checks_spelling: true,
             view: WordView::Print,
+            outlining: Outlining::default(),
             flow: PageFlow::Column,
             left_pane: None,
             right_pane: None,
@@ -229,7 +264,11 @@ impl WordSession {
         text: Rc<TextContext>,
         document: Document,
     ) -> Rc<Self> {
-        let layout = Layout::new(Rc::clone(&text), &document, ViewOptions::default().layout);
+        let view = ViewOptions {
+            view: WordView::of(&document),
+            ..ViewOptions::default()
+        };
+        let layout = Layout::new(Rc::clone(&text), &document, view.layout);
         let session = Rc::new_cyclic(|own| Self {
             editor: RefCell::new(edit(document)),
             layout: RefCell::new(layout),
@@ -237,7 +276,7 @@ impl WordSession {
             painter,
             text,
             handlers: Rc::new(HandlerList::new()),
-            view: Cell::default(),
+            view: Cell::new(view),
             clip: RefCell::default(),
             format: RefCell::default(),
             correct: Cell::new(CorrectOptions::default()),
@@ -371,11 +410,19 @@ impl WordSession {
         {
             let mut editor = self.editor.borrow_mut();
             let (author, initials) = (editor.author.clone(), editor.initials.clone());
+            let mut view = self.view.get();
+            view.view = WordView::of(&document);
+            view.outlining = Outlining::default();
+            if view.view == WordView::Print {
+                view.layout.arrangement = Arrangement::Print;
+                view.layout.outline = None;
+            }
             *editor = edit(document);
             (editor.author, editor.initials) = (author, initials);
             self.layout
                 .borrow_mut()
-                .update(editor.document(), self.view.get().layout);
+                .update(editor.document(), view.layout);
+            self.view.set(view);
             *self.path.borrow_mut() = path.map(Path::to_owned);
             *self.password.borrow_mut() = None;
             *self.search.borrow_mut() = None;
@@ -424,11 +471,13 @@ impl WordSession {
     }
 
     /// The document for a file: [`document`](Self::document) with the shapes of the diagrams that
-    /// were changed, which other programs show, and the letter of a merge that is shown.
+    /// were changed, which other programs show, the letter of a merge that is shown, and the view
+    /// that the document is shown in.
     pub fn document_for_file(&self) -> Document {
         let mut document = self.document();
         self.layout(|layout, painter| painter.complete_diagrams(layout, &mut document));
         self.complete_merge(&mut document);
+        self.view.get().view.note_in(&mut document);
         document
     }
 
@@ -480,6 +529,7 @@ impl WordSession {
         }
         let options = Options {
             arrangement: Arrangement::Print,
+            outline: None,
             ..options
         };
         let mut printed = self.printed.borrow_mut();

@@ -687,7 +687,7 @@ impl WordEditor {
                     WordView::Print => true,
                     // Only paper has a height.
                     WordView::Web | WordView::Draft => ruler == Orientation::Horizontal,
-                    WordView::Read => false,
+                    WordView::Read | WordView::Outline => false,
                 };
                 options.shows_rulers && has_ruler
             })

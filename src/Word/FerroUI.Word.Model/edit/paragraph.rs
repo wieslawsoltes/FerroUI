@@ -5,6 +5,11 @@ use crate::content::*;
 use std::ops::Range;
 
 impl Paragraph {
+    /// Whether what is under the paragraph is hidden while it is a heading.
+    pub fn is_folded(&self) -> bool {
+        self.folded.or(self.props.collapsed) == Some(true)
+    }
+
     /// Lets a run start at an offset and returns its index.
     pub fn divide_run(&mut self, offset: usize) -> usize {
         let Some((index, start)) = self.run_at(offset) else {
@@ -43,6 +48,7 @@ impl Paragraph {
             points: Vec::new(),
             wrap: self.wrap.clone(),
             id: self.id.take(),
+            folded: None,
         };
         let points = std::mem::take(&mut self.points);
         for (index, point) in points.iter().enumerate() {

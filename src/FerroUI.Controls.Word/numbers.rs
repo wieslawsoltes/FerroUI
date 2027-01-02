@@ -2,6 +2,7 @@
 //! fields.
 
 use crate::canvas::WordCanvas;
+use crate::session::WordView;
 use crate::word_editor::WordEditor;
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_word_model::edit::{Action, Editor, Format, SectionScope};
@@ -10,6 +11,8 @@ use ferroui_word_model::{Drawing, LineRule, ParagraphProps, Position, Table};
 /// Something that has tools of its own, which an application shows while it is selected.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum WordContext {
+    /// The document is shown as an outline.
+    Outline,
     /// A header or a footer with the caret.
     Header,
     Table,
@@ -154,6 +157,9 @@ impl WordCanvas {
     /// The things with tools of their own that are selected or have the caret.
     pub fn contexts(&self) -> Vec<WordContext> {
         let mut contexts = Vec::new();
+        if self.view() == WordView::Outline {
+            contexts.push(WordContext::Outline);
+        }
         if self.is_in_edge() {
             contexts.push(WordContext::Header);
         }

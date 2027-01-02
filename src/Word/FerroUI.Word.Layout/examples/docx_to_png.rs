@@ -1,6 +1,6 @@
 //! Draws the pages of a document into PNG files, without a window:
 //! `cargo run --release -p ferroui-word-layout --example docx_to_png -- file.docx out/page [scale] [pages] [view]`.
-//! The view is `print`, `web`, `draft` or `read`.
+//! The view is `print`, `web`, `draft`, `read`, `outline` or a number for the levels of an outline.
 
 use ferroui_document_text::TextContext;
 use ferroui_platform_core::FerroLocator;
@@ -8,7 +8,7 @@ use ferroui_render::{Color, Matrix, Renderer};
 use ferroui_rendering_contracts::platform::{
     IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl,
 };
-use ferroui_word_layout::{Arrangement, Layout, Options, PagePainter, PaintOptions};
+use ferroui_word_layout::{Arrangement, Layout, Options, Outlining, PagePainter, PaintOptions};
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -21,8 +21,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let most: usize = arguments
         .next()
         .map_or(Ok(usize::MAX), |pages| pages.parse())?;
+    let view = arguments.next();
+    let level = view.as_deref().and_then(|view| view.parse().ok());
+    let is_outline = level.is_some() || view.as_deref() == Some("outline");
     let options = Options {
-        arrangement: match arguments.next().as_deref() {
+        outline: is_outline.then_some(Outlining {
+            level,
+            first_lines: false,
+            plain: false,
+        }),
+        arrangement: match view.as_deref() {
+            _ if is_outline => Arrangement::Web { width: 900.0 },
             Some("web") => Arrangement::Web { width: 900.0 },
             Some("draft") => Arrangement::Draft,
             Some("read") => Arrangement::Read {

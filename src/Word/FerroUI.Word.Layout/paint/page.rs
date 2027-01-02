@@ -92,6 +92,7 @@ impl Layout {
         }
         self.line_numbers(&sheet, &mut body, index);
         self.breaks(&sheet, &mut body, index);
+        self.outline_marks(&sheet, &mut body, index);
         for part in &text {
             sheet.floats(
                 &mut body,

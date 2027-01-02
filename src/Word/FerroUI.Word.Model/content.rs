@@ -354,6 +354,9 @@ pub struct Paragraph {
     pub wrap: Option<Arc<Wrap>>,
     /// An identifier other parts of the file use for the paragraph.
     pub id: Option<u32>,
+    /// Whether what is under the heading is hidden at the moment. Files do not have it: without
+    /// it [`ParagraphProps::collapsed`] counts.
+    pub folded: Option<bool>,
 }
 
 /// Text with the same formatting.

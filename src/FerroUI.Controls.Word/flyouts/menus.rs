@@ -5,10 +5,12 @@ use crate::charts;
 use crate::commands::{cell_props, WordCommand as C};
 use crate::look;
 use crate::menus::{commands, Entry};
-use crate::session::{PageFlow, ViewOptions, WordSession};
+use crate::session::{PageFlow, ViewOptions, WordSession, WordView};
 use crate::word_editor::{WordEditor, ZoomMode};
 use ferroui_word_model::cite::CitationStyle;
-use ferroui_word_model::edit::{Case, DropCapLook, Editor, PageNumberPlace, SectionScope, Side};
+use ferroui_word_model::edit::{
+    Case, DropCapLook, Editor, Format, PageNumberPlace, SectionScope, Side,
+};
 use ferroui_word_model::{
     Anchor, AnchorAlign, Border, Color, DocumentProperty, DropCap, HorizontalBase, Justification,
     LineNumberRestart, LineNumbers, LineRule, PageSize, ParagraphProps, Place, TextDirection,
@@ -549,6 +551,37 @@ fn page_flows(session: &WordSession, mode: ZoomMode) -> Vec<Entry> {
     groups([flows.into(), zooms.into()])
 }
 
+/// The levels that the selected paragraphs can have as headings.
+fn outline_levels(format: &Format) -> Vec<Entry> {
+    // Other text has a level below all headings.
+    let now = format.paragraph.outline_level;
+    let now = now.map(|level| (level < 9).then_some(level + 1));
+    let levels = (1..=9).map(Some).map(|level| {
+        let name = format!("Level {}", level.unwrap_or(1));
+        let run = move |editor: &mut Editor| {
+            editor.set_outline(level);
+        };
+        edit(name, now == Some(level), run)
+    });
+    let body = edit("Body Text", now == Some(None), |editor| {
+        editor.set_outline(None);
+    });
+    groups([levels.collect(), vec![body]])
+}
+
+/// How many levels of headings an outline shows.
+fn shown_levels(session: &WordSession) -> Vec<Entry> {
+    let now = session.view_options().outlining.level;
+    let entry = |name: String, level: Option<u8>| {
+        let run = move |this: &WordEditor| {
+            this.canvas().show_level(level);
+        };
+        Entry::Other(name, now == level, Rc::new(run))
+    };
+    let levels = (1..=9).map(|level| entry(format!("Level {level}"), Some(level)));
+    groups([levels.collect(), vec![entry("All Levels".to_owned(), None)]])
+}
+
 impl F {
     /// Whether the flyout is a menu. The others have tiles or colors.
     pub fn is_menu(self) -> bool {
@@ -597,6 +630,8 @@ impl F {
                 | F::Reject
                 | F::Compare
                 | F::PageFlow
+                | F::OutlineLevel
+                | F::ShownLevels
         )
     }
 }
@@ -698,6 +733,8 @@ impl WordEditor {
             F::Reject => settle(false),
             F::Compare => commands(&[C::CompareDialog, C::CombineDialog]),
             F::PageFlow => page_flows(&session, self.zoom_mode()),
+            F::OutlineLevel => outline_levels(&self.canvas().format()?),
+            F::ShownLevels => shown_levels(&session),
             _ => return None,
         })
     }
@@ -731,6 +768,7 @@ impl WordEditor {
         let has_chart = || self.session().is_some_and(|session| session.has_chart());
         match flyout {
             F::Find | F::PageFlow | F::Select => true,
+            F::ShownLevels => self.canvas().view() == WordView::Outline,
             F::PasteOptions => has(&[C::Paste]),
             F::Notes => true,
             F::Position | F::WrapText | F::RotateObjects | F::AlignObjects => {

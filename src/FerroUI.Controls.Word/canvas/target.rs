@@ -4,12 +4,12 @@ use super::tables::HANDLE;
 use super::WordCanvas;
 use ferroui_base::input::StandardCursorType;
 use ferroui_base::{Point, Rect};
-use ferroui_word_layout::{Locator, ObjectPlace, Reach, TableEdge, TextHit};
+use ferroui_word_layout::{HeadingPlace, Locator, ObjectPlace, Reach, TableEdge, TextHit};
 use ferroui_word_model::{Path, StoryId};
 
 /// How near a handle has to be.
-const NEAR: f64 = 7.0;
-const NEAR_FINGER: f64 = 16.0;
+pub(super) const NEAR: f64 = 7.0;
+pub(super) const NEAR_FINGER: f64 = 16.0;
 /// How far above an object the handle is that turns it.
 const TURN: f64 = 24.0;
 /// How near the edge of a table or the border of a text box has to be.
@@ -48,6 +48,8 @@ pub(super) enum Target {
     Body,
     /// The button of a content control.
     Control,
+    /// The triangle beside a heading, or the mark in front of a paragraph of an outline.
+    Mark(Box<HeadingPlace>),
     Nothing,
 }
 
@@ -168,6 +170,9 @@ impl WordCanvas {
         let Some(session) = self.session() else {
             return Target::Nothing;
         };
+        if let Some(target) = self.mark_target(page, at) {
+            return target;
+        }
         let point = self.to_page(page, at);
         let zoom = self.zoom.get();
         let in_edge = self.is_in_edge();
@@ -254,7 +259,8 @@ impl WordCanvas {
             Target::Object(object) if self.is_on_chart_part(object, at) => Is::Arrow,
             Target::Object(object) if self.is_on_node(object, at) => Is::Arrow,
             Target::Object(object) if object.floating => Is::SizeAll,
-            Target::Object(_) | Target::Control => Is::Arrow,
+            Target::Mark(_) if self.is_outline() => Is::SizeAll,
+            Target::Object(_) | Target::Control | Target::Mark(_) => Is::Arrow,
             Target::Text(_, hit) if self.is_on_link(hit) => Is::Hand,
             Target::Text(..) => Is::Ibeam,
             Target::Edge(..) | Target::Body | Target::Nothing => Is::Arrow,

@@ -180,6 +180,8 @@ properties! {
         textbox_tight_wrap: Str,
         /// 0 to 8 for headings, 9 for body text.
         outline_level: u8,
+        /// What is under the heading is not shown when the document is opened.
+        collapsed: bool,
         div_id: Str,
         conditional_style: Str,
         change: Arc<PropertyChange<ParagraphProps>>,

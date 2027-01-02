@@ -1,6 +1,6 @@
 use crate::flow::{Content, FragmentKind};
 use crate::objects::FloatContent;
-use crate::{Arrangement, Layout, Options, PagePainter, PaintOptions};
+use crate::{Arrangement, Layout, Options, Outlining, PagePainter, PaintOptions};
 use ferroui_document_text::TextContext;
 use ferroui_openxml::{ct, rel, Package};
 use ferroui_platform_core::FerroLocator;
@@ -981,4 +981,115 @@ fn notes_are_shown_in_every_view() {
         };
         assert_eq!(pages.filter(is_note).collect::<Vec<_>>(), [on], "{view:?}");
     }
+}
+
+/// Two headings with text, and one of the second level under the first.
+fn outlined() -> Document {
+    let heading = |level: u8, text: &str| {
+        let props = format!("<w:outlineLvl w:val=\"{}\"/>", level - 1);
+        paragraph(&props, text)
+    };
+    let long = "word ".repeat(60);
+    let body = [
+        heading(1, "One"),
+        paragraph("", &long),
+        heading(2, "Two"),
+        paragraph("", "b"),
+        "<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>".to_owned(),
+        heading(1, "Three"),
+        paragraph("", "c"),
+    ];
+    document(&body.concat())
+}
+
+fn shown(layout: &Layout) -> Vec<usize> {
+    (0..7).filter(|block| layout.is_shown(*block)).collect()
+}
+
+/// The document with a heading folded or unfolded.
+fn folded(document: &Document, block: usize, is_folded: bool) -> Document {
+    let mut editor = ferroui_word_model::edit::Editor::new(document.clone());
+    assert!(editor.fold(block, is_folded));
+    editor.document().clone()
+}
+
+#[test]
+fn folded_headings_hide_their_text_on_paper() {
+    let document = outlined();
+    let mut layout = laid_out(&document);
+    assert_eq!(blocks(&layout).concat(), [0, 1, 2, 3, 4, 5, 6]);
+    layout.update(&folded(&document, 2, true), Options::default());
+    layout.finish();
+    assert_eq!(shown(&layout), [0, 1, 2, 5, 6]);
+    layout.update(&folded(&document, 0, true), Options::default());
+    layout.finish();
+    assert_eq!(shown(&layout), [0, 5, 6]);
+    let painter = PagePainter::new(platform().render_interface().clone());
+    let places = layout.locator(&painter).headings(0);
+    let places: Vec<_> = places
+        .iter()
+        .map(|place| (place.block, place.level, place.has_text, place.is_folded))
+        .collect();
+    assert_eq!(
+        places,
+        [(0, Some(1), true, true), (5, Some(1), true, false)]
+    );
+    layout.update(&document, Options::default());
+    layout.finish();
+    assert_eq!(blocks(&layout), blocks(&laid_out(&document)));
+}
+
+#[test]
+fn an_outline_shows_the_levels_that_are_wanted() {
+    let document = outlined();
+    let options = |level: Option<u8>, first_lines: bool| Options {
+        arrangement: Arrangement::Web { width: 400.0 },
+        outline: Some(Outlining {
+            level,
+            first_lines,
+            plain: false,
+        }),
+        ..Options::default()
+    };
+    let painter = PagePainter::new(platform().render_interface().clone());
+    let text = Rc::new(TextContext::new());
+    let mut layout = Layout::new(text, &document, options(None, false));
+    layout.finish();
+    let lefts = |layout: &Layout| {
+        let places = layout.locator(&painter).headings(0);
+        let lefts = places.iter().map(|place| place.line.bounds().x);
+        lefts.collect::<Vec<_>>()
+    };
+    // Text is a step behind its heading.
+    let left = lefts(&layout);
+    let step = left[1] - left[0];
+    assert!(step > 10.0);
+    let steps: Vec<f64> = left.iter().map(|at| (at - left[0]) / step).collect();
+    assert_eq!(steps, [0.0, 1.0, 1.0, 2.0, 0.0, 1.0]);
+
+    layout.update(&document, options(Some(1), false));
+    layout.finish();
+    assert_eq!(shown(&layout), [0, 5]);
+    layout.update(&document, options(Some(2), false));
+    layout.finish();
+    assert_eq!(shown(&layout), [0, 2, 5]);
+    // What is right under an unfolded heading is shown with it.
+    layout.update(&folded(&document, 0, false), options(Some(1), false));
+    layout.finish();
+    assert_eq!(shown(&layout), [0, 1, 2, 5]);
+    layout.update(&folded(&document, 0, true), options(Some(2), false));
+    layout.finish();
+    assert_eq!(shown(&layout), [0, 5]);
+
+    // Only the first line of long text, and the caret at its end is in that line.
+    layout.update(&document, options(None, true));
+    layout.finish();
+    let locator = layout.locator(&painter);
+    let places = locator.headings(0);
+    assert!(places[1].is_cut && !places[3].is_cut);
+    let end = Position::new(StoryId::BODY, Path::top(1), 300);
+    let caret = locator.caret(&end, false, 0).expect("a caret");
+    let line = places[1].line.bounds();
+    assert!(caret.place.bounds().y >= line.y && caret.place.bounds().y < line.bottom());
+    assert_eq!(walk(&layout, &painter, 2000).0, Vec::<String>::new());
 }

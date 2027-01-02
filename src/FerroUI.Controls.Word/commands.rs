@@ -131,6 +131,12 @@ commands! {
     MoveParagraphDown = "Move Down", A | S, Down;
     Promote = "Promote", A | S, Left;
     Demote = "Demote", A | S, Right;
+    PromoteToHeading1 = "Promote to Heading 1";
+    DemoteToBody = "Demote to Body Text";
+    ExpandHeading = "Expand", A | S, OemPlus;
+    CollapseHeading = "Collapse", A | S, OemMinus;
+    ExpandAllHeadings = "Expand All Headings", A | S, A;
+    CollapseAllHeadings = "Collapse All Headings";
 
     NormalStyle = "Normal", C | S, N;
     Heading1 = "Heading 1", C | A, D1;
@@ -224,6 +230,10 @@ commands! {
     WebView = "Web Layout";
     DraftView = "Draft";
     ReadView = "Read Mode";
+    OutlineView = "Outline";
+    CloseOutline = "Close Outline View";
+    ShowFirstLines = "Show First Line Only", A | S, L;
+    ShowOutlineFormat = "Show Text Formatting";
 
     BringForward = "Bring Forward";
     BringToFront = "Bring to Front";
@@ -437,6 +447,12 @@ impl WordCommand {
             Is::SingleSpacing | Is::OneAndHalfSpacing | Is::DoubleSpacing => "LineSpacing",
             Is::MoveParagraphUp => "MoveUp",
             Is::MoveParagraphDown => "MoveDown",
+            Is::Promote => "DecreaseIndent",
+            Is::Demote => "IncreaseIndent",
+            Is::PromoteToHeading1 => "Styles",
+            Is::DemoteToBody => "Paragraph",
+            Is::ExpandHeading | Is::ExpandAllHeadings => "ZoomIn",
+            Is::CollapseHeading | Is::CollapseAllHeadings => "ZoomOut",
             Is::SectionNextPage
             | Is::SectionContinuous
             | Is::SectionEvenPage
@@ -492,6 +508,8 @@ impl WordCommand {
             Is::WebView => "WebLayout",
             Is::ReadView => "ReadMode",
             Is::DraftView => "DraftView",
+            Is::OutlineView => "OutlineView",
+            Is::CloseOutline => "Close",
             Is::FindNext | Is::FindPrevious => "Find",
             Is::GoTo => "CrossReference",
             Is::FontDialog => "Font",
@@ -668,6 +686,14 @@ impl WordCommand {
                 | WebView
                 | DraftView
                 | ReadView
+                | OutlineView
+                | CloseOutline
+                | ShowFirstLines
+                | ShowOutlineFormat
+                | ExpandHeading
+                | CollapseHeading
+                | ExpandAllHeadings
+                | CollapseAllHeadings
                 | OptionsDialog
                 | ProtectDialog
                 | PasswordDialog
@@ -759,6 +785,9 @@ impl WordCommand {
                     | WebView
                     | DraftView
                     | ReadView
+                    | OutlineView
+                    | ShowFirstLines
+                    | ShowOutlineFormat
             )
     }
 
@@ -1123,10 +1152,16 @@ impl WordCanvas {
             Is::RemoveList => edit(&mut |editor| editor.remove_list()),
             Is::RestartList => edit(&mut |editor| editor.restart_list(1)),
             Is::ContinueList => edit(&mut |editor| editor.continue_list()),
-            Is::MoveParagraphUp => edit(&mut |editor| editor.move_paragraphs(false)),
-            Is::MoveParagraphDown => edit(&mut |editor| editor.move_paragraphs(true)),
-            Is::Promote => edit(&mut |editor| editor.change_outline(false)),
-            Is::Demote => edit(&mut |editor| editor.change_outline(true)),
+            Is::MoveParagraphUp => self.move_paragraphs(false),
+            Is::MoveParagraphDown => self.move_paragraphs(true),
+            Is::Promote => self.change_outline(false),
+            Is::Demote => self.change_outline(true),
+            Is::PromoteToHeading1 => edit(&mut |editor| editor.set_outline(Some(1))),
+            Is::DemoteToBody => edit(&mut |editor| editor.set_outline(None)),
+            Is::ExpandHeading => self.fold(false),
+            Is::CollapseHeading => self.fold(true),
+            Is::ExpandAllHeadings => self.fold_all(false),
+            Is::CollapseAllHeadings => self.fold_all(true),
             Is::LineBreak => edit(&mut |editor| editor.insert_break(chars::LINE_BREAK)),
             Is::PageBreak => edit(&mut |editor| editor.insert_break(chars::PAGE_BREAK)),
             Is::ColumnBreak => edit(&mut |editor| editor.insert_break(chars::COLUMN_BREAK)),
@@ -1259,6 +1294,14 @@ impl WordCanvas {
             Is::WebView => self.set_view(WordView::Web),
             Is::DraftView => self.set_view(WordView::Draft),
             Is::ReadView => self.set_view(WordView::Read),
+            Is::OutlineView => self.set_view(WordView::Outline),
+            Is::CloseOutline => self.set_view(WordView::Print),
+            Is::ShowFirstLines => {
+                self.change_outlining(|outline| outline.first_lines = !outline.first_lines)
+            }
+            Is::ShowOutlineFormat => {
+                self.change_outlining(|outline| outline.plain = !outline.plain)
+            }
             Is::DifferentFirstPage => edit(&mut |editor| {
                 let is_on = editor.section_format().title_page == Some(true);
                 editor.set_title_page(!is_on)
@@ -1418,6 +1461,9 @@ impl WordCanvas {
             Is::WebView => view.view == WordView::Web,
             Is::DraftView => view.view == WordView::Draft,
             Is::ReadView => view.view == WordView::Read,
+            Is::OutlineView => view.view == WordView::Outline,
+            Is::ShowFirstLines => view.outlining.first_lines,
+            Is::ShowOutlineFormat => !view.outlining.plain,
             Is::ShowGridlines => view.shows_gridlines,
             Is::ShowRulers => view.shows_rulers,
             Is::ShowComments => view.shows_comments,
@@ -1447,6 +1493,10 @@ impl WordCanvas {
             _ if self.is_read_only() && !command.is_harmless() => false,
             // Only paper has a width and a height that the window can be filled with.
             Is::ZoomPageWidth | Is::ZoomWholePage => view.view == WordView::Print,
+            Is::CloseOutline | Is::ShowFirstLines | Is::ShowOutlineFormat => {
+                view.view == WordView::Outline
+            }
+            Is::ExpandHeading | Is::CollapseHeading => self.can_fold(),
             Is::Undo => session.read(|editor| editor.undo_actions().next().is_some()),
             Is::Redo => session.read(|editor| editor.redo_actions().next().is_some()),
             Is::Cut | Is::Copy => match &equation {

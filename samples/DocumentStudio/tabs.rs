@@ -423,6 +423,7 @@ const VIEW: Groups = &[
             Command(C::ReadView, Large),
             Command(C::PrintView, Large),
             Command(C::WebView, Large),
+            Command(C::OutlineView, Medium),
             Command(C::DraftView, Medium),
         ],
     ),
@@ -817,6 +818,36 @@ const EQUATION: Groups = &[
     ),
 ];
 
+const OUTLINING: Groups = &[
+    group(
+        "Outline Tools",
+        "OutlineView",
+        40,
+        &[
+            Flyout(F::OutlineLevel, Large),
+            Command(C::PromoteToHeading1, Medium),
+            Command(C::Promote, Medium),
+            Command(C::Demote, Medium),
+            Command(C::DemoteToBody, Medium),
+            Command(C::MoveParagraphUp, Medium),
+            Command(C::MoveParagraphDown, Medium),
+            Command(C::ExpandHeading, Medium),
+            Command(C::CollapseHeading, Medium),
+        ],
+    ),
+    group(
+        "Show",
+        "MultilevelList",
+        30,
+        &[
+            Flyout(F::ShownLevels, Large),
+            Check(C::ShowOutlineFormat),
+            Check(C::ShowFirstLines),
+        ],
+    ),
+    group("Close", "Close", 50, &[Command(C::CloseOutline, Large)]),
+];
+
 const TABS: &[Tab<Word>] = &[
     tab("home", "Home", "H", HOME),
     tab("insert", "Insert", "N", INSERT),
@@ -826,6 +857,7 @@ const TABS: &[Tab<Word>] = &[
     tab("mailings", "Mailings", "M", MAILINGS),
     tab("review", "Review", "R", REVIEW),
     tab("view", "View", "W", VIEW),
+    tab("outline", "Outlining", "JU", OUTLINING).of(Context::Outline),
     tab("header", "Header & Footer", "JH", HEADER).of(Context::Header),
     tab("table-design", "Table Design", "JT", TABLE_DESIGN).of(Context::Table),
     tab("table-layout", "Table Layout", "JL", TABLE_LAYOUT).of(Context::Table),
@@ -841,6 +873,7 @@ const TABS: &[Tab<Word>] = &[
 /// The ribbon of the application.
 pub const RIBBON: Table<Word> = Table {
     contexts: &[
+        Context::Outline,
         Context::Header,
         Context::Table,
         Context::Picture,
