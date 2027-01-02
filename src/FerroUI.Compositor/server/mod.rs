@@ -87,9 +87,10 @@ pub use render_scope::take_backdrop_regions;
 #[cfg(not(any(test, feature = "testing")))]
 pub(crate) use render_scope::take_backdrop_regions;
 pub(crate) use render_scope::{
-    is_self_or_ancestor, note_shows_what_is_behind, shown_from_behind, with_brush_light_ids,
-    with_canvas_origin,
+    is_self_or_ancestor, shown_from_behind, with_brush_light_ids, with_canvas_origin,
 };
+#[doc(hidden)]
+pub use render_scope::note_shows_what_is_behind;
 pub(crate) use server_composition_simple_brush::server_simple_brush;
 pub use server_composition_simple_brush::{
     ServerCompositionSimpleBrush, ServerCompositionSimpleConicGradientBrush, ServerCompositionSimpleGradientBrush,

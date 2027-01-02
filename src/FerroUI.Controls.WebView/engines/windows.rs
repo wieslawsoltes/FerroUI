@@ -105,6 +105,7 @@ mod slots {
     pub const CORE_ADD_SOURCE_CHANGED: usize = 11;
     pub const CORE_ADD_HISTORY_CHANGED: usize = 13;
     pub const CORE_ADD_NAVIGATION_COMPLETED: usize = 15;
+    pub const CORE_ADD_SCRIPT_ON_DOCUMENT_CREATED: usize = 27;
     pub const CORE_EXECUTE_SCRIPT: usize = 29;
     pub const CORE_CAPTURE_PREVIEW: usize = 30;
     pub const CORE_RELOAD: usize = 31;
@@ -666,6 +667,8 @@ struct EngineState {
     viewport: Cell<Option<WebViewViewport>>,
     /// The cursor last reported to the control, in the frame modes.
     cursor: Cell<isize>,
+    /// The script of the application for every document.
+    document_script: Option<String>,
 }
 
 impl EngineState {
@@ -900,6 +903,22 @@ impl EngineState {
         if let Err(error) = unsafe { self.subscribe(raw) } {
             self.events.initialized(Err(error));
             return;
+        }
+        if let Some(script) = &self.document_script {
+            let script = wide(script);
+            // SAFETY: as above; the text lives for the call, and no handler is asked for the
+            // identifier of the script, which is never removed. The commands of the control wait
+            // for `initialized`, so no document is made before it.
+            let result = unsafe {
+                slot::<unsafe extern "system" fn(Raw, *const u16, Raw) -> Hresult>(
+                    raw,
+                    slots::CORE_ADD_SCRIPT_ON_DOCUMENT_CREATED,
+                )(raw, script.as_ptr(), std::ptr::null_mut())
+            };
+            if result < 0 {
+                self.events.initialized(Err(failure("adding the script of the documents", result)));
+                return;
+            }
         }
         self.events.initialized(Ok(()));
     }
@@ -1620,6 +1639,7 @@ impl IWebViewEngineFactory for WindowsEngineFactory {
             frames: RefCell::new(frames),
             viewport: Cell::new(None),
             cursor: Cell::new(0),
+            document_script: options.document_script.clone(),
         });
         let control = Rc::new(HostHandle { window: Cell::new(host) });
         // SAFETY: the engine clears the pointer in `close`, before the state can go away.

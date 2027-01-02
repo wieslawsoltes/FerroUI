@@ -466,7 +466,7 @@ impl IDawnPlatformSurface for IosDawnSurface {
                 height: f64::from(config.size.height),
             });
             native.layer.0.setContentsScale(layer_config.scaling);
-            native.layer.0.setOpaque(layer_config.opaque);
+            native.layer.0.setOpaque(layer_config.opaque && !native.shared.shows_what_is_below());
             CATransaction::commit();
         }
 

@@ -896,6 +896,7 @@ mod border_visual;
 mod i_content_control;
 mod i_headered;
 mod native_control_host;
+mod native_view_cover;
 mod system_font_app_builder_extension;
 mod url_opened_event_args;
 pub use i_content_control::{as_content_control, register_content_control, IContentControl};
@@ -909,6 +910,8 @@ pub use platform::Win32Properties;
 pub use url_opened_event_args::UrlOpenedEventArgs;
 #[cfg(test)]
 mod native_control_host_tests;
+#[cfg(test)]
+mod native_view_cover_tests;
 #[cfg(test)]
 mod popup_moving_target_tests;
 #[cfg(test)]

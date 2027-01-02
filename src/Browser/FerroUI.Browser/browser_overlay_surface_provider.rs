@@ -2,11 +2,15 @@
 //! pixels above hosted DOM `HTMLElement`s (`<iframe>`, `<video>`, DOM inputs)
 //! (#2502).
 //!
-//! Overlay `<canvas>` tiles render via the shared WebGPU device (`createView` /
-//! secondary canvas context) or WebGL2/Canvas2D, with `pointer-events: none` on
-//! the overlay container and synchronous [`PixelRegion`] hit-testing toggling
-//! pointer capture so underlying DOM elements remain seamlessly interactive.
+//! The canvas of the view lies over its native elements, so none of these tiles is needed there
+//! (#2672): an element is placed below the canvas and shows through the place its host clears in
+//! the scene, and the pointer goes to it in the region [`set_native_regions`] is given. The tiles
+//! are bookkeeping for a view without an element of its own, which has no native controls either;
+//! nothing is drawn into them.
+//!
+//! [`set_native_regions`]: INativeOverlaySurfaceProvider::set_native_regions
 
+use crate::interop::{native_control_host_helper, JsObject};
 use ferroui_rendering_contracts::platform::IDrawingContextImpl;
 use ferroui_rendering_contracts::rendering::composition::{
     INativeOverlaySurface, INativeOverlaySurfaceProvider, OverlayTilePlan,
@@ -186,9 +190,23 @@ pub struct BrowserOverlaySurfaceProvider {
     pool: RefCell<Vec<Rc<BrowserOverlayCanvasTile>>>,
     active_count: Cell<usize>,
     dpr: Cell<f64>,
+    /// The element of the view its native controls are placed in.
+    native_host: RefCell<Option<JsObject>>,
+}
+
+/// The rectangles of `region` as left, top, width and height in CSS pixels.
+fn css_rectangles(region: &PixelRegion, device_pixel_ratio: f64) -> Vec<f64> {
+    let dpr = if device_pixel_ratio.is_finite() && device_pixel_ratio > 0.0 { device_pixel_ratio } else { 1.0 };
+    region.rects().flat_map(|rect| [rect.x, rect.y, rect.width, rect.height].map(|value| f64::from(value) / dpr)).collect()
 }
 
 impl BrowserOverlaySurfaceProvider {
+    /// Gives the provider the element of the view its native controls are placed in. They lie
+    /// below the canvas from then on.
+    pub(crate) fn set_native_host(&self, element: Option<JsObject>) {
+        *self.native_host.borrow_mut() = element;
+    }
+
     pub fn new(mode: BrowserOverlayGraphicsMode) -> Rc<Self> {
         Rc::new(Self {
             mode,
@@ -196,6 +214,7 @@ impl BrowserOverlaySurfaceProvider {
             pool: RefCell::new(Vec::new()),
             active_count: Cell::new(0),
             dpr: Cell::new(1.0),
+            native_host: RefCell::new(None),
         })
     }
 
@@ -282,6 +301,16 @@ impl INativeOverlaySurfaceProvider for BrowserOverlaySurfaceProvider {
         pool.clear();
         self.active_count.set(0);
     }
+
+    fn draws_over_native_hosts(&self) -> bool {
+        self.native_host.borrow().is_some()
+    }
+
+    fn set_native_regions(&self, _shown: &PixelRegion, interactive: &PixelRegion, render_scaling: f64) {
+        if let Some(host) = self.native_host.borrow().as_ref() {
+            native_control_host_helper::set_input_region(host, &css_rectangles(interactive, render_scaling));
+        }
+    }
 }
 
 #[cfg(test)]
@@ -290,6 +319,15 @@ mod tests {
     use ferroui_rendering_contracts::rendering::composition::{
         NativeHostSliceEntry, OverlaySlicePlanner, OverlayVisualCandidate,
     };
+
+    #[test]
+    fn regions_are_handed_to_the_page_in_css_pixels() {
+        let mut region = PixelRegion::from_rect(PixelRect::new(20, 40, 400, 300));
+        region.difference_with(&PixelRegion::from_rect(PixelRect::new(20, 40, 400, 100)));
+        assert_eq!(vec![10.0, 70.0, 200.0, 100.0], css_rectangles(&region, 2.0));
+        assert!(css_rectangles(&PixelRegion::new(), 2.0).is_empty());
+        assert_eq!(vec![20.0, 140.0, 400.0, 200.0], css_rectangles(&region, 0.0));
+    }
 
     #[test]
     fn browser_overlay_provider_computes_css_device_pixels_and_passes_through_dom() {

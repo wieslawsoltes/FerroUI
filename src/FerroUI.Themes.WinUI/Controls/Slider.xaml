@@ -57,6 +57,8 @@
 
   <!-- SliderThumbStyle of the Grid.Resources of the template. -->
   <ControlTheme x:Key="SliderThumbStyle" TargetType="Thumb">
+    <!-- The knob is wider than the thumb (Margin="-2"); a templated control clips by default. -->
+    <Setter Property="ClipToBounds" Value="False" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="Background" Value="{DynamicResource SliderThumbBackground}" />
     <Setter Property="Template">
@@ -141,6 +143,8 @@
   </ControlTheme>
 
   <ControlTheme x:Key="DefaultSliderStyle" TargetType="Slider">
+    <!-- At the ends of the track the knob is wider than the slider. -->
+    <Setter Property="ClipToBounds" Value="False" />
     <Setter Property="Background" Value="{DynamicResource SliderTrackFill}" />
     <Setter Property="BorderThickness" Value="{DynamicResource SliderBorderThemeThickness}" />
     <Setter Property="BorderBrush" Value="{DynamicResource SliderThumbBorderBrush}" />
@@ -166,7 +170,7 @@
       <Setter Property="Template">
         <ControlTemplate>
           <!-- The errors of FerroUI's data validation under the slider (DataValidationErrors.xaml). -->
-          <DataValidationErrors>
+          <DataValidationErrors ClipToBounds="False">
             <Grid Margin="{TemplateBinding Padding}">
               <Border x:Name="FocusBorder"
                       CornerRadius="{DynamicResource ControlCornerRadius}"
@@ -263,7 +267,7 @@
       <Setter Property="Template">
         <ControlTemplate>
           <!-- The errors of FerroUI's data validation under the slider (DataValidationErrors.xaml). -->
-          <DataValidationErrors>
+          <DataValidationErrors ClipToBounds="False">
             <Grid Margin="{TemplateBinding Padding}">
               <Border x:Name="FocusBorder"
                       CornerRadius="{DynamicResource ControlCornerRadius}"

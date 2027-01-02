@@ -2,8 +2,9 @@
 //!
 //! The frame is sandboxed from the application. A document given as text has the full page
 //! interface. For a page from an address the browser reports only that a load ended: not its
-//! errors, its navigations inside the frame, its title or its history, and scripts and messages
-//! are refused.
+//! errors, its navigations inside the frame, its title or its history, and scripts are refused.
+//! What such a page posts to its parent window is a message from its origin, and a page that
+//! keeps its own origin ([`WebViewFrameAccess::OwnOrigin`]) gets the messages of the application.
 //!
 //! A document given as text also reports the link under the pointer as the status text, and its
 //! requests for new windows (links with a target and `window.open`), which open nothing of their
@@ -11,8 +12,9 @@
 
 use super::{bridge, SystemAuthenticationCompletion, SystemAuthenticationOutcome};
 use crate::engine::{
-    CoreWebView2WebErrorStatus, IWebViewEngine, IWebViewEngineEvents, IWebViewEngineFactory, ScriptCompletion,
-    WebViewCapabilities, WebViewError, WebViewNavigation,
+    CoreWebView2EnvironmentOptions, CoreWebView2WebErrorStatus, IWebViewEngine, IWebViewEngineEvents,
+    IWebViewEngineFactory, ScriptCompletion, WebViewCapabilities, WebViewError, WebViewFrameAccess,
+    WebViewNavigation,
 };
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_browser::JsObjectControlHandle;
@@ -32,12 +34,14 @@ extern "C" {
     #[wasm_bindgen(constructor)]
     fn new(
         bridge_script: &str,
+        access: u32,
         on_load: &Closure<dyn FnMut()>,
         on_message: &Closure<dyn FnMut(String)>,
         on_result: &Closure<dyn FnMut(f64, String)>,
         on_title: &Closure<dyn FnMut(String)>,
         on_status: &Closure<dyn FnMut(String)>,
         on_new_window: &Closure<dyn FnMut(String, bool)>,
+        on_foreign_message: &Closure<dyn FnMut(String, String)>,
     ) -> WebFrame;
     #[wasm_bindgen(method, getter)]
     fn element(this: &WebFrame) -> JsValue;
@@ -126,6 +130,7 @@ struct BrowserEngine {
     _on_title: Closure<dyn FnMut(String)>,
     _on_status: Closure<dyn FnMut(String)>,
     _on_new_window: Closure<dyn FnMut(String, bool)>,
+    _on_foreign_message: Closure<dyn FnMut(String, String)>,
 }
 
 impl IWebViewEngine for BrowserEngine {
@@ -221,8 +226,17 @@ impl IWebViewEngineFactory for BrowserEngineFactory {
 
     fn create(
         &self,
+        parent: Rc<dyn IPlatformHandle>,
+        events: Rc<dyn IWebViewEngineEvents>,
+    ) -> Result<Rc<dyn IWebViewEngine>, WebViewError> {
+        self.create_with_options(parent, events, &CoreWebView2EnvironmentOptions::default())
+    }
+
+    fn create_with_options(
+        &self,
         _parent: Rc<dyn IPlatformHandle>,
         events: Rc<dyn IWebViewEngineEvents>,
+        options: &CoreWebView2EnvironmentOptions,
     ) -> Result<Rc<dyn IWebViewEngine>, WebViewError> {
         let state = Rc::new(State {
             events: events.clone(),
@@ -232,7 +246,9 @@ impl IWebViewEngineFactory for BrowserEngineFactory {
             navigation: Cell::new(0),
             source: RefCell::new(String::new()),
         });
-        let document_script = format!("{}{}", bridge::document_script(POST_MESSAGE), frame_bridge());
+        // The bridge to this page comes first: what the application adds may use it.
+        let document_script =
+            format!("{}{}", frame_bridge(), bridge::document_script_with(POST_MESSAGE, options.document_script.as_deref()));
 
         let load_state = std::panic::AssertUnwindSafe(state.clone());
         let on_load = Closure::<dyn FnMut()>::new(move || {
@@ -274,14 +290,27 @@ impl IWebViewEngineFactory for BrowserEngineFactory {
             state.events.new_window_requested(&uri, is_user_initiated);
         });
 
+        let foreign_state = std::panic::AssertUnwindSafe(state.clone());
+        let on_foreign_message = Closure::<dyn FnMut(String, String)>::new(move |origin: String, json: String| {
+            let state = &*foreign_state;
+            state.events.web_message_received(&origin, &json);
+        });
+
+        let access = match options.frame_access {
+            WebViewFrameAccess::Isolated => 0,
+            WebViewFrameAccess::OwnOrigin => 1,
+            WebViewFrameAccess::Document => 2,
+        };
         let frame = WebFrame::new(
             &document_script,
+            access,
             &on_load,
             &on_message,
             &on_result,
             &on_title,
             &on_status,
             &on_new_window,
+            &on_foreign_message,
         );
         let control = Rc::new(JsObjectControlHandle::new(frame.element()));
         let is_closed = Rc::new(Cell::new(false));
@@ -297,6 +326,7 @@ impl IWebViewEngineFactory for BrowserEngineFactory {
             _on_title: on_title,
             _on_status: on_status,
             _on_new_window: on_new_window,
+            _on_foreign_message: on_foreign_message,
         });
         Dispatcher::ui_thread().post_local(
             move || {

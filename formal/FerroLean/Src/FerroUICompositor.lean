@@ -19,6 +19,7 @@ import FerroLean.Src.FerroUICompositor.ModuleFilesPart07
 import FerroLean.Src.FerroUICompositor.MovedPixels
 import FerroLean.Src.FerroUICompositor.ObservedMask
 import FerroLean.Src.FerroUICompositor.PixelRegionAndOverlaySlicing
+import FerroLean.Src.FerroUICompositor.PlacesBelow
 import FerroLean.Src.FerroUICompositor.RenderingHostFrames
 import FerroLean.Src.FerroUICompositor.Root
 import FerroLean.Src.FerroUICompositor.WalkedPlaces

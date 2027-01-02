@@ -65,12 +65,12 @@ export class BrowserCamera {
     constructor(stream) {
         this.stream=stream;this.track=stream.getVideoTracks()[0];this.closed=false;
         this.video=document.createElement("video");this.video.playsInline=true;this.video.muted=true;
-        this.video.srcObject=stream;this.sequence=0;this.timestamp=0;this.width=0;this.height=0;
+        this.video.srcObject=stream;this.sequence=0;this.timestamp=0;
         this.events=new AbortController();this.disconnected=false;this.nativeStill=false;
         this.track.addEventListener("ended",()=>{this.disconnected=true;},{signal:this.events.signal});
         const next=(_now,metadata)=>{
             if(this.closed){return;}
-            this.sequence++;this.timestamp=metadata.mediaTime;this.width=metadata.width;this.height=metadata.height;
+            this.sequence++;this.timestamp=metadata.mediaTime;
             this.callback=this.video.requestVideoFrameCallback(next);
         };
         if(this.video.requestVideoFrameCallback){this.callback=this.video.requestVideoFrameCallback(next);}
@@ -89,8 +89,11 @@ export class BrowserCamera {
     }
     sample() {
         if(!this.active||this.video.readyState<2){return null;}
-        if(!this.sequence||!this.width||!this.height){return null;}
-        return {image:this.video,sequence:this.sequence,timestamp:this.timestamp,width:this.width,height:this.height};
+        // The size of the picture that is uploaded. The one of the frame metadata is the size of the
+        // camera, before the browser crops and scales it to what was asked for.
+        const width=this.video.videoWidth,height=this.video.videoHeight;
+        if(!this.sequence||!width||!height){return null;}
+        return {image:this.video,sequence:this.sequence,timestamp:this.timestamp,width,height};
     }
     async photo() {
         if(!this.active){throw new DOMException("Camera is disconnected","NotReadableError");}

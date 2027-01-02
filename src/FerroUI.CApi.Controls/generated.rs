@@ -78924,6 +78924,19 @@ pub extern "C" fn ferro_i_native_control_host_control_top_level_attachment_show_
     })
 }
 
+/// Calls `ferroui_controls::platform::INativeControlHostControlTopLevelAttachment::set_below_surface` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_native_control_host_control_top_level_attachment_set_below_surface(this: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::INativeControlHostControlTopLevelAttachment, _>(this, |receiver| {
+            ::ferroui_controls::platform::INativeControlHostControlTopLevelAttachment::set_below_surface(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::platform::IPlatformDialogImpl::use_system_dialog_by_default` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_platform_dialog_impl_use_system_dialog_by_default(this: FerroHandle, out: *mut bool) -> FerroStatus {

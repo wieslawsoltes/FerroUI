@@ -279,6 +279,37 @@ fn clear_under_rounded_clip_replaces_inside_and_preserves_outside() {
     }
 }
 
+/// The place of a native view that lies below the surface (#2672).
+#[test]
+fn a_transparent_clear_shows_what_is_below_the_surface() {
+    use ferroui_base::RoundedRect;
+    let radius = ferroui_base::Vector::new(12.0, 12.0);
+    let place = Rect::new(16.0, 16.0, 64.0, 64.0);
+    let rounded = || RoundedRect::new(Rect::new(8.0, 8.0, 80.0, 80.0), radius, radius, radius, radius);
+    for clip in 0..3 {
+        let Some(surface) = frame(|frame| {
+            fill(frame, &solid(255, 0, 0), Rect::new(0.0, 0.0, 96.0, 96.0));
+            match clip {
+                0 => {}
+                1 => frame.push_clip(Rect::new(8.0, 8.0, 80.0, 80.0)),
+                _ => frame.push_clip_rounded(rounded()),
+            }
+            frame.push_clip(place);
+            frame.clear(Color::from_argb(0, 255, 255, 255));
+            frame.pop_clip();
+            fill(frame, &solid(0, 0, 255), Rect::new(40.0, 40.0, 16.0, 16.0));
+            if clip > 0 {
+                frame.pop_clip();
+            }
+        }) else {
+            return;
+        };
+        assert_eq!([0, 0, 0, 0], surface.rgba(24, 24), "the place is clear, clip {clip}");
+        assert_eq!([0, 0, 255, 255], surface.rgba(48, 48), "what is drawn after the place is over it, clip {clip}");
+        assert_eq!([255, 0, 0, 255], surface.rgba(12, 48), "what is beside the place stays, clip {clip}");
+    }
+}
+
 #[test]
 fn draw_bitmap_source_in_masks_to_layer_alpha() {
     // Regression for #1679: ServerDropShadow::render_shadow_of draws a color bitmap with SourceIn

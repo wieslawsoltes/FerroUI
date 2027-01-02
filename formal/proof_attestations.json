@@ -5884,6 +5884,39 @@
         "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.FerroUIMarkupXamlWinUIFixtures.winui_fixture_documents_5_pairwise_distinct"
       ],
       "reason": "#2594: regenerated compiled XAML binding fixture with #[optimize(size)] function attributes emitted by rust_emitter; zero semantic or dispatch-table change."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+      ],
+      "reason": "#2672: the C functions of the members for native views below the surface; generated, no logic of its own."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Controls",
+      "files": [
+        "src/FerroUI.CApi.Controls/generated.rs",
+        "src/FerroUI.CApi.Controls/include/ferroui_controls.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+      ],
+      "reason": "#2672: the C function that places a native control below the surface; generated, no logic of its own."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Controls.Extra",
+      "files": [
+        "src/FerroUI.CApi.Controls.Extra/generated/webview.rs",
+        "src/FerroUI.CApi.Controls.Extra/include/ferroui_webview.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_webview_contract"
+      ],
+      "reason": "#2672: the C enumeration of what a page may keep in the browser; generated, no logic of its own."
     }
   ]
 }

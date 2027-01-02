@@ -20,6 +20,9 @@ extern "C" {
     fn write_image(texture: u32, source: &JsValue, width: u32, height: u32) -> Result<(), JsValue>;
     #[wasm_bindgen(js_namespace=SharedGlFrames,js_name=isVideoSource)]
     pub fn is_video_source(source: &JsValue) -> bool;
+    /// Whether the picture of a native video source lets through what is behind it.
+    #[wasm_bindgen(js_namespace=SharedGlFrames,js_name=hasAlpha)]
+    pub fn has_alpha(source: &JsValue) -> bool;
     #[wasm_bindgen(js_namespace=SharedGlFrames,js_name=canTransfer)]
     pub fn can_transfer() -> bool;
     #[wasm_bindgen(catch,js_namespace=SharedGlFrames,js_name=beginTransfer)]

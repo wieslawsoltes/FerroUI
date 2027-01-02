@@ -2,11 +2,13 @@ import FerroLean.Src.Browser.FerroUIBrowser.AppNotifications
 import FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys
 import FerroLean.Src.Browser.FerroUIBrowser.BrowserRenderResize
 import FerroLean.Src.Browser.FerroUIBrowser.Clipboard
+import FerroLean.Src.Browser.FerroUIBrowser.MediaFrames
 import FerroLean.Src.Browser.FerroUIBrowser.Haptics
 import FerroLean.Src.Browser.FerroUIBrowser.HostObjects
 import FerroLean.Src.Browser.FerroUIBrowser.Interop
 import FerroLean.Src.Browser.FerroUIBrowser.InteropFiles
 import FerroLean.Src.Browser.FerroUIBrowser.ModuleFiles
+import FerroLean.Src.Browser.FerroUIBrowser.NativeControls
 import FerroLean.Src.Browser.FerroUIBrowser.OsSettings
 import FerroLean.Src.Browser.FerroUIBrowser.Pickers
 import FerroLean.Src.Browser.FerroUIBrowser.Printing

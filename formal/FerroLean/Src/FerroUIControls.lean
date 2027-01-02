@@ -58,6 +58,7 @@ import FerroLean.Src.FerroUIControls.MetadataFiles
 import FerroLean.Src.FerroUIControls.Mixins
 import FerroLean.Src.FerroUIControls.MixinsFiles
 import FerroLean.Src.FerroUIControls.ModuleFiles
+import FerroLean.Src.FerroUIControls.NativeViewCover
 import FerroLean.Src.FerroUIControls.Navigation
 import FerroLean.Src.FerroUIControls.NavigationFiles
 import FerroLean.Src.FerroUIControls.Notifications
@@ -120,6 +121,7 @@ import FerroLean.Src.FerroUIControls.SplitView
 import FerroLean.Src.FerroUIControls.SplitViewFiles
 import FerroLean.Src.FerroUIControls.SwipeControl
 import FerroLean.Src.FerroUIControls.SwipeControlFiles
+import FerroLean.Src.FerroUIControls.SystemBackdropTheme
 import FerroLean.Src.FerroUIControls.TabView
 import FerroLean.Src.FerroUIControls.TabViewFiles
 import FerroLean.Src.FerroUIControls.Templates
