@@ -470,7 +470,7 @@ mod tests {
     fn the_longest_row_that_rises_is_found() {
         assert_eq!(longest_rising(&[3, 0, 1, 2]), [1, 2, 3]);
         assert_eq!(longest_rising(&[2, 1, 0]).len(), 1);
-        assert_eq!(longest_rising(&[]), []);
+        assert!(longest_rising(&[]).is_empty());
     }
 
     #[test]
