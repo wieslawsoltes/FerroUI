@@ -15,3 +15,5 @@ embedded src/FerroUI.Designer.Language/schema.rs src/FerroUI.Designer.Language/s
 
 # Crates in two versions (`--duplicates`).
 duplicate browser miniz_oxide | png 0.18.1 (through `image`, a dependency of the ControlCatalog sample alone) needs 0.8, flate2 1.1 (the dictionaries of the FerroBoard component the catalog shows) 0.9; no library of the framework has either
+duplicate desktop windows-link | zbus 6.12.0, zocket 0.3.0 and zruntime 0.3.1 (cfg(unix) via ferroui-freedesktop) declare a cfg(windows) dependency on windows-sys 0.101 (windows-link 0.101) while ferroui-win32 uses windows-sys 0.61.2 (windows-link 0.2); mutually exclusive targets, never linked together on any platform (#2624)
+duplicate desktop windows-sys | zbus 6.12.0, zocket 0.3.0 and zruntime 0.3.1 (cfg(unix) via ferroui-freedesktop) declare a cfg(windows) dependency on windows-sys 0.101 while ferroui-win32 uses 0.61.2; mutually exclusive targets, never compiled together on any platform (#2624)
