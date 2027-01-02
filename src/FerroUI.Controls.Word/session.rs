@@ -8,12 +8,14 @@ use crate::word_editor::ZoomMode;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
+use ferroui_controls_office::svg_reader;
 use ferroui_document_text::{CorrectOptions, TextContext};
 use ferroui_word_layout::{
     Arrangement, DocumentChart, DocumentDiagram, Layout, Locator, Markup, Options, Outlining,
     PagePainter,
 };
 use ferroui_word_model::edit::{Action, Editor, FieldSource, Fragment, Search};
+use ferroui_word_model::files::FileFormat;
 use ferroui_word_model::{
     DateNames, DateTime, Document, NumberFormat, Object, ParagraphProps, Position, RunProps, Str,
     TextRange,
@@ -267,6 +269,7 @@ impl WordSession {
         text: Rc<TextContext>,
         document: Document,
     ) -> Rc<Self> {
+        painter.images().add_vector_reader(svg_reader());
         let view = ViewOptions {
             view: WordView::of(&document),
             ..ViewOptions::default()
@@ -486,12 +489,19 @@ impl WordSession {
     pub fn document_for_file(&self) -> Document {
         let mut document = self.document();
         self.layout(|layout, painter| painter.complete_diagrams(layout, &mut document));
+        self.painter.complete_vectors(&mut document);
         self.complete_merge(&mut document);
         self.view.get().view.note_in(&mut document);
         if let Some((zoom, mode)) = self.zoom.get() {
             mode.note_in(zoom, &mut document);
         }
         document
+    }
+
+    /// Puts pictures in place of the drawings that a file of a kind has no words for, such as the
+    /// charts of a web page. Returns whether there are some.
+    pub fn depict(&self, document: &mut Document, format: FileFormat) -> bool {
+        self.painter.depict(&self.text, document, format)
     }
 
     // ----- Pages -----

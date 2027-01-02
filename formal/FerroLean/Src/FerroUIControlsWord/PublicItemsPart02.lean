@@ -24,6 +24,11 @@ theorem canvas_pointer_public_items : ([
     "WordCanvas::update_cursor"] : List String).Nodup := by
   decide
 
+/-- `canvas/table_marks.rs`: it has one public item. -/
+theorem canvas_table_marks_public_items : ([
+    "TableDrag::is_far"] : List String).Nodup := by
+  decide
+
 /-- `canvas/tables.rs`: it has one public item. -/
 theorem canvas_tables_public_items : ([
     "EdgeDrag::is_far"] : List String).Nodup := by
@@ -269,11 +274,6 @@ theorem flyouts_page_public_items : ([
 /-- `flyouts/sample.rs`: its 6 public items have different names. -/
 theorem flyouts_sample_public_items : ([
     "document_tile", "Frame::of", "Frame::paper", "Frame::margins", "Samples::new", "Samples::tile"] : List String).Nodup := by
-  decide
-
-/-- `flyouts/tables.rs`: its 4 items for its own crate have different names. -/
-theorem flyouts_tables_public_items : ([
-    "style_gallery", "set_shading", "shading_palette", "picker"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsWord.PublicItemsPart02

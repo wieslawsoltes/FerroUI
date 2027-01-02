@@ -265,6 +265,7 @@ commands! {
     DistributeVertically = "Distribute Vertically";
     SelectionPane = "Selection Pane", A, F10;
     ChangePicture = "Change Picture";
+    SaveAsPicture = "Save as Picture";
     InsertPicture = "Picture from File";
     ObjectDialog = "Size and Position";
     FormatPane = "Format";
@@ -505,6 +506,7 @@ impl WordCommand {
             Is::EditChartData => "ChartData",
             Is::SwitchRowColumn => "ChartSwitch",
             Is::AltTextDialog => "Info",
+            Is::SaveAsPicture => "SaveAs",
             Is::AddNodeAfter
             | Is::AddNodeBefore
             | Is::AddNodeAbove
@@ -744,6 +746,7 @@ impl WordCommand {
                 self,
                 TableToText
                     | ChangePicture
+                    | SaveAsPicture
                     | InsertPicture
                     | NodePicture
                     | Print
@@ -1642,6 +1645,7 @@ impl WordCanvas {
             | Is::FlipHorizontal
             | Is::FlipVertical
             | Is::ObjectDialog
+            | Is::SaveAsPicture
             | Is::AltTextDialog => self.selected_object().is_some(),
             _ if command.wrap().is_some() => self.selected_object().is_some(),
             Is::OpenLink | Is::RemoveLink => session.read(|editor| {

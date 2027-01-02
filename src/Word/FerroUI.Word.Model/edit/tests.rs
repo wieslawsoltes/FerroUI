@@ -2581,3 +2581,33 @@ fn text_commands_are_for_the_text_in_selected_shapes() {
     assert_eq!(of(&editor, shapes[1]), None);
     assert_eq!(of(&editor, StoryId::BODY), centered.justification);
 }
+
+#[test]
+fn a_table_is_scaled_and_moved_by_its_handles() {
+    let mut editor = with_table(2, 3);
+    let table = Path::top(0);
+    let grid = [1000, 2000, 3000];
+    assert!(editor.scale_table(StoryId::BODY, &table, &grid, 1.5, &[(1, 600)]));
+    let known = editor.document().body().table(&table).unwrap();
+    assert_eq!(known.grid, [1500, 3000, 4500]);
+    assert_eq!(known.rows[1].props.height, Some(600));
+    assert_eq!(known.rows[0].props.height, None);
+
+    // With a paragraph to go behind.
+    let end = Position::new(StoryId::BODY, Path::top(1), 0);
+    editor.set_caret(end.clone());
+    editor.insert_text("one");
+    editor.new_paragraph();
+    editor.insert_text("two");
+    let position = TablePosition {
+        x: Some(100),
+        ..TablePosition::default()
+    };
+    let moved = editor.place_table(StoryId::BODY, &table, position, Some(2));
+    assert_eq!(moved, Some(Path::top(1)));
+    let known = editor.document().body().table(&Path::top(1)).unwrap();
+    assert_eq!(known.props.position.as_deref(), Some(&position));
+    editor.undo();
+    let known = editor.document().body().table(&table).unwrap();
+    assert!(known.props.position.is_none());
+}

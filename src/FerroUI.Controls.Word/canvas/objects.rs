@@ -9,7 +9,7 @@ use crate::look;
 use ferroui_base::{Matrix, Point, Rect, Size};
 use ferroui_openxml::units::{emu_to_pixels, pixels_to_emu};
 use ferroui_word_layout::{ObjectPlace, Patch};
-use ferroui_word_model::edit::{Action, ObjectOrder};
+use ferroui_word_model::edit::{Action, Editor, ObjectOrder};
 use ferroui_word_model::{
     Anchor, Drawing, HorizontalBase, Object, Place, Position, TextWrap, VerticalBase, WrapSide,
 };
@@ -38,6 +38,17 @@ pub(super) struct ObjectDrag {
     pub is_moving: bool,
     /// Those that are selected with it, and change with it.
     pub others: Vec<ObjectDrag>,
+    click: Click,
+}
+
+/// What a click without a drag does to the selection.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Click {
+    /// The object is the only one that stays selected.
+    Alone,
+    /// It is not selected any more.
+    Leaves,
+    Nothing,
 }
 
 /// The new size and rotation of an object.
@@ -76,6 +87,11 @@ pub(crate) enum Arrangement {
 impl ObjectDrag {
     pub fn is_far(&self, at: Point) -> bool {
         super::pointer::far(self.start, at)
+    }
+
+    /// It is moved, and not sized or turned.
+    pub fn moves(&self) -> bool {
+        self.handle.is_none()
     }
 }
 
@@ -124,6 +140,7 @@ impl WordCanvas {
             keeps_form: is_picture || drawing.graphic_content().is_none(),
             is_moving: false,
             others: Vec::new(),
+            click: Click::Alone,
         })
     }
 
@@ -144,19 +161,29 @@ impl WordCanvas {
     pub(super) fn press_object(&self, object: &ObjectPlace, at: Point, keys: Keys) {
         let all = self.selected_objects();
         let is_with_others = object.floating && all.iter().all(|other| other.floating);
-        if (keys.shift || keys.control) && is_with_others && !all.is_empty() {
-            self.edit(|editor| editor.toggle_object(&object.position));
-            return;
-        }
         let (own, mut others): (Vec<_>, Vec<_>) = all
-            .into_iter()
-            .map(|place| place.position)
+            .iter()
+            .map(|place| place.position.clone())
             .partition(|place| *place == object.position);
-        if own.is_empty() {
-            others.clear();
+        let mut click = Click::Alone;
+        if (keys.shift || keys.control) && is_with_others && !all.is_empty() {
+            // With Ctrl a drag makes copies of what is selected.
+            if keys.control && !own.is_empty() && !self.is_read_only() {
+                click = Click::Leaves;
+            } else {
+                click = Click::Nothing;
+                self.edit(|editor| editor.toggle_object(&object.position));
+            }
+            if !keys.control {
+                return;
+            }
+        } else {
+            if own.is_empty() {
+                others.clear();
+            }
+            others.push(object.position.clone());
+            self.edit(|editor| editor.select_objects(&others));
         }
-        others.push(object.position.clone());
-        self.edit(|editor| editor.select_objects(&others));
         if self.is_read_only() {
             return;
         }
@@ -165,7 +192,8 @@ impl WordCanvas {
                 start: at,
                 caret: None,
             });
-        } else if let Some(drag) = self.start_object(object, None, at) {
+        } else if let Some(mut drag) = self.start_object(object, None, at) {
+            drag.click = click;
             self.start_drag(Drag::Object(Box::new(drag)));
         }
     }
@@ -174,15 +202,23 @@ impl WordCanvas {
     pub(super) fn release_object(&self, drag: &ObjectDrag) {
         self.edit(|editor| {
             editor.end_gesture();
-            if !drag.is_moving && drag.handle.is_none() && !drag.others.is_empty() {
-                editor.select_objects(std::slice::from_ref(&drag.position));
+            match drag.click {
+                _ if drag.is_moving || drag.handle.is_some() => {}
+                Click::Leaves => {
+                    editor.toggle_object(&drag.position);
+                }
+                Click::Alone if !drag.others.is_empty() => {
+                    editor.select_objects(std::slice::from_ref(&drag.position));
+                }
+                Click::Alone | Click::Nothing => {}
             }
         });
     }
 
     /// Changes several objects as one step of a gesture: each with the corner of its rectangle at
-    /// a place of its page. They stay with their paragraphs.
-    fn change_several(&self, changes: &[(&ObjectDrag, Point, Shaped)]) {
+    /// a place of its page. They stay with their paragraphs. `copies` leaves others like them
+    /// where they were.
+    fn change_several(&self, changes: &[(&ObjectDrag, Point, Shaped)], copies: bool) {
         let Some(session) = self.session() else {
             return;
         };
@@ -190,22 +226,28 @@ impl WordCanvas {
             Place::Offset(offset) => Place::Offset(offset + pixels_to_emu(by)),
             kept => kept,
         };
+        let old: Vec<&Position> = changes.iter().map(|(drag, ..)| &drag.position).collect();
+        let new = beside_copies(&old, copies);
         let mut places: Vec<_> = changes
             .iter()
-            .filter_map(|(drag, to, shaped)| {
+            .zip(&new)
+            .filter_map(|((drag, to, shaped), position)| {
                 let anchor = drag.anchor.as_deref()?;
                 let corner = drag.place.rect.position();
                 let by = Point::new(to.x - corner.x, to.y - corner.y);
                 let (horizontal, vertical) = anchor_moved(anchor, by, *to, false);
-                Some((drag, *to, shaped, horizontal, vertical))
+                Some((drag.page, position, *to, shaped, horizontal, vertical))
             })
             .collect();
-        let apply = |places: &[(&&ObjectDrag, Point, &Shaped, _, _)]| {
+        let apply = |places: &[(usize, &Position, Point, &Shaped, _, _)]| {
             session.edit(|editor| {
                 editor.update_gesture(Action::Object, |editor| {
-                    for (drag, _, shaped, horizontal, vertical) in places {
-                        editor.change_drawing(&drag.position, |drawing| shaped.apply(drawing));
-                        editor.move_object(&drag.position, None, *horizontal, *vertical);
+                    if copies {
+                        duplicate(editor, &old);
+                    }
+                    for (_, position, _, shaped, horizontal, vertical) in places {
+                        editor.change_drawing(position, |drawing| shaped.apply(drawing));
+                        editor.move_object(position, None, *horizontal, *vertical);
                     }
                 })
             });
@@ -213,9 +255,9 @@ impl WordCanvas {
         apply(&places);
         // What the offsets count from is only known when the page is made again.
         let mut is_exact = true;
-        for (drag, to, _, horizontal, vertical) in &mut places {
-            let now = session.locate(|_, locator| locator.object(&drag.position, drag.page));
-            let Some(now) = now.filter(|now| now.page == drag.page) else {
+        for (page, position, to, _, horizontal, vertical) in &mut places {
+            let now = session.locate(|_, locator| locator.object(position, *page));
+            let Some(now) = now.filter(|now| now.page == *page) else {
                 continue;
             };
             let now = now.place.rect.position();
@@ -236,13 +278,13 @@ impl WordCanvas {
         std::iter::once(drag).chain(&drag.others)
     }
 
-    fn move_several(&self, drag: &ObjectDrag, by: Point) {
+    fn move_several(&self, drag: &ObjectDrag, by: Point, copies: bool) {
         let changes = Self::all_of(drag).map(|drag| {
             let corner = drag.place.rect.position();
             let to = Point::new(corner.x + by.x, corner.y + by.y);
             (drag, to, Shaped::default())
         });
-        self.change_several(&changes.collect::<Vec<_>>());
+        self.change_several(&changes.collect::<Vec<_>>(), copies);
     }
 
     /// Lines the selected objects up with each other, or makes the spaces between them the same.
@@ -305,7 +347,7 @@ impl WordCanvas {
             };
             (*drag, to, Shaped::default())
         });
-        self.change_several(&changes.collect::<Vec<_>>());
+        self.change_several(&changes.collect::<Vec<_>>(), false);
         self.edit(|editor| editor.end_gesture()).unwrap_or(false)
     }
 
@@ -369,11 +411,11 @@ impl WordCanvas {
                     moved
                 };
                 if !drag.others.is_empty() {
-                    return self.move_several(drag, moved);
+                    return self.move_several(drag, moved, keys.control);
                 }
                 let corner = drag.place.rect.position();
                 let to = Point::new(corner.x + moved.x, corner.y + moved.y);
-                self.change_object(drag, to, &|_| {});
+                self.change_object(drag, to, keys.control, &|_| {});
             }
             Some(Handle::Rotate) => {
                 let middle = drag.place.matrix.transform(drag.place.rect.center());
@@ -396,10 +438,10 @@ impl WordCanvas {
                         };
                         (drag, drag.place.rect.position(), shaped)
                     });
-                    return self.change_several(&changes.collect::<Vec<_>>());
+                    return self.change_several(&changes.collect::<Vec<_>>(), false);
                 }
                 let rotation = (angle.rem_euclid(360.0) * 60_000.0).round() as i32;
-                self.change_object(drag, drag.place.rect.position(), &|drawing| {
+                self.change_object(drag, drag.place.rect.position(), false, &|drawing| {
                     drawing.set_rotation(rotation);
                 });
             }
@@ -424,10 +466,10 @@ impl WordCanvas {
                         };
                         (drag, corner_of(drag, rect), shaped)
                     });
-                    return self.change_several(&changes.collect::<Vec<_>>());
+                    return self.change_several(&changes.collect::<Vec<_>>(), false);
                 }
                 let to = corner_of(drag, rect);
-                self.change_object(drag, to, &|drawing| {
+                self.change_object(drag, to, false, &|drawing| {
                     if let Some(crop) = crop {
                         drawing.set_crop(crop.map(|part| (part * 100_000.0).round() as i32));
                     }
@@ -438,8 +480,14 @@ impl WordCanvas {
     }
 
     /// Changes an object as a part of the drag, with the corner of its rectangle at a place of the
-    /// page where the drag began.
-    fn change_object(&self, drag: &ObjectDrag, to: Point, change: &dyn Fn(&mut Drawing)) {
+    /// page where the drag began. `copies` leaves another one like it where it was.
+    fn change_object(
+        &self,
+        drag: &ObjectDrag,
+        to: Point,
+        copies: bool,
+        change: &dyn Fn(&mut Drawing),
+    ) {
         let Some(session) = self.session() else {
             return;
         };
@@ -486,6 +534,9 @@ impl WordCanvas {
         let place = |horizontal, vertical| {
             session.edit(|editor| {
                 editor.update_gesture(Action::Object, |editor| {
+                    if copies {
+                        duplicate(editor, &[&drag.position]);
+                    }
                     editor.change_drawing(&drag.position, |drawing| change(drawing));
                     let to = near.as_ref().map(|(position, _)| position);
                     editor.move_object(&drag.position, to, horizontal, vertical)
@@ -532,8 +583,13 @@ impl WordCanvas {
         drag.is_moving = true;
         let corner = object.place.rect.position();
         match drag.others.is_empty() {
-            true => self.change_object(&drag, Point::new(corner.x + x, corner.y + y), &|_| {}),
-            false => self.move_several(&drag, Point::new(x, y)),
+            true => self.change_object(
+                &drag,
+                Point::new(corner.x + x, corner.y + y),
+                false,
+                &|_| {},
+            ),
+            false => self.move_several(&drag, Point::new(x, y), false),
         }
         self.edit(|editor| editor.end_gesture());
         true
@@ -659,6 +715,30 @@ impl WordCanvas {
             handler();
         }
     }
+}
+
+/// Puts a copy behind each of several objects.
+fn duplicate(editor: &mut Editor, objects: &[&Position]) {
+    let mut objects = objects.to_vec();
+    // The places of those before one stay valid.
+    objects.sort_unstable_by(|one, other| other.cmp(one));
+    for object in objects {
+        editor.duplicate_object(object);
+    }
+}
+
+/// Where objects are when each has a copy behind it.
+fn beside_copies(objects: &[&Position], copies: bool) -> Vec<Position> {
+    let moved = |own: &&Position| {
+        let before = objects.iter().filter(|other| {
+            copies
+                && other.story == own.story
+                && other.path == own.path
+                && other.offset < own.offset
+        });
+        own.with_offset(own.offset as usize + before.count())
+    };
+    objects.iter().map(moved).collect()
 }
 
 /// Where an object goes that is moved by a way, in its anchor. `to` is the place on the page, for

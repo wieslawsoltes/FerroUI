@@ -147,6 +147,16 @@ impl Fragment {
         })
     }
 
+    /// The picture, the shape or the chart that is all of the content.
+    pub fn only_drawing(&self) -> Option<&Arc<Object>> {
+        let [block] = &*self.document.body().blocks else {
+            return None;
+        };
+        let paragraph = block.paragraph().filter(|paragraph| paragraph.len() == 1)?;
+        let object = paragraph.object_at(0)?;
+        matches!(**object, Object::Drawing(_)).then_some(object)
+    }
+
     pub fn text(&self) -> String {
         let mut text = self.document.body().plain_text();
         if !self.whole && text.ends_with('\n') {

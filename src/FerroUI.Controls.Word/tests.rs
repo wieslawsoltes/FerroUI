@@ -17,6 +17,7 @@ mod objects;
 mod outline;
 mod references;
 mod rich;
+mod table_marks;
 mod touch;
 mod views;
 

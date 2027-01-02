@@ -144,6 +144,12 @@ theorem paint_chart_public_items : ([
     "DocumentChart", "PagePainter::draw_chart"] : List String).Nodup := by
   decide
 
+/-- `paint/depict.rs`: its 6 public items have different names. -/
+theorem paint_depict_public_items : ([
+    "scene_bitmap", "bitmap_png", "PagePainter::drawing_scenes", "PagePainter::vector_png",
+    "PagePainter::complete_vectors", "PagePainter::depict"] : List String).Nodup := by
+  decide
+
 /-- `paint/diagram.rs`: its 4 public items have different names. -/
 theorem paint_diagram_public_items : ([
     "read_diagram", "write_diagram", "PagePainter::lay_out_diagram", "PagePainter::draw_diagram"] : List String).Nodup := by

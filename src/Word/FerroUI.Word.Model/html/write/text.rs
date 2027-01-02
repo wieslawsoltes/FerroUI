@@ -203,6 +203,15 @@ fn link_of_wrap(link: &Hyperlink) -> Option<Link> {
 impl Writer<'_, '_> {
     /// Writes the text of a paragraph. Says whether anything of it is seen.
     pub(super) fn content(&mut self, paragraph: &Paragraph, format: &Arc<ParagraphFormat>) -> bool {
+        let begin = self.out.len();
+        let outer = std::mem::take(&mut self.lifted);
+        let has_text = self.in_line(paragraph, format);
+        let lifted = std::mem::replace(&mut self.lifted, outer);
+        self.out.insert_str(begin, &lifted);
+        has_text
+    }
+
+    fn in_line(&mut self, paragraph: &Paragraph, format: &Arc<ParagraphFormat>) -> bool {
         let (base, ..) = self.base(format);
         let mut place = Place {
             paragraph,
@@ -838,6 +847,7 @@ impl Writer<'_, '_> {
             }
             Object::Drawing(drawing) => {
                 let before = std::mem::take(&mut self.out);
+                self.is_held = link.is_some() || revision.is_some();
                 self.drawing(drawing);
                 let pictures = std::mem::replace(&mut self.out, before);
                 if pictures.is_empty() {

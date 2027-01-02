@@ -116,6 +116,31 @@ impl Table {
     }
 
     /// Makes the rows and the grid of places of cells.
+    /// Makes all columns wider or narrower by a factor.
+    pub(super) fn scale_columns(&mut self, by: f64) {
+        let scaled = |x: i32| (f64::from(x) * by).round() as i32;
+        let mut shapes = self.shapes();
+        for shape in &mut shapes {
+            let mut left = shape.start;
+            shape.start = scaled(left);
+            let mut edge = shape.start;
+            for (_, width) in &mut shape.cells {
+                left += *width;
+                let right = scaled(left).max(edge + NARROW);
+                *width = right - edge;
+                edge = right;
+            }
+        }
+        self.set_shapes(shapes);
+        let props = Arc::make_mut(&mut self.props);
+        if matches!(props.width, Some(Measure::Percent(_))) {
+            props.width = Some(Measure::Twips(self.grid.iter().sum()));
+        }
+        if props.layout.is_none() {
+            props.layout = Some(TableLayout::Fixed);
+        }
+    }
+
     pub(super) fn set_shapes(&mut self, mut shapes: Vec<RowShape>) {
         shapes.retain(|shape| !shape.cells.is_empty());
         let least = shapes.iter().map(|shape| shape.start).min().unwrap_or(0);

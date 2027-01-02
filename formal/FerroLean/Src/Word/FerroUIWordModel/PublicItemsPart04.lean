@@ -8,6 +8,16 @@
 
 namespace FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart04
 
+/-- `props/paragraph.rs`: its 5 public items have different names. -/
+theorem props_paragraph_public_items : ([
+    "Tab", "ListRef", "ParagraphBorders", "Frame", "ParagraphProps::apply_over"] : List String).Nodup := by
+  decide
+
+/-- `props/run.rs`: its 6 public items have different names. -/
+theorem props_run_public_items : ([
+    "FontRef", "Underline", "Highlight::rgb", "FitText", "EastAsianLayout", "RunProps::set_font"] : List String).Nodup := by
+  decide
+
 /-- `props/section.rs`: its 13 public items have different names. -/
 theorem props_section_public_items : ([
     "PageSize", "PageMargins", "Columns", "PageNumbers", "LineNumbers", "DocGrid", "PageBorders",

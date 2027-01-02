@@ -22,6 +22,7 @@ use ferroui_word_model::files::{self, FileFormat};
 use ferroui_word_model::merge::MergeData;
 use ferroui_word_model::Document;
 use std::cell::Cell;
+use std::ffi::OsStr;
 use std::future::Future;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -168,13 +169,22 @@ fn can_be_encrypted(format: FileFormat) -> bool {
     matches!(format, FileFormat::Word(_))
 }
 
-/// The data of a file for the document of a session, encrypted when it has a password.
-fn data_for(session: &WordSession, format: FileFormat) -> Result<Vec<u8>, String> {
-    let data = format.write(&session.document_for_file());
-    let data = data.map_err(|error| error.to_string())?;
-    match session.password().filter(|_| can_be_encrypted(format)) {
-        Some(password) => encrypt(&data, &password).map_err(|error| error.to_string()),
-        None => Ok(data),
+impl WordSession {
+    /// The data of a file for the document, encrypted when it has a password and the kind of file
+    /// can be.
+    ///
+    /// # Errors
+    ///
+    /// Says what is wrong with a document that cannot be written.
+    pub fn file_data(&self, format: FileFormat) -> Result<Vec<u8>, String> {
+        let mut document = self.document_for_file();
+        self.depict(&mut document, format);
+        let data = format.write(&document);
+        let data = data.map_err(|error| error.to_string())?;
+        match self.password().filter(|_| can_be_encrypted(format)) {
+            Some(password) => encrypt(&data, &password).map_err(|error| error.to_string()),
+            None => Ok(data),
+        }
     }
 }
 
@@ -338,7 +348,7 @@ impl WordEditor {
             let format =
                 format.filter(|format| session.password().is_none() || can_be_encrypted(*format));
             if let (Some(path), Some(format), false) = (&path, format, elsewhere) {
-                let data = data_for(&session, format)?;
+                let data = session.file_data(format)?;
                 write_path(path, &data).map_err(|error| error.to_string())?;
                 session.saved_to(Some(path));
                 then(&this);
@@ -360,7 +370,7 @@ impl WordEditor {
             };
             let format = FileFormat::of_path(Path::new(&file.name())).unwrap_or(format);
             if session.password().is_none() || can_be_encrypted(format) {
-                write(&file, &data_for(&session, format)?).await?;
+                write(&file, &session.file_data(format)?).await?;
                 session.saved_to(path_of(&file).as_deref());
                 then(&this);
                 return Ok(());
@@ -372,7 +382,7 @@ impl WordEditor {
             this.confirm("Save", &question, "Save Without Password", move |this| {
                 let own: Ref<Self> = this.to_ref();
                 this.run_files("Save", |session, _| async move {
-                    write(&file, &data_for(&session, format)?).await?;
+                    write(&file, &session.file_data(format)?).await?;
                     session.keep_password(None);
                     session.saved_to(path_of(&file).as_deref());
                     then(&own);
@@ -452,6 +462,39 @@ impl WordEditor {
             }
         });
         true
+    }
+
+    /// Writes the selected object into a picture file.
+    pub(crate) fn save_picture(&self) -> bool {
+        self.run_files(
+            WordCommand::SaveAsPicture.name(),
+            |session, storage| async move {
+                let kinds = session.object_pictures();
+                let Some((_, first)) = kinds.first() else {
+                    return Ok(());
+                };
+                let mut options = FilePickerSaveOptions::new()
+                    .with_default_extension(*first)
+                    .with_file_type_choices(
+                        kinds
+                            .iter()
+                            .map(|(name, extension)| {
+                                kind(name, &[&format!("*.{extension}")], &["image/*"])
+                            })
+                            .collect(),
+                    );
+                options.set_suggested_file_name(Some(format!("Picture.{first}")));
+                let file = storage.save_file_picker_async(options).await;
+                let Some(file) = file.map_err(|error| error.to_string())? else {
+                    return Ok(());
+                };
+                let name = file.name();
+                let extension = Path::new(&name).extension().and_then(OsStr::to_str);
+                let data = session.object_picture(extension.unwrap_or(first));
+                let data = data.ok_or("The picture cannot be made.")?;
+                write(&file, &data).await
+            },
+        )
     }
 
     /// Asks for a picture and puts it at the caret, or into the selected one.

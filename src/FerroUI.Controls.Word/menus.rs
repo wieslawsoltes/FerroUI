@@ -459,6 +459,7 @@ impl WordEditor {
             ]),
         ));
         menu.push(Entry::Line);
+        menu.push(C::SaveAsPicture.into());
         self.add_link_entries(menu);
         menu.extend(commands(&[
             C::CaptionDialog,

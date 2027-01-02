@@ -1,5 +1,6 @@
 //! Takes HTML apart into tags, text and comments, with the same tolerance as browsers.
 
+use super::data::to_base64;
 use std::borrow::Cow;
 use std::sync::LazyLock;
 
@@ -34,6 +35,9 @@ pub(super) struct Tokens<'a> {
     raw: Option<&'static str>,
     /// No end tag of the name comes any more.
     has_no_end: bool,
+    /// A drawing in the page had no end. Others are not looked for, which would take long in a
+    /// page with many of them.
+    has_open_vector: bool,
 }
 
 /// Elements whose content is text, whatever it looks like.
@@ -56,6 +60,7 @@ impl<'a> Tokens<'a> {
             at: 0,
             raw: None,
             has_no_end: false,
+            has_open_vector: false,
         }
     }
 
@@ -147,8 +152,26 @@ impl<'a> Tokens<'a> {
             }
             b'a'..=b'z' | b'A'..=b'Z' => {
                 let (name, length) = tag_name(&rest[1..]);
-                let (attributes, is_closed, end) = attributes(&rest[1 + length..]);
-                self.at += 1 + length + end;
+                let (mut attributes, is_closed, end) = attributes(&rest[1 + length..]);
+                let start = 1 + length + end;
+                let is_vector = name == "svg" && !is_closed && !self.has_open_vector;
+                let end = is_vector.then(|| vector_end(rest, start)).flatten();
+                self.has_open_vector |= is_vector && end.is_none();
+                if let Some(end) = end {
+                    self.at += end;
+                    let label = attributes.iter().find(|(name, _)| name == "aria-label");
+                    if let Some((_, label)) = label.cloned() {
+                        attributes.push(("alt".into(), label));
+                    }
+                    attributes.retain(|(name, _)| name != "src");
+                    attributes.push(("src".into(), vector(&rest[..end], start).into()));
+                    return Some(Token::Start {
+                        name: "img".into(),
+                        attributes,
+                        is_closed: true,
+                    });
+                }
+                self.at += start;
                 if !is_closed {
                     self.raw = RAW.into_iter().find(|raw| *raw == name);
                 }
@@ -200,6 +223,55 @@ impl<'a> Iterator for Tokens<'a> {
         self.at = end;
         Some(Token::Text(&self.text[start..end]))
     }
+}
+
+/// Where a drawing in the page ends whose first tag ends at `from`. It can have others in it.
+fn vector_end(text: &str, from: usize) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let mut at = from;
+    let mut depth = 1;
+    loop {
+        at += memchr(b'<', &bytes[at..])? + 1;
+        let is_end = bytes.get(at) == Some(&b'/');
+        let name = at + usize::from(is_end);
+        let is_vector = bytes
+            .get(name..name + 3)
+            .is_some_and(|name| name.eq_ignore_ascii_case(b"svg"))
+            && !bytes.get(name + 3).is_some_and(u8::is_ascii_alphanumeric);
+        if is_vector {
+            let end = name + memchr(b'>', &bytes[name..])? + 1;
+            match is_end {
+                true => depth -= 1,
+                false if bytes[end - 2] != b'/' => depth += 1,
+                false => {}
+            }
+            if depth == 0 {
+                return Some(end);
+            }
+            at = end;
+        }
+    }
+}
+
+/// The address of a drawing in the page as a file of its own. Its first tag ends at `start`.
+fn vector(text: &str, start: usize) -> String {
+    let (tag, content) = text.split_at(start);
+    let mut file = String::with_capacity(text.len() + 100);
+    file.push_str("<svg");
+    // A page does not need to say what these names mean.
+    for (name, address) in [
+        ("xmlns", "http://www.w3.org/2000/svg"),
+        ("xmlns:xlink", "http://www.w3.org/1999/xlink"),
+    ] {
+        if !tag.contains(&format!("{name}=")) {
+            file.push_str(&format!(" {name}=\"{address}\""));
+        }
+    }
+    file.push_str(&tag[4..]);
+    file.push_str(&content.replace("&nbsp;", "&#160;"));
+    let mut address = String::from("data:image/svg+xml;base64,");
+    to_base64(file.as_bytes(), &mut address);
+    address
 }
 
 fn memchr(byte: u8, bytes: &[u8]) -> Option<usize> {

@@ -30,6 +30,10 @@ pub(super) enum Target {
     ChartHandle(i8, i8),
     /// The corner that selects a table.
     Table(StoryId, Path),
+    /// The corner that sizes the table under the pointer.
+    TableCorner,
+    /// The mark that adds a row or a column to it.
+    Add,
     /// An edge between columns or rows.
     TableEdge(usize, TableEdge),
     /// In front of the first cell of a row.
@@ -158,6 +162,15 @@ impl WordCanvas {
         {
             return Target::Table(story, table);
         }
+        let corner = self.table_corner();
+        if corner.is_some_and(|(_, place)| place.inflate(2.0).contains(at)) {
+            return Target::TableCorner;
+        }
+        let mark = self.add_mark.borrow();
+        if mark.as_ref().is_some_and(|mark| mark.is_over) {
+            return Target::Add;
+        }
+        drop(mark);
         if self
             .control_button()
             .is_some_and(|place| place.contains(at))
@@ -252,6 +265,8 @@ impl WordCanvas {
                 }
             }
             Target::Table(..) => Is::SizeAll,
+            Target::TableCorner => Is::BottomRightCorner,
+            Target::Add => Is::Arrow,
             Target::TableEdge(_, edge) if edge.is_row => Is::SizeNorthSouth,
             Target::TableEdge(..) => Is::SizeWestEast,
             Target::Column(..) => Is::Arrow,

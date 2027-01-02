@@ -465,6 +465,7 @@ impl WordEditor {
             WordCommand::InsertPicture | WordCommand::ChangePicture | WordCommand::NodePicture => {
                 self.choose_picture(command)
             }
+            WordCommand::SaveAsPicture => self.save_picture(),
             WordCommand::RecipientsFromFile => self.choose_recipients(),
             WordCommand::RecipientsOfDocument => self.use_recipients_of_document(),
             WordCommand::CheckMerge => self.check_merge(),

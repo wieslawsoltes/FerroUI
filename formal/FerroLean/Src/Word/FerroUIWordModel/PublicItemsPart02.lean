@@ -8,6 +8,11 @@
 
 namespace FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart02
 
+/-- `edit/authorities.rs`: its 4 public items have different names. -/
+theorem edit_authorities_public_items : ([
+    "AuthorityOptions", "Editor::mark_authority", "Editor::marked_authorities", "Editor::insert_authorities"] : List String).Nodup := by
+  decide
+
 /-- `edit/background.rs`: its 9 public items have different names. -/
 theorem edit_background_public_items : ([
     "PageFill", "PageGradient", "GradientDirection", "GradientOrder", "PagePattern", "PagePicture",
@@ -132,13 +137,13 @@ theorem edit_format_public_items : ([
     "Editor::set_style", "Editor::format", "Format::of", "next_size"] : List String).Nodup := by
   decide
 
-/-- `edit/fragment.rs`: its 20 public items have different names. -/
+/-- `edit/fragment.rs`: its 21 public items have different names. -/
 theorem edit_fragment_public_items : ([
     "Fragment", "PasteMode", "Fragment::new", "Fragment::from_text", "Fragment::from_html",
     "Fragment::to_html", "Fragment::from_rtf", "Fragment::to_rtf", "Fragment::from_equation",
     "Fragment::equation", "Fragment::document", "Fragment::is_whole", "Fragment::is_empty",
-    "Fragment::text", "Fragment::to_document", "Editor::copy", "Editor::copy_range",
-    "Editor::cut_selection", "Editor::paste", "Editor::move_text"] : List String).Nodup := by
+    "Fragment::only_drawing", "Fragment::text", "Fragment::to_document", "Editor::copy",
+    "Editor::copy_range", "Editor::cut_selection", "Editor::paste", "Editor::move_text"] : List String).Nodup := by
   decide
 
 /-- `edit/gesture.rs`: its 5 public items have different names. -/
@@ -268,13 +273,6 @@ theorem edit_refs_public_items : ([
     "Editor::insert_note", "Editor::note_references", "Editor::go_to_note", "Editor::follow_note",
     "Editor::convert_notes", "Editor::insert_field", "Editor::insert_symbol", "Editor::insert_object",
     "Editor::insert_caption", "Editor::targets", "Editor::insert_reference"] : List String).Nodup := by
-  decide
-
-/-- `edit/review.rs`: its 11 public items have different names. -/
-theorem edit_review_public_items : ([
-    "ChangeKind", "Change", "ChangeFilter", "Document::changes", "Document::reviewers",
-    "Editor::set_tracking", "Editor::has_change_here", "Editor::settle_selected", "Editor::settle_all",
-    "Editor::settle", "Editor::go_to_change"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart02

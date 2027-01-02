@@ -101,6 +101,11 @@ struct Writer<'d, 'o> {
     /// The rules for pictures that cover text or are behind it.
     places: String,
     place_count: usize,
+    /// The pictures of the paragraph that are out of its text. They are written first, so that
+    /// their places count from its start.
+    lifted: String,
+    /// The next picture is in the text as a link or a revision is.
+    is_held: bool,
     /// Where the first line of the paragraph starts, in twips from the edge of the text.
     line_start: i32,
     /// Boxes with text, which go behind the paragraph.
@@ -143,6 +148,8 @@ pub(super) fn write(document: &Document, options: Options<'_>, part: Option<bool
         place_count: 0,
         line_start: 0,
         boxes: Vec::new(),
+        lifted: String::new(),
+        is_held: false,
         joins: [false; 2],
         depth: 0,
         table_depth: 0,

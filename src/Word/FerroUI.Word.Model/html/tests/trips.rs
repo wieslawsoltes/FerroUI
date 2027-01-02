@@ -1,8 +1,10 @@
 //! Documents that are written and read again.
 
 use super::*;
+use crate::files::FileFormat;
 use crate::tests::{file, styled};
-use ferroui_openxml::{ct, rel};
+use crate::Depiction;
+use ferroui_openxml::{ct, rel, Ns};
 
 fn again(document: &Document) -> Document {
     of(&write(document, &Options::default()))
@@ -315,6 +317,81 @@ fn pictures_come_back_with_their_places() {
             (anchor.horizontal, anchor.vertical)
         );
     }
+}
+
+#[test]
+fn pictures_over_text_count_from_the_start_of_the_paragraph() {
+    let anchor = Anchor {
+        behind_text: false,
+        order: 1,
+        locked: false,
+        in_cell: true,
+        allow_overlap: true,
+        horizontal: (HorizontalBase::Column, Place::Offset(635_000)),
+        vertical: (VerticalBase::Paragraph, Place::Offset(0)),
+        wrap: TextWrap::None,
+        distance: [0; 4],
+        relative_width: None,
+        relative_height: None,
+    };
+    let order = |anchor: Option<Anchor>| {
+        let text = write(&with_picture(anchor), &Options::default());
+        let body = text.split_once("<body>").unwrap().1;
+        let [picture, words] = ["<img", ">text"].map(|part| body.find(part).unwrap());
+        picture < words
+    };
+    assert!(order(Some(anchor)));
+    assert!(!order(None));
+}
+
+#[test]
+fn a_shape_without_text_becomes_a_picture() {
+    let size = (1_270_000, 635_000);
+    let shape = Drawing::shape("ellipse", size, "Oval", &edit::ShapeLook::default());
+    let mut document = with_picture(None);
+    let mut paragraph = Paragraph::new("text");
+    let object = Object::Drawing(shape);
+    paragraph.push_object(object, &Arc::default(), None);
+    let mut story = (**document.body()).clone();
+    story.blocks.push(Arc::new(Block::Paragraph(paragraph)));
+    document.set_story(StoryId::BODY, Arc::new(story));
+
+    assert!(document.drawings_without_words(FileFormat::Rtf).is_empty());
+    let found = document.drawings_without_words(FileFormat::Html);
+    assert_eq!(found.len(), 1);
+    let (png, _) = data::from_address(DOT).unwrap();
+    let area = [-9_525, -9_525, size.0 + 19_050, size.1 + 19_050];
+    let depiction = Depiction { png, area };
+    document.depict(&[(found[0].clone(), depiction)]);
+    assert!(document.drawings_without_words(FileFormat::Html).is_empty());
+    let after = again(&document);
+    let [_, picture] = drawings(&after)[..] else {
+        panic!("two pictures");
+    };
+    assert_eq!((picture.width, picture.height), (area[2], area[3]));
+}
+
+#[test]
+fn drawings_in_a_page_are_vectors() {
+    let text = concat!(
+        "<p>a<svg width=40 height=\"20\" viewBox='0 0 80 40' aria-label='Box'>",
+        "<svg/><SVG x='1'><path d='M0 0h9'/></SVG><text>1&nbsp;<2</text></svg>b</p>",
+        "<p>c<svg style='display:none'><path/></svg>d<svg>e"
+    );
+    let document = of(text);
+    let [drawing] = drawings(&document)[..] else {
+        panic!("one drawing");
+    };
+    assert_eq!((drawing.width, drawing.height), (381_000, 190_500));
+    assert_eq!(drawing.description, "Box");
+    let blip = drawing.part("blipFill").unwrap().child(Ns::A, "blip");
+    let id = blip.unwrap().attr_ns(Ns::R, "embed").unwrap();
+    let (data, kind) = document.resource_data(id.parse().unwrap()).unwrap();
+    assert_eq!(kind, "image/svg+xml");
+    let data = String::from_utf8(data.to_vec()).unwrap();
+    assert!(data.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\""));
+    assert!(data.ends_with("1&#160;<2</text></svg>"), "{data}");
+    assert!(data.contains("viewBox='0 0 80 40'"));
 }
 
 #[test]

@@ -2,6 +2,7 @@
 
 mod art;
 mod chart;
+mod depict;
 mod diagram;
 mod drawing;
 mod effects;
@@ -21,6 +22,7 @@ use crate::shape::Live;
 use crate::table::{Edge, TableBox};
 pub use art::PICTURES as BORDER_PICTURES;
 pub use chart::DocumentChart;
+pub use depict::{bitmap_png, scene_bitmap};
 pub use diagram::{read_diagram, write_diagram};
 pub use drawing::document_theme;
 pub(crate) use drawing::BoxAt;

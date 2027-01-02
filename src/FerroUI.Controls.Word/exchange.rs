@@ -2,6 +2,7 @@
 //! the controls for rich text in this one do.
 
 use crate::rich_text;
+use crate::session::WordSession;
 use ferroui_base::input::platform::{ClipboardExtensions, IClipboard};
 use ferroui_base::input::{
     DataFormat, DataFormatOf, DataTransferExtensions, DataTransferItem, IDataTransfer,
@@ -9,6 +10,7 @@ use ferroui_base::input::{
 use ferroui_controls::documents::{DocumentSnapshot, ParagraphSnapshot};
 use ferroui_controls::rich_text::RichTextTransfer;
 use ferroui_word_model::edit::Fragment;
+use ferroui_word_model::files::FileFormat;
 use ferroui_word_model::html;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -36,9 +38,27 @@ fn page_as_text() -> DataFormatOf<String> {
     DataFormat::create_string_platform_format(PAGE)
 }
 
+/// Makes a fragment with pictures of the drawings that a format has no words for.
+fn drawn(
+    fragment: &Rc<Fragment>,
+    session: &Rc<WordSession>,
+    format: FileFormat,
+) -> impl Fn() -> Rc<Fragment> {
+    let (fragment, session) = (Rc::clone(fragment), Rc::downgrade(session));
+    move || {
+        let mut document = fragment.to_document();
+        // What is on the clipboard may be asked for after the document was closed.
+        let session = session.upgrade();
+        match session.is_some_and(|session| session.depict(&mut document, format)) {
+            true => Rc::new(Fragment::new(document, fragment.is_whole())),
+            false => Rc::clone(&fragment),
+        }
+    }
+}
+
 /// Offers a fragment to other programs and to the controls for rich text. It is written only when
 /// one asks for it.
-pub(crate) fn offer(item: &DataTransferItem, fragment: &Rc<Fragment>) {
+pub(crate) fn offer(item: &DataTransferItem, fragment: &Rc<Fragment>, session: &Rc<WordSession>) {
     let content = Rc::clone(fragment);
     item.set_with(&RichTextTransfer::document_format(), move || {
         let mut text = rich_text::from_document(&content.to_document());
@@ -48,12 +68,18 @@ pub(crate) fn offer(item: &DataTransferItem, fragment: &Rc<Fragment>) {
         }
         Some(text)
     });
-    for format in RichTextTransfer::rtf_formats() {
-        let fragment = Rc::clone(fragment);
-        item.set_with(&format, move || Some(Rc::from(fragment.to_rtf())));
+    if fragment.only_drawing().is_some() {
+        let (fragment, session) = (Rc::clone(fragment), Rc::downgrade(session));
+        item.set_with(&DataFormat::bitmap(), move || {
+            session.upgrade()?.bitmap_of(&fragment).map(Rc::new)
+        });
     }
-    let fragment = Rc::clone(fragment);
-    let page = move || fragment.to_html(&html::Options::default());
+    for format in RichTextTransfer::rtf_formats() {
+        let drawn = drawn(fragment, session, FileFormat::Rtf);
+        item.set_with(&format, move || Some(Rc::from(drawn().to_rtf())));
+    }
+    let drawn = drawn(fragment, session, FileFormat::Html);
+    let page = move || drawn().to_html(&html::Options::default());
     if HAS_HEADER {
         let bytes = move || Some(Rc::from(html::to_clipboard(&page())));
         item.set_with(&page_as_bytes(), bytes);

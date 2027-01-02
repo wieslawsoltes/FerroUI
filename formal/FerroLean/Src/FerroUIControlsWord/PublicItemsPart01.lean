@@ -37,11 +37,12 @@ theorem charts_public_items : ([
     "WordSession::set_chart_title", "WordSession::chart_series_kind", "WordSession::set_chart_series_kind"] : List String).Nodup := by
   decide
 
-/-- `clipboard.rs`: its 9 public items have different names. -/
+/-- `clipboard.rs`: its 11 public items have different names. -/
 theorem clipboard_public_items : ([
-    "PasteOption", "WordSession::insert_picture", "WordSession::replace_picture",
-    "WordSession::set_node_picture", "WordSession::fill_with_picture", "WordSession::paste_fragment",
-    "WordCanvas::copy", "WordCanvas::cut", "WordCanvas::paste"] : List String).Nodup := by
+    "PasteOption", "WordSession::object_pictures", "WordSession::object_picture",
+    "WordSession::insert_picture", "WordSession::replace_picture", "WordSession::set_node_picture",
+    "WordSession::fill_with_picture", "WordSession::paste_fragment", "WordCanvas::copy", "WordCanvas::cut",
+    "WordCanvas::paste"] : List String).Nodup := by
   decide
 
 /-- `colors.rs`: its 8 public items have different names. -/
@@ -78,9 +79,9 @@ theorem exchange_public_items : ([
     "offer", "is_offered", "pasted", "dropped"] : List String).Nodup := by
   decide
 
-/-- `files.rs`: its 2 public items have different names. -/
+/-- `files.rs`: its 3 public items have different names. -/
 theorem files_public_items : ([
-    "WordEditor::open_path", "WordEditor::print"] : List String).Nodup := by
+    "WordSession::file_data", "WordEditor::open_path", "WordEditor::print"] : List String).Nodup := by
   decide
 
 /-- `languages.rs`: it has one public item. -/
@@ -156,7 +157,7 @@ theorem rust_paths_public_items : ([
   decide
 
 set_option maxRecDepth 20000 in
-/-- `session.rs`: its 44 public items have different names. -/
+/-- `session.rs`: its 45 public items have different names. -/
 theorem session_public_items : ([
     "SessionChange", "SessionChange::and", "SessionChange::is_any", "WordView", "PageFlow", "ViewOptions",
     "ViewOptions::panes", "ViewOptions::is_pane_open", "ViewOptions::set_pane", "CopiedFormat",
@@ -164,12 +165,12 @@ theorem session_public_items : ([
     "WordSession::edit", "WordSession::preview", "WordSession::ask", "WordSession::changed",
     "WordSession::open", "WordSession::path", "WordSession::saved_to", "WordSession::password",
     "WordSession::set_password", "WordSession::document", "WordSession::document_for_file",
-    "WordSession::layout", "WordSession::locate", "WordSession::painter", "WordSession::printed",
-    "WordSession::page_of", "WordSession::clip", "WordSession::set_clip", "WordSession::copied_format",
-    "WordSession::set_copied_format", "WordSession::correct_options", "WordSession::set_correct_options",
-    "WordSession::view_options", "WordSession::set_view_options", "WordSession::markup",
-    "WordSession::search", "WordSession::set_search", "WordSession::author", "WordSession::set_author",
-    "WordSession::update_fields"] : List String).Nodup := by
+    "WordSession::depict", "WordSession::layout", "WordSession::locate", "WordSession::painter",
+    "WordSession::printed", "WordSession::page_of", "WordSession::clip", "WordSession::set_clip",
+    "WordSession::copied_format", "WordSession::set_copied_format", "WordSession::correct_options",
+    "WordSession::set_correct_options", "WordSession::view_options", "WordSession::set_view_options",
+    "WordSession::markup", "WordSession::search", "WordSession::set_search", "WordSession::author",
+    "WordSession::set_author", "WordSession::update_fields"] : List String).Nodup := by
   decide
 
 /-- `spelling.rs`: its 12 public items have different names. -/
@@ -262,9 +263,9 @@ theorem canvas_motion_public_items : ([
     "Motion", "WordCanvas::move_caret", "WordCanvas::select_all", "WordCanvas::leave_edge"] : List String).Nodup := by
   decide
 
-/-- `canvas/objects.rs`: its 3 public items have different names. -/
+/-- `canvas/objects.rs`: its 4 public items have different names. -/
 theorem canvas_objects_public_items : ([
-    "ObjectDrag::is_far", "WordCanvas::is_cropping", "WordCanvas::toggle_crop"] : List String).Nodup := by
+    "ObjectDrag::is_far", "ObjectDrag::moves", "WordCanvas::is_cropping", "WordCanvas::toggle_crop"] : List String).Nodup := by
   decide
 
 /-- `canvas/outline.rs`: its 4 public items have different names. -/

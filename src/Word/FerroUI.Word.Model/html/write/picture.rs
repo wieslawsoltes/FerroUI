@@ -3,6 +3,7 @@
 use super::css::{self, Css};
 use super::{escape, Writer};
 use crate::content::*;
+use crate::depict::is_for_pages;
 use crate::figures::{figures, Figure, FigureKind, Shape};
 use crate::html::data::to_base64;
 use crate::props::{AnchorAlign, Frame, FrameWrap, HorizontalAnchor, VerticalAnchor};
@@ -38,11 +39,7 @@ impl Writer<'_, '_> {
             return Some(Rc::from(&*found.target));
         }
         let (data, kind) = self.document.resource_data(resource)?;
-        let is_shown = matches!(
-            kind,
-            "image/png" | "image/jpeg" | "image/gif" | "image/svg+xml" | "image/bmp" | "image/webp"
-        );
-        if self.options.plain && !is_shown || data.is_empty() {
+        if self.options.plain && !is_for_pages(kind) || data.is_empty() {
             return None;
         }
         let address: Rc<str> = match self.options.pictures {
@@ -80,6 +77,7 @@ impl Writer<'_, '_> {
             (width as f64, height as f64)
         };
         let mut around = Css::default();
+        let start = self.out.len();
         let class = match &drawing.anchor {
             Some(anchor) => self.lift(anchor, figure),
             None => String::new(),
@@ -142,6 +140,10 @@ impl Writer<'_, '_> {
         self.out.push_str("\">");
         if is_cut {
             self.out.push_str("</span>");
+        }
+        if !class.is_empty() && !self.is_held {
+            let text = self.out.split_off(start);
+            self.lifted.push_str(&text);
         }
     }
 

@@ -43,7 +43,7 @@ impl Stage {
         places
     }
 
-    fn in_window(&self, at: Point) -> Point {
+    pub(super) fn in_window(&self, at: Point) -> Point {
         let canvas = self.editor.canvas();
         let at = canvas.to_canvas(0, at);
         canvas
@@ -200,5 +200,60 @@ fn the_pane_hides_shapes() {
         stage.wait();
         assert_eq!(stage.shape_places().len(), 2);
         assert_eq!(list().item_count(), 3);
+    });
+}
+
+#[test]
+fn dragging_with_ctrl_makes_copies() {
+    run(|| {
+        let stage = stage();
+        stage.add_shapes(&PLACES[..2]);
+        let start = stage.shape_places();
+        let drag = |from: Point, by: Vector, keys: RawInputModifiers| {
+            let from = stage.in_window(from);
+            let held = keys | RawInputModifiers::LEFT_MOUSE_BUTTON;
+            stage.window.mouse_move(from, keys);
+            stage.window.mouse_down(from, MouseButton::Left, keys);
+            stage.window.mouse_move(from + by * 0.5, held);
+            stage.window.mouse_move(from + by, held);
+            stage.window.mouse_up(from + by, MouseButton::Left, keys);
+            stage.show();
+        };
+        let (by, control) = (Vector::new(200.0, 80.0), RawInputModifiers::CONTROL);
+        let select = |which: &[usize]| {
+            let places: Vec<_> = which.iter().map(|index| start[*index].0.clone()).collect();
+            stage.session.edit(|editor| editor.select_objects(&places));
+        };
+        // A click before the drag would make it a double click.
+        select(&[0]);
+        drag(start[0].1.center(), by, control);
+        let places = stage.shape_places();
+        assert_eq!(places.len(), 3);
+        assert!(near(places[0].1, start[0].1));
+        assert!(near(places[1].1, start[1].1));
+        assert!(near(places[2].1, start[0].1.translate(by)));
+        let selected = || stage.session.read(|editor| editor.selected_objects());
+        assert_eq!(selected(), [places[2].0.clone()]);
+        stage.keys("Ctrl+Z");
+        assert_eq!(stage.shape_places(), start);
+
+        // Both together.
+        select(&[0, 1]);
+        assert_eq!(selected().len(), 2);
+        drag(start[1].1.center(), by, control);
+        let places = stage.shape_places();
+        let expected = [
+            start[0].1,
+            start[1].1,
+            start[0].1.translate(by),
+            start[1].1.translate(by),
+        ];
+        assert_eq!(places.len(), 4);
+        for (place, expected) in places.iter().zip(expected) {
+            assert!(near(place.1, expected), "{} {expected}", place.1);
+        }
+        assert_eq!(selected().len(), 2);
+        stage.keys("Ctrl+Z");
+        assert_eq!(stage.shape_places(), start);
     });
 }

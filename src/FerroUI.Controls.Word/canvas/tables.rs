@@ -23,6 +23,8 @@ pub(super) struct Hovered {
     pub table: Path,
     /// On the page.
     pub place: Rect,
+    /// The last row is on the page.
+    pub is_end: bool,
 }
 
 /// An edge of a table that is dragged.
@@ -49,8 +51,12 @@ impl WordCanvas {
     /// Finds the table under the pointer, whose handle is shown.
     pub(super) fn update_hovered(&self, at: Point) {
         let hovered = self.hovered_at(at);
-        if *self.hovered.borrow() != hovered {
+        let mark = hovered
+            .as_ref()
+            .and_then(|table| self.find_add_mark(table, at));
+        if *self.hovered.borrow() != hovered || *self.add_mark.borrow() != mark {
             *self.hovered.borrow_mut() = hovered;
+            *self.add_mark.borrow_mut() = mark;
             self.overlay.invalidate_visual();
         }
     }
@@ -60,7 +66,7 @@ impl WordCanvas {
             return None;
         }
         let page = self.page_at(at)?;
-        let reach = (HANDLE + 4.0) / self.zoom.get();
+        let reach = (HANDLE + 8.0) / self.zoom.get();
         self.table_near(page, self.to_page(page, at), reach)
     }
 
@@ -77,15 +83,18 @@ impl WordCanvas {
                 let tables = locator.tables(page, story).into_iter();
                 tables.map(move |(table, place)| (story, table, place.bounds()))
             });
-            tables
-                .filter(|(.., place)| place.inflate(reach).contains(point))
-                .max_by_key(|(_, table, _)| table.steps.len())
-                .map(|(story, table, place)| Hovered {
-                    page,
-                    story,
-                    table,
-                    place,
-                })
+            let near = tables.filter(|(.., place)| place.inflate(reach).contains(point));
+            let (story, table, place) = near.max_by_key(|(_, table, _)| table.steps.len())?;
+            let rows = locator.rows(page, story, &table);
+            let last = rows.iter().map(|(row, _)| row + 1).max();
+            let all = editor.document().story(story)?.table(&table)?.rows.len();
+            Some(Hovered {
+                page,
+                story,
+                table,
+                place,
+                is_end: last == Some(all),
+            })
         })
     }
 

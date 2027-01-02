@@ -5,6 +5,7 @@
 use super::draw_table::Stroke;
 use super::outline::SectionDrag;
 use super::pointer::Drag;
+use super::table_marks::{AddMark, MARK};
 use super::target::Handle;
 use super::tools::drawn_area;
 use super::{WordCanvas, WordTool};
@@ -247,6 +248,12 @@ impl WordCanvas {
         if matches!(&*self.drag.borrow(), Drag::None) {
             if let Some((.., place)) = self.table_handle() {
                 draw_table_handle(context, place);
+            }
+            if let Some((_, place)) = self.table_corner() {
+                frame(context, Some(HANDLE), &pen(OUTLINE, 1.0), place);
+            }
+            if let Some(mark) = &*self.add_mark.borrow() {
+                draw_add_mark(context, mark);
             }
         }
         self.draw_grips(context);
@@ -535,6 +542,29 @@ fn draw_fold_mark(context: &mut DrawingContext, at: Point, is_folded: bool) {
 }
 
 /// A cross with arrows in a small box.
+/// A plus in a circle, and a line where the new row or column comes.
+fn draw_add_mark(context: &mut DrawingContext, mark: &AddMark) {
+    let (fill, edge) = if mark.is_over {
+        (ACCENT, ACCENT)
+    } else {
+        (HANDLE, OUTLINE)
+    };
+    let at = Point::new(mark.at.x.round() + 0.5, mark.at.y.round() + 0.5);
+    let (from, to) = if mark.is_row {
+        let x = at.x + MARK;
+        (Point::new(x, at.y), Point::new(mark.end.x, at.y))
+    } else {
+        let y = at.y + MARK;
+        (Point::new(at.x, y), Point::new(at.x, mark.end.y))
+    };
+    context.draw_line(&pen(edge, if mark.is_over { 2.0 } else { 1.0 }), from, to);
+    circle(context, fill, edge, at, MARK);
+    let sign = pen(if mark.is_over { HANDLE } else { 0xFF40_4040 }, 1.5);
+    let side = |x: f64, y: f64| Point::new(at.x + x, at.y + y);
+    context.draw_line(&sign, side(-3.5, 0.0), side(3.5, 0.0));
+    context.draw_line(&sign, side(0.0, -3.5), side(0.0, 3.5));
+}
+
 fn draw_table_handle(context: &mut DrawingContext, place: Rect) {
     frame(context, Some(HANDLE), &pen(OUTLINE, 1.0), place);
     let middle = place.center();

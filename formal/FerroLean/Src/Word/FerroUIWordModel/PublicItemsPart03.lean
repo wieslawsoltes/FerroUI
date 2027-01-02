@@ -8,6 +8,13 @@
 
 namespace FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart03
 
+/-- `edit/review.rs`: its 11 public items have different names. -/
+theorem edit_review_public_items : ([
+    "ChangeKind", "Change", "ChangeFilter", "Document::changes", "Document::reviewers",
+    "Editor::set_tracking", "Editor::has_change_here", "Editor::settle_selected", "Editor::settle_all",
+    "Editor::settle", "Editor::go_to_change"] : List String).Nodup := by
+  decide
+
 /-- `edit/section.rs`: its 27 public items have different names. -/
 theorem edit_section_public_items : ([
     "SectionScope", "PageNumberPlace", "Document::section_index", "Document::header_of",
@@ -62,6 +69,11 @@ theorem edit_table_public_items : ([
     "Editor::set_table_style_by_name", "Editor::set_table_style", "Editor::clear_table_style",
     "Editor::table_props", "Editor::select_table", "Editor::set_borders", "Editor::next_cell",
     "CellRange::whole_rows", "CellRange::whole_columns"] : List String).Nodup := by
+  decide
+
+/-- `edit/table_place.rs`: its 3 public items have different names. -/
+theorem edit_table_place_public_items : ([
+    "Editor::place_table", "Editor::scale_table", "Editor::duplicate_object"] : List String).Nodup := by
   decide
 
 /-- `edit/text.rs`: its 7 public items have different names. -/
@@ -260,16 +272,6 @@ theorem props_effect_public_items : ([
 /-- `props/mod.rs`: its 6 items have different names. -/
 theorem props_mod_public_items : ([
     "common", "effect", "paragraph", "run", "section", "table"] : List String).Nodup := by
-  decide
-
-/-- `props/paragraph.rs`: its 5 public items have different names. -/
-theorem props_paragraph_public_items : ([
-    "Tab", "ListRef", "ParagraphBorders", "Frame", "ParagraphProps::apply_over"] : List String).Nodup := by
-  decide
-
-/-- `props/run.rs`: its 6 public items have different names. -/
-theorem props_run_public_items : ([
-    "FontRef", "Underline", "Highlight::rgb", "FitText", "EastAsianLayout", "RunProps::set_font"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart03

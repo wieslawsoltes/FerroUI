@@ -92,9 +92,14 @@ With Draw Table (`WordTool::Table`) the pointer draws a table as with a pencil: 
 lines that divide its cells, also only some of them, and from corner to corner of one. The eraser
 wipes lines away, which makes one cell of those beside them. Both stay until Escape.
 
+A table under the pointer has a handle at its top left corner, which moves it on the page, and a
+square at its bottom right one, which scales it with its rows and columns. A plus between two rows or
+columns adds as many as are selected there.
+
 With Shift or Ctrl more pictures and shapes are selected with the first one. They are moved, sized,
 turned, formatted, lined up (`WordCommand::AlignObjectsLeft` and the others) and spaced together, and
-`GroupObjects` makes one group of them. The Selection pane lists those of the page with the one in
+`GroupObjects` makes one group of them. Dragging with Ctrl leaves them where they are and moves
+copies. The Selection pane lists those of the page with the one in
 front first, and hides them.
 
 ## Editing without a window
@@ -222,14 +227,25 @@ std::fs::write("letter.html", FileFormat::Html.write(&document)?)?;
 | Kind | What stays behind |
 | --- | --- |
 | Word documents and templates, with and without macros; Word XML | Nothing. Macros go only where the file is saved as a kind without them. |
-| Rich Text Format | Charts, content controls, and what Word added later, such as the exact colors of gradients. |
-| Web page | Headers, footers and comments; shapes without text; charts without a saved picture. |
+| Rich Text Format | The data of charts, content controls, and what Word added later, such as the exact colors of gradients. |
+| Web page | Headers, footers and comments, and the data of charts. |
 | Plain text | Everything but the text and the numbers of lists. |
 
 A page gets the pictures that lie in its folder. Nothing is ever read from the network.
 
-Copied content is on the clipboard as rich text, as a page and as text, and what other programs
-offer is pasted with its looks: from word processors as rich text, from browsers as a page.
+What a kind of files has no words for becomes a picture: charts, and in web pages also SmartArt,
+groups and shapes without text. Making pictures takes fonts and a renderer, which the model alone
+does not have. `WordSession::file_data` does it for the document of an editor, and
+`PagePainter::depict` for any other. A file that `FileFormat::write` makes alone has no such
+pictures.
+
+Copied content is on the clipboard as rich text, as a page and as text, and one object also as a
+picture. What other programs offer is pasted with its looks: from word processors as rich text, from
+browsers as a page. `WordCommand::SaveAsPicture` writes the selected object into a PNG or an SVG
+file, and a picture also as it is in the document.
+
+SVG pictures are drawn as the vectors they are. The file has them with their pixels for programs that
+do not know them.
 
 ### Rich text controls
 

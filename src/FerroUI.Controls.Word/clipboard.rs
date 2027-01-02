@@ -11,20 +11,34 @@ use ferroui_base::input::{
     DataFormat, DataFormatOf, DataTransfer, DataTransferExtensions, DataTransferItem, DragDrop,
     DragDropEffects, DragEventArgs,
 };
-use ferroui_base::media::imaging::{Bitmap, BitmapEncoderOptions, PngBitmapEncoderOptions};
+use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::platform::storage::IStorageItem;
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::Visual;
+use ferroui_base::{Matrix, Visual};
 use ferroui_controls::TopLevel;
-use ferroui_drawingml::drawing::{Image, ImageContent};
+use ferroui_drawingml::drawing::{Image, ImageContent, Scene};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::picture::{Blip, PictureFill};
 use ferroui_openxml::{ct, units::pixels_to_emu};
-use ferroui_word_model::docx;
+use ferroui_word_layout::{bitmap_png, scene_bitmap};
 use ferroui_word_model::edit::{Action, Editor, Fragment, PasteMode, Picture};
+use ferroui_word_model::{docx, Object};
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
+
+/// Kinds of picture files with their names and extensions: first those that can be made of every
+/// object.
+const PICTURE_KINDS: [(&str, &str, &str); 8] = [
+    (ct::PNG, "PNG Picture", "png"),
+    (ct::SVG, "SVG Picture", "svg"),
+    (ct::JPEG, "JPEG Picture", "jpg"),
+    (ct::GIF, "GIF Picture", "gif"),
+    (ct::BMP, "Bitmap", "bmp"),
+    (ct::TIFF, "TIFF Picture", "tiff"),
+    (ct::EMF, "Enhanced Metafile", "emf"),
+    (ct::WMF, "Windows Metafile", "wmf"),
+];
 
 /// How something is pasted.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -64,14 +78,7 @@ fn open(data: &[u8], is_whole: bool) -> Option<Fragment> {
 
 /// A picture of the clipboard or of a drop, as a file.
 pub(crate) fn png(bitmap: &Bitmap) -> Option<Arc<[u8]>> {
-    let mut data = Vec::new();
-    bitmap
-        .save(
-            &mut data,
-            &BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default()),
-        )
-        .ok()?;
-    Some(data.into())
+    bitmap_png(bitmap).map(Arc::from)
 }
 
 fn clipboard_of(visual: &Visual) -> Option<Rc<dyn IClipboard>> {
@@ -111,9 +118,11 @@ impl WordSession {
         let (content_type, _) = ct::of_image(&data)?;
         let own = editor.add_picture(content_type, data);
         let is_vector = content_type == ct::SVG;
-        // Programs that do not know vector images see this one.
+        // Programs that do not know this kind of vector image see its pixels.
         let resource = if is_vector {
-            editor.add_picture(ct::PNG, EMPTY_PNG)
+            let data = editor.document().resource_data(own);
+            let pixels = data.and_then(|(data, kind)| self.painter().vector_png(data, kind));
+            editor.add_picture(ct::PNG, pixels.unwrap_or_else(|| EMPTY_PNG.into()))
         } else {
             own
         };
@@ -125,6 +134,79 @@ impl WordSession {
             name: name.to_owned(),
             description: String::new(),
         })
+    }
+
+    /// The selected object, and the data and the kind of its picture when it is one.
+    #[allow(clippy::type_complexity)] // Used only by the two functions after it.
+    fn object_source(&self) -> Option<(Arc<Object>, Option<(Arc<[u8]>, String)>)> {
+        self.read(|editor| {
+            let at = editor.selected_object()?;
+            let document = editor.document();
+            let object = document.paragraph(&at)?.object_at(at.offset as usize)?;
+            let Object::Drawing(drawing) = &**object else {
+                return None;
+            };
+            let fill = drawing.part("blipFill").map(PictureFill::read);
+            let source = fill.as_ref().and_then(|fill| {
+                let id = fill.blip.svg().or(fill.blip.embed.as_deref())?;
+                document.resource_data(id.parse().ok()?)
+            });
+            let source = source.map(|(data, content_type)| (data, content_type.to_owned()));
+            Some((Arc::clone(object), source))
+        })
+    }
+
+    /// The kinds of files that [`object_picture`](Self::object_picture) makes of the selected
+    /// object, with their extensions. The one that a picture has in the document is the first.
+    pub fn object_pictures(&self) -> Vec<(&'static str, &'static str)> {
+        let Some((_, source)) = self.object_source() else {
+            return Vec::new();
+        };
+        let own = source.and_then(|(_, own)| {
+            let mut all = PICTURE_KINDS.iter();
+            all.find(|(content_type, ..)| *content_type == own)
+        });
+        let others = PICTURE_KINDS.iter().take(2).filter(|one| Some(*one) != own);
+        let all = own.into_iter().chain(others);
+        all.map(|(_, name, extension)| (*name, *extension))
+            .collect()
+    }
+
+    /// The selected object as a picture file with an extension: the data of a picture as it is in
+    /// the document, or a drawing of the object in a PNG or an SVG file.
+    pub fn object_picture(&self, extension: &str) -> Option<Arc<[u8]>> {
+        let (object, source) = self.object_source()?;
+        let mut all = PICTURE_KINDS.iter();
+        let (kind, ..) = all.find(|(_, _, one)| one.eq_ignore_ascii_case(extension))?;
+        if let Some((data, _)) = source.filter(|(_, own)| own == kind) {
+            return Some(data);
+        }
+        let painter = self.painter();
+        let render = &**painter.render_interface();
+        let document = self.document();
+        let scenes = painter.drawing_scenes(&self.text(), &document, &[object]);
+        let (scene, area) = scenes.first()?;
+        match *kind {
+            ct::PNG => bitmap_png(&scene_bitmap(scene, *area, 2.0, render)).map(Arc::from),
+            ct::SVG => {
+                let mut at_corner = Scene::new();
+                let moved = Matrix::create_translation(-area.x, -area.y);
+                at_corner.transformed(&Rc::new(scene.clone()), moved);
+                let svg = at_corner.to_svg(area.size(), None, 2.0, render);
+                Some(svg.into_bytes().into())
+            }
+            _ => None,
+        }
+    }
+
+    /// What a fragment that is one object looks like.
+    pub(crate) fn bitmap_of(&self, fragment: &Fragment) -> Option<Bitmap> {
+        let object = std::slice::from_ref(fragment.only_drawing()?);
+        let painter = self.painter();
+        let scenes = painter.drawing_scenes(&self.text(), fragment.document(), object);
+        let (scene, area) = scenes.first()?;
+        let render = &**painter.render_interface();
+        Some(scene_bitmap(scene, *area, 2.0, render))
     }
 
     /// Puts a picture from a file at the caret. Returns whether the data is a picture.
@@ -250,7 +332,7 @@ impl WordCanvas {
         if !text.is_empty() {
             item.set_text(Some(&text));
         }
-        exchange::offer(&item, &fragment);
+        exchange::offer(&item, &fragment, &session);
         let format = format_of(fragment.is_whole());
         item.set_with(&format, move || {
             docx::write_bytes(&fragment.to_document(), Default::default())

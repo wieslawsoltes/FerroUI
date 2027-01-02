@@ -4,6 +4,7 @@
 use super::chart::ChartDrag;
 use super::objects::ObjectDrag;
 use super::outline::SectionDrag;
+use super::table_marks::TableDrag;
 use super::tables::EdgeDrag;
 use super::target::Target;
 use super::{Selecting, WordCanvas, WordTool};
@@ -57,6 +58,7 @@ pub(super) enum Drag {
     Object(Box<ObjectDrag>),
     Chart(Box<ChartDrag>),
     Edge(Box<EdgeDrag>),
+    Table(Box<TableDrag>),
     Rows(StoryId, Path, usize),
     Columns(StoryId, Path, usize),
     Cells(StoryId, Path, (usize, usize)),
@@ -182,6 +184,7 @@ impl InputElementImpl for WordCanvas {
         this.pointer.set(None);
         this.update_tip(None);
         this.update_heading(None);
+        this.add_mark.borrow_mut().take();
         if this.hovered.borrow_mut().take().is_some() {
             this.overlay.invalidate_visual();
         }
@@ -252,6 +255,9 @@ impl WordCanvas {
             Drag::Chart(drag) if drag.is_moving => {
                 self.edit(|editor| editor.cancel_gesture());
             }
+            Drag::Table(drag) if drag.is_moving => {
+                self.edit(|editor| editor.cancel_gesture());
+            }
             _ => {}
         }
         self.overlay.invalidate_visual();
@@ -280,7 +286,23 @@ impl WordCanvas {
             }
             Target::ChartHandle(x, y) => self.press_chart_handle((x, y), at),
             Target::Table(story, table) => {
-                self.select_table(story, &table);
+                if let Some(drag) = self.press_table(story, &table, at) {
+                    self.start_drag(Drag::Table(Box::new(drag)));
+                }
+            }
+            Target::TableCorner => {
+                let hovered = self.hovered.borrow().clone();
+                let drag = hovered.and_then(|table| self.start_table(&table, true, at));
+                if let Some(drag) = drag {
+                    self.start_drag(Drag::Table(Box::new(drag)));
+                }
+            }
+            Target::Add => {
+                let mark = self.add_mark.borrow_mut().take();
+                if let Some(mark) = mark {
+                    self.add_at_mark(&mark);
+                    self.update_hovered(at);
+                }
             }
             Target::TableEdge(page, edge) => {
                 if let Some(drag) = self.start_edge(page, &edge, at) {
@@ -576,6 +598,13 @@ impl WordCanvas {
                 object.is_moving |= object.is_far(at);
                 if object.is_moving {
                     self.drag_object(object, at, keys);
+                    if object.moves() {
+                        self.set_cursor_type(if keys.control {
+                            StandardCursorType::DragCopy
+                        } else {
+                            StandardCursorType::SizeAll
+                        });
+                    }
                 }
             }
             Drag::Chart(chart) => {
@@ -591,6 +620,15 @@ impl WordCanvas {
                 edge.is_moving |= edge.is_far(at);
                 if edge.is_moving {
                     self.drag_edge(edge, at, keys);
+                }
+            }
+            Drag::Table(table) => {
+                if !table.is_moving && table.is_far(at) {
+                    table.is_moving = true;
+                    self.edit(|editor| editor.begin_gesture());
+                }
+                if table.is_moving {
+                    self.drag_table(table, at, keys);
                 }
             }
             Drag::Rows(story, table, row) => {
@@ -669,6 +707,10 @@ impl WordCanvas {
             Drag::Object(object) => self.release_object(&object),
             Drag::Edge(_) => {
                 self.edit(|editor| editor.end_gesture());
+            }
+            Drag::Table(drag) if drag.is_moving => {
+                self.edit(|editor| editor.end_gesture());
+                self.update_hovered(at);
             }
             Drag::Chart(chart) => self.release_chart(&chart),
             Drag::Section(section) => self.drop_section(&section),

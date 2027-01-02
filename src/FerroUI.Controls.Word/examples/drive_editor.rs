@@ -26,6 +26,7 @@ use ferroui_platform_integration::headless::{
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
 use ferroui_themes_fluent::FluentTheme;
+use ferroui_word_model::files::FileFormat;
 use ferroui_word_model::{docx, Document};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -228,8 +229,9 @@ fn step(line: &str, window: &Ref<Window>, editor: &Ref<WordEditor>, folder: &Pat
         }
         "picture" => save(window, &folder.join(format!("{rest}.png"))),
         "save" => {
-            let data = docx::write_bytes(&session.document(), Default::default());
-            std::fs::write(folder.join(rest), data.expect("a document")).expect("it can be saved");
+            let format = FileFormat::of_path(Path::new(rest)).unwrap_or_default();
+            let data = session.file_data(format).expect("a document");
+            std::fs::write(folder.join(rest), data).expect("it can be saved");
         }
         "pdf" => {
             let data = session.pdf(&Default::default()).expect("it is printed");

@@ -60,6 +60,12 @@ theorem dates_public_items : ([
     "DateTime::weekday", "DateTime::format"] : List String).Nodup := by
   decide
 
+/-- `depict.rs`: its 5 public items have different names. -/
+theorem depict_public_items : ([
+    "Depiction", "Document::drawings_without_words", "Document::vectors_without_pixels",
+    "Document::set_pixels", "Document::depict"] : List String).Nodup := by
+  decide
+
 /-- `document.rs`: its 18 public items have different names. -/
 theorem document_public_items : ([
     "Note", "Comment", "Document", "Document::body", "Document::story", "Document::stories",
@@ -267,11 +273,6 @@ theorem edit_arrange_public_items : ([
     "Editor::change_shown_outline", "Editor::move_paragraphs", "Editor::move_shown_paragraphs",
     "Editor::comment_here", "Editor::repeats_header", "Editor::unlink_fields", "Editor::select_similar",
     "Editor::select_style", "Editor::toggle_code"] : List String).Nodup := by
-  decide
-
-/-- `edit/authorities.rs`: its 4 public items have different names. -/
-theorem edit_authorities_public_items : ([
-    "AuthorityOptions", "Editor::mark_authority", "Editor::marked_authorities", "Editor::insert_authorities"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart01

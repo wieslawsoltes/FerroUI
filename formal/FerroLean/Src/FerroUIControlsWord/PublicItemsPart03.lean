@@ -8,6 +8,11 @@
 
 namespace FerroLean.Src.FerroUIControlsWord.PublicItemsPart03
 
+/-- `flyouts/tables.rs`: its 4 items for its own crate have different names. -/
+theorem flyouts_tables_public_items : ([
+    "style_gallery", "set_shading", "shading_palette", "picker"] : List String).Nodup := by
+  decide
+
 /-- `flyouts/text.rs`: its 17 items for its own crate have different names. -/
 theorem flyouts_text_public_items : ([
     "style_gallery", "set_color", "color_palette", "highlight_of", "set_highlight", "highlight_gallery",

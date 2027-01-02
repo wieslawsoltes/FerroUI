@@ -17,6 +17,7 @@ mod outline;
 mod overlay;
 mod page;
 mod pointer;
+mod table_marks;
 mod tables;
 mod target;
 mod text_client;
@@ -121,6 +122,8 @@ pub struct WordCanvas {
     pointer: Cell<Option<Point>>,
     /// The table whose handle is shown, because the pointer is over it.
     hovered: RefCell<Option<tables::Hovered>>,
+    /// The mark beside it that adds a row or a column.
+    add_mark: RefCell<Option<table_marks::AddMark>>,
     /// The heading whose triangle is shown, because the pointer is over it.
     heading: RefCell<Option<outline::Heading>>,
     /// What the tip at the pointer tells about.
@@ -278,6 +281,7 @@ impl WordCanvas {
             scrolling: RefCell::default(),
             pointer: Cell::new(None),
             hovered: RefCell::default(),
+            add_mark: RefCell::default(),
             heading: RefCell::default(),
             is_cropping: Cell::new(false),
             client: RefCell::default(),

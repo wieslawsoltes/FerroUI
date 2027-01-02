@@ -9,6 +9,23 @@ use ferroui_openxml::units::{EMU_PER_INCH, EMU_PER_TWIP};
 use ferroui_openxml::{Element, Ns};
 use std::sync::Arc;
 
+/// Names the vector image of an element that shows a picture, when it has none.
+pub(crate) fn set_vector(blip: &mut Element, svg: u32) {
+    let mut has_one = false;
+    blip.visit(&mut |element| has_one |= &*element.local == "svgBlip");
+    if has_one {
+        return;
+    }
+    let vector = Element::new(Ns::ASVG, "svgBlip").with_attr_ns(Ns::R, "embed", svg.to_string());
+    let extension = a("ext")
+        .with_attr("uri", "{96DAC541-7B7A-43D3-8B79-37D633B846F1}")
+        .with_child(vector);
+    match blip.child_mut(Ns::A, "extLst") {
+        Some(list) => list.push(extension),
+        None => blip.push(a("extLst").with_child(extension)),
+    }
+}
+
 /// A picture to put into the text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Picture {
@@ -163,12 +180,7 @@ impl Drawing {
         let mut blip =
             a("blip").with_attr_ns(Ns::R, "embed", picture.resource.to_string().as_str());
         if let Some(svg) = picture.svg {
-            let vector =
-                Element::new(Ns::ASVG, "svgBlip").with_attr_ns(Ns::R, "embed", svg.to_string());
-            let extension = a("ext")
-                .with_attr("uri", "{96DAC541-7B7A-43D3-8B79-37D633B846F1}")
-                .with_child(vector);
-            blip.push(a("extLst").with_child(extension));
+            set_vector(&mut blip, svg);
         }
         let element = pic("pic")
             .with_child(
