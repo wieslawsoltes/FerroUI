@@ -495,5 +495,18 @@ fn preview_transact_and_unified_diff_round_trip_and_reject_mismatches() {
     assert!(doc2.apply_unified_diff(None, "Bad diff", bad_diff).is_err());
     assert_eq!(doc2.source(), target);
     assert_eq!(doc2.revision(), 1);
+
+    // CRLF-encoded unified diff applies cleanly to an LF-encoded document.
+    let lf_source = "<Grid xmlns=\"https://github.com/ferroui\">\n  <TextBlock Text=\"Old\" />\n</Grid>\n";
+    let crlf_diff = "--- a/View.xaml\r\n+++ b/View.xaml\r\n@@ -1,3 +1,3 @@\r\n <Grid xmlns=\"https://github.com/ferroui\">\r\n-  <TextBlock Text=\"Old\" />\r\n+  <TextBlock Text=\"New\" />\r\n </Grid>\r\n";
+    let mut lf_doc = Document::new(lf_source).unwrap();
+    lf_doc
+        .apply_unified_diff(Some(0), "CRLF diff on LF doc", crlf_diff)
+        .unwrap();
+    assert_eq!(
+        lf_doc.source(),
+        "<Grid xmlns=\"https://github.com/ferroui\">\n  <TextBlock Text=\"New\" />\n</Grid>\n"
+    );
 }
+
 

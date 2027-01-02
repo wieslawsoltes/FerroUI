@@ -50,6 +50,14 @@ FerroStatus ferro_designer_core_is_fixtures(FerroHandle attribute, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_designer_core_validate_name(const char* name, int64_t name_length);
 
+// Calls `ferroui_designer_core::format_unified_diff`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_designer_core_format_unified_diff(const char* before, int64_t before_length, const char* after, int64_t after_length, const char* label, int64_t label_length, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_designer_core::parse_unified_diff`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_designer_core_parse_unified_diff(const char* source, int64_t source_length, const char* diff, int64_t diff_length, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_designer_core::SourceSpan::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_source_span_new(int64_t start, int64_t end, FerroDesignerCoreSourceSpan* out);
@@ -273,6 +281,38 @@ FerroStatus ferro_document_undo(FerroHandle this, FerroHandle* out);
 // Calls `ferroui_designer_core::Document::redo`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_document_redo(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_designer_core::Document::history_snapshot`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_document_history_snapshot(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_designer_core::Document::undo_steps`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_document_undo_steps(FerroHandle this, int64_t steps, FerroHandle* out);
+
+// Calls `ferroui_designer_core::Document::redo_steps`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_document_redo_steps(FerroHandle this, int64_t steps, FerroHandle* out);
+
+// Calls `ferroui_designer_core::Document::preview_transact`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_document_preview_transact(FerroHandle this, FerroHandle transaction, FerroHandle* out);
+
+// Calls `ferroui_designer_core::Document::preview_text_patches`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_document_preview_text_patches(FerroHandle this, bool has_expected_revision, uint64_t expected_revision, const char* label, int64_t label_length, const FerroHandle* patches, int64_t patches_count, FerroHandle* out);
+
+// Calls `ferroui_designer_core::Document::preview_unified_diff`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_document_preview_unified_diff(FerroHandle this, bool has_expected_revision, uint64_t expected_revision, const char* label, int64_t label_length, const char* unified_diff, int64_t unified_diff_length, FerroHandle* out);
+
+// Calls `ferroui_designer_core::Document::apply_unified_diff`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_document_apply_unified_diff(FerroHandle this, bool has_expected_revision, uint64_t expected_revision, const char* label, int64_t label_length, const char* unified_diff, int64_t unified_diff_length, FerroHandle* out);
+
+// Calls `ferroui_designer_core::Document::unified_diff_to`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_document_unified_diff_to(FerroHandle this, const char* other_source, int64_t other_source_length, const char* label, int64_t label_length, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_designer_core::MarkupValue::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

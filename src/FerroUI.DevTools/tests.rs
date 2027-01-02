@@ -1192,6 +1192,98 @@ fn semantic_runtime_cdp_commands_events_and_studio_bridge() {
     browser.borrow_mut().disconnect(conn);
 }
 
+#[test]
+fn cdp_reentrant_capture_sequence_camel_case_and_strict_validation() {
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let window = Window::new();
+    window.set_width(300.0);
+    window.set_height(200.0);
+    let btn = Button::new();
+    btn.set_name(Some("ReBtn".into()));
+    btn.set_width(100.0);
+    btn.set_height(32.0);
+    window.set_content(Some(Rc::new(btn.clone())));
+    window.show();
+    window.update_layout();
+
+    let browser = Rc::new(std::cell::RefCell::new(Browser::new()));
+    let target = browser.borrow_mut().register(&window.clone().upcast());
+    let conn = browser.borrow_mut().connect(Some(&target)).unwrap();
+
+    let call = |id: u64, method: &str, params: Value| -> Value {
+        let msgs = Browser::handle_reentrant(
+            &browser,
+            conn,
+            &json!({"id": id, "method": method, "params": params}).to_string(),
+        );
+        msgs[0].clone()
+    };
+
+    let _ = call(1, "DOM.getDocument", json!({ "depth": -1, "tree": "combined" }));
+    let btn_id = call(2, "DOM.querySelector", json!({ "nodeId": 1, "selector": "#ReBtn" }))["result"]
+        ["nodeId"]
+        .as_u64()
+        .unwrap();
+
+    // 1. Reentrant FerroUI.captureFramebuffer works outside Browser borrow.
+    let fb = call(
+        3,
+        "FerroUI.captureFramebuffer",
+        json!({ "nodeId": btn_id, "format": "rgba8", "pumpFrame": true }),
+    );
+    assert!(fb.get("error").is_none(), "captureFramebuffer failed: {fb:?}");
+    assert_eq!(fb["result"]["mimeType"], "application/octet-stream");
+    assert!(fb["result"]["width"].as_u64().unwrap() > 0);
+
+    // 2. FerroUI.simulateInput sequence normalizes nested camelCase step keys.
+    let seq = call(
+        4,
+        "FerroUI.simulateInput",
+        json!({
+            "action": "sequence",
+            "pumpFrame": true,
+            "sequence": [
+                { "nodeId": btn_id, "action": "pointer_move", "x": 5.0, "y": 5.0 },
+                { "action": "pointer_leave", "windowCoordinates": true }
+            ]
+        }),
+    );
+    assert!(seq.get("error").is_none(), "sequence failed: {seq:?}");
+    assert_eq!(seq["result"]["steps_executed"], 2);
+
+    // 3. DOM.setAttributeValue emits property_changed RuntimeEvent.
+    let mut cursor = ferroui_inspect::RuntimeEvents::latest_sequence();
+    let set_res = call(
+        5,
+        "DOM.setAttributeValue",
+        json!({ "nodeId": btn_id, "name": "Width", "value": "140" }),
+    );
+    assert!(set_res.get("error").is_none());
+    let events = ferroui_inspect::RuntimeEvents::since(&mut cursor);
+    assert!(events
+        .iter()
+        .any(|e| e.kind == "property_changed" && e.payload["property"] == "Width"));
+
+    // 4. Invalid parameter types are rejected with -32602 (never silently ignored).
+    let bad_node = call(
+        6,
+        "FerroUI.simulateInput",
+        json!({ "nodeId": "not-an-int", "action": "pointer_move" }),
+    );
+    assert_eq!(bad_node["error"]["code"], -32602);
+    let bad_props = call(
+        7,
+        "FerroUI.getStyleOrigins",
+        json!({ "nodeId": btn_id, "properties": [123] }),
+    );
+    assert_eq!(bad_props["error"]["code"], -32602);
+
+    browser.borrow_mut().disconnect(conn);
+    window.close();
+}
+
+
 
 
 

@@ -36,7 +36,7 @@ struct RawFrame {
 
 /// Prepared framebuffer capture target resolved while borrowing [`Inspector`], so the actual
 /// GPU/compositor wait can run without holding the shared inspector `RefCell` borrow.
-pub(crate) struct PreparedFramebufferCapture {
+pub struct PreparedFramebufferCapture {
     top_level: Ref<TopLevel>,
     window_id: u64,
     target_node_id: u64,
@@ -55,28 +55,63 @@ pub(crate) fn prepare_capture_framebuffer(
     inspector: &mut Inspector,
     args: &Value,
 ) -> Result<PreparedFramebufferCapture, String> {
-    let format_str = args["format"].as_str().unwrap_or("png").to_ascii_lowercase();
+    let format_str = match args.get("format") {
+        None | Some(Value::Null) => "png".to_owned(),
+        Some(v) => v
+            .as_str()
+            .ok_or("format must be a string")?
+            .to_ascii_lowercase(),
+    };
     if !matches!(format_str.as_str(), "png" | "jpeg" | "jpg" | "rgba8") {
         return Err(format!(
             "Unsupported framebuffer format '{format_str}' (expected png, jpeg, or rgba8)"
         ));
     }
-    let quality = args["quality"].as_u64().map(|q| q.min(100) as i32);
+    let quality = match args.get("quality") {
+        None | Some(Value::Null) => None,
+        Some(v) => {
+            let q = v
+                .as_u64()
+                .filter(|q| *q <= 100)
+                .ok_or("quality must be an integer between 0 and 100")?;
+            Some(q as i32)
+        }
+    };
     let prefer_live = args["prefer_live"].as_bool().unwrap_or(true);
     let allow_fallback = args["allow_fallback"].as_bool().unwrap_or(true);
     let pump_frame = args["pump_frame"].as_bool().unwrap_or(true);
-    let timeout_ms = args["timeout_ms"].as_u64().unwrap_or(3000).clamp(50, 10_000);
-    let scale_override = args["scale"].as_f64();
+    let timeout_ms = match args.get("timeout_ms") {
+        None | Some(Value::Null) => 3000,
+        Some(v) => v
+            .as_u64()
+            .ok_or("timeout_ms must be a non-negative integer")?
+            .clamp(50, 10_000),
+    };
+    let scale_override = match args.get("scale") {
+        None | Some(Value::Null) => None,
+        Some(v) => {
+            let s = v
+                .as_f64()
+                .filter(|s| s.is_finite() && (0.1..=4.0).contains(s))
+                .ok_or("scale must be a finite number between 0.1 and 4.0")?;
+            Some(s)
+        }
+    };
 
-    let target_obj = if let Some(node_id) = args["node_id"].as_u64() {
-        inspector.resolve(node_id)?
-    } else {
-        inspector
+    let target_obj = match args.get("node_id") {
+        None | Some(Value::Null) => inspector
             .windows()
             .into_iter()
             .next()
             .map(Ref::upcast)
-            .ok_or("No window available")?
+            .ok_or("No window available")?,
+        Some(v) => {
+            let node_id = v
+                .as_u64()
+                .filter(|id| *id > 0)
+                .ok_or("node_id must be a positive integer")?;
+            inspector.resolve(node_id)?
+        }
     };
 
     let target_visual_obj = Inspector::visual_object(&target_obj);
@@ -89,24 +124,52 @@ pub(crate) fn prepare_capture_framebuffer(
         .ok_or("Target node is not attached to a TopLevel window")?;
     let window_id = inspector.node_id(&top_level.clone().upcast::<FerroObject>());
     let target_node_id = inspector.node_id(&target_visual_obj);
+    let use_window_coords = args["window_coordinates"]
+        .as_bool()
+        .unwrap_or(target_node_id == window_id);
 
-    let logical_crop: Option<Rect> = if let Some(clip) = args.get("clip").and_then(Value::as_object) {
-        let x = clip.get("x").and_then(Value::as_f64).ok_or("clip.x must be a number")?;
-        let y = clip.get("y").and_then(Value::as_f64).ok_or("clip.y must be a number")?;
-        let w = clip.get("width").and_then(Value::as_f64).ok_or("clip.width must be a number")?;
-        let h = clip.get("height").and_then(Value::as_f64).ok_or("clip.height must be a number")?;
-        if !x.is_finite() || !y.is_finite() || !w.is_finite() || !h.is_finite() || w <= 0.0 || h <= 0.0 {
-            return Err("clip must have finite positive width and height".into());
+    let logical_crop: Option<Rect> = match args.get("clip") {
+        Some(Value::Null) | None => {
+            if target_node_id != window_id {
+                let root_visual = top_level.clone().upcast::<Visual>();
+                target_visual
+                    .transform_to_visual(&root_visual)
+                    .map(|tx| Rect::from_size(target_visual.bounds().size()).transform_to_aabb(tx))
+                    .filter(|r| r.width > 0.0 && r.height > 0.0)
+            } else {
+                None
+            }
         }
-        Some(Rect::new(x, y, w, h))
-    } else if target_node_id != window_id {
-        let root_visual = top_level.clone().upcast::<Visual>();
-        target_visual
-            .transform_to_visual(&root_visual)
-            .map(|tx| Rect::from_size(target_visual.bounds().size()).transform_to_aabb(tx))
-            .filter(|r| r.width > 0.0 && r.height > 0.0)
-    } else {
-        None
+        Some(clip_val) => {
+            let clip = clip_val
+                .as_object()
+                .ok_or("clip must be an object with x, y, width, height")?;
+            let x = clip.get("x").and_then(Value::as_f64).ok_or("clip.x must be a number")?;
+            let y = clip.get("y").and_then(Value::as_f64).ok_or("clip.y must be a number")?;
+            let w = clip.get("width").and_then(Value::as_f64).ok_or("clip.width must be a number")?;
+            let h = clip.get("height").and_then(Value::as_f64).ok_or("clip.height must be a number")?;
+            if !x.is_finite() || !y.is_finite() || !w.is_finite() || !h.is_finite() || w <= 0.0 || h <= 0.0 {
+                return Err("clip must have finite positive width and height".into());
+            }
+            let raw_clip = Rect::new(x, y, w, h);
+            if !use_window_coords && target_node_id != window_id {
+                let root_visual = top_level.clone().upcast::<Visual>();
+                let tx = target_visual
+                    .transform_to_visual(&root_visual)
+                    .ok_or("Cannot transform child clip rectangle into window coordinates")?;
+                let transformed = raw_clip.transform_to_aabb(tx);
+                if !transformed.width.is_finite()
+                    || !transformed.height.is_finite()
+                    || transformed.width <= 0.0
+                    || transformed.height <= 0.0
+                {
+                    return Err("Transformed clip rectangle has non-positive dimensions".into());
+                }
+                Some(transformed)
+            } else {
+                Some(raw_clip)
+            }
+        }
     };
 
     Ok(PreparedFramebufferCapture {
@@ -181,6 +244,7 @@ pub(crate) fn run_capture_framebuffer(
         frame.height,
         frame.row_bytes,
         frame.pixel_format,
+        frame.alpha_format,
     );
     let (rgba, width, height) = match prepared.logical_crop {
         Some(crop) => crop_rgba8(&rgba_full, frame.width, frame.height, crop, scale)?,
@@ -273,8 +337,6 @@ fn try_capture_compositor_live(
     let is_headless = top_level
         .platform_impl()
         .is_some_and(|p| ferroui_headless::headless_window_of(&*p).is_some());
-    #[cfg(target_arch = "wasm32")]
-    let is_headless = false;
 
     let bitmap: Bitmap = loop {
         let task = target.capture_frame();
@@ -483,12 +545,13 @@ fn bitmap_impl_to_raw_frame(
     })
 }
 
-fn to_rgba8(
+pub(crate) fn to_rgba8(
     src: &[u8],
     width: u32,
     height: u32,
     row_bytes: usize,
     format: PixelFormat,
+    alpha_format: AlphaFormat,
 ) -> Vec<u8> {
     let w = width as usize;
     let h = height as usize;
@@ -496,6 +559,7 @@ fn to_rgba8(
     let stride = row_bytes.max(min_stride);
     let mut out = vec![0u8; w.saturating_mul(h).saturating_mul(4)];
     let is_bgra = format == PixelFormats::BGRA8888;
+    let force_opaque = alpha_format == AlphaFormat::Opaque;
     for y in 0..h {
         let src_row_start = y.saturating_mul(stride);
         if src_row_start >= src.len() {
@@ -509,10 +573,15 @@ fn to_rgba8(
                 d[0] = s[2];
                 d[1] = s[1];
                 d[2] = s[0];
-                d[3] = s[3];
+                d[3] = if force_opaque { 255 } else { s[3] };
             }
         } else {
             dst_row.copy_from_slice(src_row);
+            if force_opaque {
+                for px in dst_row.chunks_exact_mut(4) {
+                    px[3] = 255;
+                }
+            }
         }
     }
     out
@@ -601,22 +670,69 @@ fn encode_rgba8(
 
     // Bulletproof pure-Rust PNG encoder fallback when running under stub backends (e.g. Headless).
     if format == "png" {
-        return Ok(("image/png", encode_uncompressed_png(rgba, width, height)));
+        return Ok((
+            "image/png",
+            encode_uncompressed_png(rgba, width, height, alpha_format),
+        ));
     }
     Err(format!(
         "Registered render backend does not support encoding '{format}' images"
     ))
 }
 
-/// Minimal standards-compliant RGBA8 PNG encoder using uncompressed zlib stored blocks.
-fn encode_uncompressed_png(rgba: &[u8], width: u32, height: u32) -> Vec<u8> {
+#[inline]
+fn unpremultiply_channel(c: u8, a: u8) -> u8 {
+    if a == 0 {
+        0
+    } else if a == 255 {
+        c
+    } else {
+        (((u32::from(c) * 255) + (u32::from(a) / 2)) / u32::from(a)).min(255) as u8
+    }
+}
+
+/// Minimal standards-compliant straight-alpha RGBA8 PNG encoder using uncompressed zlib stored blocks.
+pub(crate) fn encode_uncompressed_png(
+    rgba: &[u8],
+    width: u32,
+    height: u32,
+    alpha_format: AlphaFormat,
+) -> Vec<u8> {
     let row_len = width as usize * 4;
     let mut raw = Vec::with_capacity((row_len + 1) * height as usize);
+    let unpremul = alpha_format == AlphaFormat::Premul;
+    let force_opaque = alpha_format == AlphaFormat::Opaque;
     for y in 0..height as usize {
         raw.push(0); // PNG filter type 0 (None)
         let start = y * row_len;
         let end = (start + row_len).min(rgba.len());
-        raw.extend_from_slice(&rgba[start..end]);
+        let slice = &rgba[start..end];
+        if unpremul {
+            for px in slice.chunks_exact(4) {
+                let a = px[3];
+                raw.push(unpremultiply_channel(px[0], a));
+                raw.push(unpremultiply_channel(px[1], a));
+                raw.push(unpremultiply_channel(px[2], a));
+                raw.push(a);
+            }
+            let remainder = slice.len() % 4;
+            if remainder > 0 {
+                raw.extend_from_slice(&slice[slice.len() - remainder..]);
+            }
+        } else if force_opaque {
+            for px in slice.chunks_exact(4) {
+                raw.push(px[0]);
+                raw.push(px[1]);
+                raw.push(px[2]);
+                raw.push(255);
+            }
+            let remainder = slice.len() % 4;
+            if remainder > 0 {
+                raw.extend_from_slice(&slice[slice.len() - remainder..]);
+            }
+        } else {
+            raw.extend_from_slice(slice);
+        }
         if end - start < row_len {
             raw.resize(raw.len() + (row_len - (end - start)), 0);
         }

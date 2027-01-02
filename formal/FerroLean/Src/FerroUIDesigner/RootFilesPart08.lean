@@ -206,4 +206,11 @@ theorem scoped_style_fields_color_premul8_bounds (c a : Nat) (hc : c ≤ 255) (h
     FerroLean.Core.Models.FileInvariants.premul8 c a ≤ a ∧ FerroLean.Core.Models.FileInvariants.premul8 c a ≤ c ∧ FerroLean.Core.Models.FileInvariants.premul8 c a ≤ 255 :=
   FerroLean.Core.Models.FileInvariants.premul8_bounds hc ha
 
+/-- `src/FerroUI.Designer/runtime_bridge.rs` (L1-L160): runtime_bridge.rs: bridge registration and event-suppression guards close fail-closed, advance generation, and keep repeated close closed. -/
+theorem runtime_bridge_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
 end FerroLean.Src.FerroUIDesigner.RootFilesPart08

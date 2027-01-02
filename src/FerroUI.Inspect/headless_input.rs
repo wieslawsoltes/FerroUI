@@ -39,6 +39,9 @@ pub(crate) fn parse_modifiers(value: Option<&Value>) -> Result<RawInputModifiers
     let Some(val) = value else {
         return Ok(mods);
     };
+    if val.is_null() {
+        return Ok(mods);
+    }
     if let Some(arr) = val.as_array() {
         for item in arr {
             let name = item
@@ -122,24 +125,51 @@ fn resolve_point(
         }
         return Ok(Point::new(px, py));
     }
-    let visual = Inspector::visual_object(target_object);
-    if let Some(control) = visual.cast::<Control>() {
+    let visual_obj = Inspector::visual_object(target_object);
+    if let Some(visual) = visual_obj.cast::<ferroui_base::Visual>() {
         let local = Point::new(
-            x.unwrap_or(control.bounds().width / 2.0),
-            y.unwrap_or(control.bounds().height / 2.0),
+            x.unwrap_or(visual.bounds().width / 2.0),
+            y.unwrap_or(visual.bounds().height / 2.0),
         );
         if !local.x.is_finite() || !local.y.is_finite() {
             return Err("Coordinates must be finite numbers".into());
         }
-        if control.clone().upcast::<FerroObject>() == root.clone().upcast::<FerroObject>() {
+        if visual_obj == root.clone().upcast::<FerroObject>() {
             return Ok(local);
         }
-        let transform = control
+        let transform = visual
             .transform_to_visual(&root.clone().upcast())
             .ok_or("Cannot transform node coordinates to window")?;
-        return Ok(local * transform);
+        let mapped = local * transform;
+        if !mapped.x.is_finite() || !mapped.y.is_finite() {
+            return Err("Transformed coordinates must be finite".into());
+        }
+        return Ok(mapped);
     }
-    Ok(Point::new(x.unwrap_or(0.0), y.unwrap_or(0.0)))
+    let px = x.unwrap_or(0.0);
+    let py = y.unwrap_or(0.0);
+    if !px.is_finite() || !py.is_finite() {
+        return Err("Coordinates must be finite numbers".into());
+    }
+    Ok(Point::new(px, py))
+}
+
+fn parse_wheel_delta(args: &Value) -> Result<Vector, String> {
+    let dx = match args.get("delta_x") {
+        None | Some(Value::Null) => 0.0,
+        Some(v) => v
+            .as_f64()
+            .filter(|n| n.is_finite())
+            .ok_or("delta_x must be a finite number")?,
+    };
+    let dy = match args.get("delta_y") {
+        None | Some(Value::Null) => 0.0,
+        Some(v) => v
+            .as_f64()
+            .filter(|n| n.is_finite())
+            .ok_or("delta_y must be a finite number")?,
+    };
+    Ok(Vector::new(dx, dy))
 }
 
 fn parse_key_and_mods(
@@ -154,6 +184,35 @@ fn parse_key_and_mods(
     Ok((gesture.key(), gesture_mods | extra_mods))
 }
 
+fn is_password_context(target_object: &Ref<FerroObject>, root: &Ref<TopLevel>) -> bool {
+    if let Some(styled) = target_object.cast::<ferroui_base::StyledElement>() {
+        if crate::target::should_redact_password(&styled, styled.get_type().name()) {
+            return true;
+        }
+    }
+    if let Some(focused) = root
+        .focus_manager()
+        .get_focused_element()
+        .and_then(|el| el.cast::<ferroui_base::StyledElement>())
+    {
+        if crate::target::should_redact_password(&focused, focused.get_type().name()) {
+            return true;
+        }
+    }
+    false
+}
+
+fn sanitize_event_payload(mut payload: Value, redact_keys: bool) -> Value {
+    if redact_keys {
+        if let Some(obj) = payload.as_object_mut() {
+            if obj.contains_key("key") {
+                obj.insert("key".into(), json!("[redacted]"));
+            }
+        }
+    }
+    payload
+}
+
 /// Pumps headless render timer ticks and layout when running on `ferroui-headless`.
 pub(crate) fn pump_headless_frames(root: &Ref<TopLevel>, frames: i32, update_layout: bool) -> u64 {
     if update_layout {
@@ -161,10 +220,10 @@ pub(crate) fn pump_headless_frames(root: &Ref<TopLevel>, frames: i32, update_lay
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let count = frames.clamp(1, 16);
-        ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(count);
         if let Some(platform) = root.platform_impl() {
             if let Some(headless) = ferroui_headless::headless_window_of(&*platform) {
+                let count = frames.clamp(1, 16);
+                ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(count);
                 return headless.frame_number();
             }
         }
@@ -180,9 +239,85 @@ pub(crate) fn simulate_input(
     target_object: &Ref<FerroObject>,
     args: &Value,
 ) -> Result<Value, String> {
+    simulate_input_inner(target_object, args, true)
+}
+
+fn simulate_input_inner(
+    target_object: &Ref<FerroObject>,
+    args: &Value,
+    allow_sequence: bool,
+) -> Result<Value, String> {
     let action = args["action"]
         .as_str()
         .ok_or("action is required for simulate_input")?;
+
+    if action == "sequence" {
+        if !allow_sequence {
+            return Err("Nested 'sequence' actions are not allowed".into());
+        }
+        let steps = args["sequence"]
+            .as_array()
+            .ok_or("sequence array is required for action='sequence'")?;
+        if steps.is_empty() {
+            return Err("sequence must contain at least one input step".into());
+        }
+        if steps.len() > 64 {
+            return Err("sequence supports at most 64 steps".into());
+        }
+        let outer_pump = args["pump_frame"].as_bool().unwrap_or(false);
+        let mut results = Vec::with_capacity(steps.len());
+        for (idx, step) in steps.iter().enumerate() {
+            if !step.is_object() {
+                return Err(format!("sequence[{idx}] must be an object"));
+            }
+            let step_target = match step.get("node_id") {
+                None | Some(Value::Null) => target_object.clone(),
+                Some(v) => {
+                    let id = v
+                        .as_u64()
+                        .filter(|n| *n > 0)
+                        .ok_or_else(|| format!("sequence[{idx}].node_id must be a positive integer"))?;
+                    let shared = Inspector::shared();
+                    let inspector = shared
+                        .try_borrow()
+                        .map_err(|_| "The inspector is busy while resolving sequence step target".to_owned())?;
+                    inspector.resolve(id)?
+                }
+            };
+            let step_result = simulate_input_inner(&step_target, step, false)
+                .map_err(|e| format!("sequence[{idx}]: {e}"))?;
+            results.push(step_result);
+        }
+        let visual_target = Inspector::visual_object(target_object);
+        let root = visual_target
+            .cast::<TopLevel>()
+            .or_else(|| {
+                visual_target
+                    .cast::<ferroui_base::Visual>()
+                    .and_then(|v| TopLevel::get_top_level(Some(&v)))
+            });
+        let frame_number = if outer_pump {
+            root.as_ref().map_or(0, |r| pump_headless_frames(r, 1, true))
+        } else {
+            results
+                .last()
+                .and_then(|r| r["frame_number"].as_u64())
+                .unwrap_or(0)
+        };
+        let backend = results
+            .last()
+            .and_then(|r| r["backend"].as_str())
+            .unwrap_or("ferroui-headless");
+        return Ok(json!({
+            "ok": true,
+            "action": "sequence",
+            "backend": backend,
+            "steps_executed": results.len(),
+            "frame_number": frame_number,
+            "results": results,
+        }));
+    }
+
     let visual_target = Inspector::visual_object(target_object);
     let root = visual_target
         .cast::<TopLevel>()
@@ -233,10 +368,13 @@ pub(crate) fn simulate_input(
         }
     }
 
+    let redact_keys = is_password_context(&visual_target, &root);
+
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(headless) = ferroui_headless::headless_window_of(&*platform) {
         let delivered = dispatch_via_headless(
             headless,
+            &*platform,
             &visual_target,
             &root,
             action,
@@ -254,7 +392,11 @@ pub(crate) fn simulate_input(
         result["action"] = json!(action);
         result["backend"] = json!("ferroui-headless");
         result["frame_number"] = json!(frame_number);
-        RuntimeEvents::emit("input_injected", "ferroui://events", result.clone());
+        RuntimeEvents::emit(
+            "input_injected",
+            "ferroui://events",
+            sanitize_event_payload(result.clone(), redact_keys),
+        );
         return Ok(result);
     }
 
@@ -275,13 +417,18 @@ pub(crate) fn simulate_input(
     result["ok"] = json!(true);
     result["action"] = json!(action);
     result["backend"] = json!("platform-raw-input");
-    RuntimeEvents::emit("input_injected", "ferroui://events", result.clone());
+    RuntimeEvents::emit(
+        "input_injected",
+        "ferroui://events",
+        sanitize_event_payload(result.clone(), redact_keys),
+    );
     Ok(result)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn dispatch_via_headless(
     headless: &ferroui_headless::HeadlessWindowImpl,
+    platform: &dyn ferroui_controls::platform::ITopLevelImpl,
     target_object: &Ref<FerroObject>,
     root: &Ref<TopLevel>,
     action: &str,
@@ -299,6 +446,32 @@ fn dispatch_via_headless(
                 use_window_coords,
             )?;
             headless.mouse_move(point, modifiers);
+            Ok(json!({ "point": { "x": point.x, "y": point.y } }))
+        }
+        "pointer_leave" => {
+            let point = resolve_point(
+                target_object,
+                root,
+                args["x"].as_f64().or(Some(-1.0)),
+                args["y"].as_f64().or(Some(-1.0)),
+                args["window_coordinates"].as_bool().unwrap_or(true),
+            )?;
+            let dispatch = platform.input().ok_or("Window input is unavailable")?;
+            let raw: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(
+                RawPointerEventArgs::new(
+                    MouseDevice::primary(),
+                    monotonic_timestamp(),
+                    root.input_root(),
+                    RawPointerEventType::LeaveWindow,
+                    point,
+                    modifiers,
+                ),
+            );
+            ferroui_base::input::raw::dispatch_legacy_raw_input_event(
+                &*dispatch,
+                platform.window_id(),
+                &raw,
+            );
             Ok(json!({ "point": { "x": point.x, "y": point.y } }))
         }
         "pointer_down" => {
@@ -388,10 +561,7 @@ fn dispatch_via_headless(
                 args["y"].as_f64(),
                 use_window_coords,
             )?;
-            let delta = Vector::new(
-                args["delta_x"].as_f64().unwrap_or(0.0),
-                args["delta_y"].as_f64().unwrap_or(0.0),
-            );
+            let delta = parse_wheel_delta(args)?;
             headless.mouse_wheel(point, delta, modifiers);
             Ok(json!({
                 "point": { "x": point.x, "y": point.y },
@@ -477,6 +647,17 @@ fn dispatch_via_platform_raw(
                 use_window_coords,
             )?;
             send_pointer(RawPointerEventType::Move, point, modifiers);
+            Ok(json!({ "point": { "x": point.x, "y": point.y } }))
+        }
+        "pointer_leave" => {
+            let point = resolve_point(
+                target_object,
+                root,
+                args["x"].as_f64().or(Some(-1.0)),
+                args["y"].as_f64().or(Some(-1.0)),
+                args["window_coordinates"].as_bool().unwrap_or(true),
+            )?;
+            send_pointer(RawPointerEventType::LeaveWindow, point, modifiers);
             Ok(json!({ "point": { "x": point.x, "y": point.y } }))
         }
         "pointer_down" => {
@@ -570,10 +751,7 @@ fn dispatch_via_platform_raw(
                 args["y"].as_f64(),
                 use_window_coords,
             )?;
-            let delta = Vector::new(
-                args["delta_x"].as_f64().unwrap_or(0.0),
-                args["delta_y"].as_f64().unwrap_or(0.0),
-            );
+            let delta = parse_wheel_delta(args)?;
             let raw: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(
                 RawMouseWheelEventArgs::new(mouse, timestamp, input_root, point, delta, modifiers),
             );

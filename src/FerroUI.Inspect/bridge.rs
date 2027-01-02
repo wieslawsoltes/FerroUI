@@ -221,12 +221,25 @@ pub struct DocumentBridgeGuard {
 
 impl Drop for DocumentBridgeGuard {
     fn drop(&mut self) {
-        DOCUMENT_BRIDGE.with(|slot| {
-            let mut slot = slot.borrow_mut();
-            if slot.as_ref().is_some_and(|(active_id, _)| *active_id == self.id) {
-                *slot = None;
+        let mut detached = false;
+        let _ = DOCUMENT_BRIDGE.try_with(|slot| {
+            if let Ok(mut slot) = slot.try_borrow_mut() {
+                if slot
+                    .as_ref()
+                    .is_some_and(|(active_id, _)| *active_id == self.id)
+                {
+                    *slot = None;
+                    detached = true;
+                }
             }
         });
+        if detached {
+            RuntimeEvents::emit(
+                "studio_bridge_detached",
+                "ferroui://studio/document",
+                json!({ "bridgeId": self.id }),
+            );
+        }
     }
 }
 
@@ -253,7 +266,9 @@ pub fn register_document_bridge(bridge: Rc<dyn DocumentBridge>) -> DocumentBridg
 /// Whether a Designer Studio [`DocumentBridge`] is currently registered on this UI thread.
 pub fn has_document_bridge() -> bool {
     Dispatcher::ui_thread().verify_access();
-    DOCUMENT_BRIDGE.with(|slot| slot.borrow().is_some())
+    DOCUMENT_BRIDGE
+        .try_with(|slot| slot.try_borrow().is_ok_and(|guard| guard.is_some()))
+        .unwrap_or(false)
 }
 
 /// Executes `f` against the registered UI-thread [`DocumentBridge`], cloning its `Rc` first so
@@ -262,7 +277,14 @@ pub fn with_document_bridge<R>(
     f: impl FnOnce(&dyn DocumentBridge) -> Result<R, String>,
 ) -> Result<R, String> {
     Dispatcher::ui_thread().verify_access();
-    let bridge = DOCUMENT_BRIDGE.with(|slot| slot.borrow().as_ref().map(|(_, b)| b.clone()));
+    let bridge = DOCUMENT_BRIDGE
+        .try_with(|slot| {
+            slot.try_borrow()
+                .ok()
+                .and_then(|guard| guard.as_ref().map(|(_, b)| b.clone()))
+        })
+        .ok()
+        .flatten();
     let Some(bridge) = bridge else {
         return Err("No Designer Studio document bridge is registered on this UI thread".into());
     };

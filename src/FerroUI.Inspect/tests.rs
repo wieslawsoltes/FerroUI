@@ -736,3 +736,202 @@ fn headless_simulate_input_and_live_framebuffer_capture_work_end_to_end() {
     });
 }
 
+#[test]
+fn framebuffer_opaque_alpha_and_straight_alpha_png_unpremultiplication() {
+    use ferroui_base::platform::{AlphaFormat, PixelFormats};
+
+    // BGRA8888 opaque buffer with garbage alpha=0 must normalize to RGBA with alpha=255.
+    let bgra_opaque = vec![10u8, 20, 30, 0, 40, 50, 60, 0];
+    let rgba_opaque = crate::framebuffer::to_rgba8(
+        &bgra_opaque,
+        2,
+        1,
+        8,
+        PixelFormats::BGRA8888,
+        AlphaFormat::Opaque,
+    );
+    assert_eq!(rgba_opaque, vec![30, 20, 10, 255, 60, 50, 40, 255]);
+
+    // RGBA8888 opaque buffer with alpha=0 also normalizes alpha to 255.
+    let rgba_zero = vec![12u8, 34, 56, 0];
+    let rgba_fixed = crate::framebuffer::to_rgba8(
+        &rgba_zero,
+        1,
+        1,
+        4,
+        PixelFormats::RGBA8888,
+        AlphaFormat::Opaque,
+    );
+    assert_eq!(rgba_fixed, vec![12, 34, 56, 255]);
+
+    // Fallback PNG encoder must unpremultiply premultiplied RGBA pixels into straight alpha.
+    // Premultiplied (64, 128, 32, 128) -> straight ((64*255+64)/128 = 128, (128*255+64)/128 = 255, (32*255+64)/128 = 64, 128).
+    let premul = vec![64u8, 128, 32, 128, 0, 0, 0, 0];
+    let png = crate::framebuffer::encode_uncompressed_png(&premul, 2, 1, AlphaFormat::Premul);
+    assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+    // Locate IDAT chunk payload: 8-byte sig + 25-byte IHDR (4 len + 4 type + 13 data + 4 crc) = offset 33.
+    let idat_offset = 8 + (4 + 4 + 13 + 4);
+    assert_eq!(&png[idat_offset + 4..idat_offset + 8], b"IDAT");
+    // Inside IDAT: 2-byte zlib header (0x78, 0x01) + 5-byte stored block header = +7 bytes -> raw scanline.
+    let scanline_start = idat_offset + 8 + 7;
+    assert_eq!(png[scanline_start], 0); // filter byte None
+    assert_eq!(
+        &png[scanline_start + 1..scanline_start + 9],
+        &[128, 255, 64, 128, 0, 0, 0, 0]
+    );
+}
+
+#[test]
+fn simulate_input_sequence_pointer_leave_child_clip_and_password_key_redaction() {
+    use base64::Engine;
+    use ferroui_controls::{Button, StackPanel, TextBox, Window};
+
+    run(|| {
+        let window = Window::new();
+        window.set_width(360.0);
+        window.set_height(260.0);
+
+        let panel = StackPanel::new();
+        let button = Button::new();
+        button.set_name(Some("SeqBtn".into()));
+        button.set_content(Some(Rc::new("Seq".to_owned())));
+        button.set_width(120.0);
+        button.set_height(36.0);
+        let clicks = Rc::new(Cell::new(0usize));
+        let c = clicks.clone();
+        let _sub = button.click(move |_, _| c.set(c.get() + 1));
+
+        let textbox = TextBox::new();
+        textbox.set_name(Some("SeqInput".into()));
+        textbox.set_width(180.0);
+        textbox.set_height(32.0);
+
+        let password = TextBox::new();
+        password.set_name(Some("SecretBox".into()));
+        password.set_password_char('*');
+        password.set_width(180.0);
+        password.set_height(32.0);
+
+        panel.children().add(button.clone());
+        panel.children().add(textbox.clone());
+        panel.children().add(password.clone());
+        window.set_content(Some(Control::boxed(panel)));
+        window.show();
+        window.capture_rendered_frame();
+
+        let shared = Inspector::shared();
+        shared.borrow_mut().register_root(&window);
+        let win_id = shared.borrow_mut().node_id(&window);
+        let btn_id = shared.borrow_mut().node_id(&button);
+        let tb_id = shared.borrow_mut().node_id(&textbox);
+        let pw_id = shared.borrow_mut().node_id(&password);
+        let perms = Permissions {
+            allow_input: true,
+            allow_property_writes: true,
+        };
+
+        // 1. Batched multi-step sequence: click button + type into textbox + pointer_leave + pump_frame.
+        let seq = execute(
+            "simulate_input",
+            &json!({
+                "node_id": win_id,
+                "action": "sequence",
+                "pump_frame": true,
+                "sequence": [
+                    { "node_id": btn_id, "action": "click" },
+                    { "node_id": tb_id, "action": "text", "text": "batched" },
+                    { "node_id": win_id, "action": "pointer_leave" }
+                ]
+            }),
+            perms,
+        )
+        .unwrap();
+        assert_eq!(seq["ok"], true);
+        assert_eq!(seq["action"], "sequence");
+        assert_eq!(seq["steps_executed"], 3);
+        assert_eq!(clicks.get(), 1);
+        assert_eq!(textbox.text().as_deref(), Some("batched"));
+
+        // Nested sequence must be rejected.
+        assert!(execute(
+            "simulate_input",
+            &json!({
+                "node_id": win_id,
+                "action": "sequence",
+                "sequence": [{ "action": "sequence", "sequence": [] }]
+            }),
+            perms,
+        )
+        .is_err());
+
+        // 2. Password control key_press must redact key name in RuntimeEvents.
+        let mut cursor = RuntimeEvents::latest_sequence();
+        execute(
+            "simulate_input",
+            &json!({ "node_id": pw_id, "action": "key_press", "key": "S" }),
+            perms,
+        )
+        .unwrap();
+        let evs = RuntimeEvents::since(&mut cursor);
+        let key_ev = evs
+            .iter()
+            .find(|e| e.kind == "input_injected" && e.payload["action"] == "key_press")
+            .expect("input_injected event");
+        assert_eq!(key_ev.payload["key"], "[redacted]");
+
+        // 3. Child-node local clip vs window_coordinates clip and invalid scale rejection.
+        let child_clip = execute(
+            "capture_framebuffer",
+            &json!({
+                "node_id": tb_id,
+                "format": "rgba8",
+                "clip": { "x": 2.0, "y": 2.0, "width": 20.0, "height": 10.0 }
+            }),
+            perms,
+        )
+        .unwrap();
+        assert!(child_clip["width"].as_u64().unwrap() >= 20);
+        let raw = base64::engine::general_purpose::STANDARD
+            .decode(child_clip["data"].as_str().unwrap())
+            .unwrap();
+        assert_eq!(
+            raw.len(),
+            child_clip["width"].as_u64().unwrap() as usize
+                * child_clip["height"].as_u64().unwrap() as usize
+                * 4
+        );
+        assert!(execute(
+            "capture_framebuffer",
+            &json!({ "node_id": win_id, "scale": 0.0 }),
+            perms,
+        )
+        .is_err());
+
+        // 4. DocumentBridge attach & detach events and non-clobbering replacement semantics.
+        struct DummyBridge;
+        impl DocumentBridge for DummyBridge {
+            fn get_document(&self, _: &Value) -> Result<Value, String> { Ok(json!({})) }
+            fn get_history(&self, _: &Value) -> Result<Value, String> { Ok(json!({})) }
+            fn diff_runtime(&self, _: &Value) -> Result<Value, String> { Ok(json!({})) }
+            fn apply_diff(&self, _: &Value) -> Result<Value, String> { Ok(json!({})) }
+            fn undo(&self, _: &Value) -> Result<Value, String> { Ok(json!({})) }
+            fn redo(&self, _: &Value) -> Result<Value, String> { Ok(json!({})) }
+        }
+        let mut bridge_cursor = RuntimeEvents::latest_sequence();
+        let g1 = register_document_bridge(Rc::new(DummyBridge));
+        assert!(has_document_bridge());
+        let g2 = register_document_bridge(Rc::new(DummyBridge));
+        drop(g1); // dropping superseded guard must not detach g2 or emit detached
+        assert!(has_document_bridge());
+        let mid_events = RuntimeEvents::since(&mut bridge_cursor);
+        assert!(!mid_events.iter().any(|e| e.kind == "studio_bridge_detached"));
+        drop(g2);
+        assert!(!has_document_bridge());
+        let end_events = RuntimeEvents::since(&mut bridge_cursor);
+        assert!(end_events.iter().any(|e| e.kind == "studio_bridge_detached"));
+
+        window.close();
+    });
+}
+
+

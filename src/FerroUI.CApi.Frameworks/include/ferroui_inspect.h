@@ -18,7 +18,8 @@
 /* The members of `ferroui_inspect::TreeKind`. */
 #define FERRO_INSPECT_TREE_KIND_VISUAL 0
 #define FERRO_INSPECT_TREE_KIND_LOGICAL 1
-#define FERRO_INSPECT_TREE_KIND_AUTOMATION 2
+#define FERRO_INSPECT_TREE_KIND_COMBINED 2
+#define FERRO_INSPECT_TREE_KIND_AUTOMATION 3
 
 /* `ferroui_inspect::BoxModel` as a C struct. */
 typedef struct FerroInspectBoxModel {
@@ -72,6 +73,14 @@ FerroStatus ferro_inspect_property_name(FerroHandle p, char* buffer, int64_t cap
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_inspect_display_value(FerroHandle value, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_inspect::register_document_bridge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_inspect_register_document_bridge(FerroHandle bridge, FerroHandle* out);
+
+// Calls `ferroui_inspect::has_document_bridge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_inspect_has_document_bridge(bool* out);
+
 // Calls `ferroui_inspect::keyboard_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_inspect_keyboard_focus(FerroHandle scope, FerroHandle* out);
@@ -95,6 +104,10 @@ FerroStatus ferro_inspect_check_visual(FerroHandle visual, FerroHandle viewport,
 // Calls `ferroui_inspect::check_visual_with_layout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_inspect_check_visual_with_layout(FerroHandle visual, FerroHandle viewport, FerroHandle* out);
+
+// Calls `ferroui_inspect::TreeKind::parse`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_kind_parse(const char* name, int64_t name_length, int32_t* out);
 
 // Calls `ferroui_inspect::PropertyInfo::priority_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -179,6 +192,10 @@ FerroStatus ferro_inspector_screenshot_clipped(FerroHandle visual, bool has_clip
 // Calls `ferroui_inspect::Inspector::highlight`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_inspector_highlight(FerroHandle this, FerroHandle visual, FerroHandle* out);
+
+// Calls `ferroui_inspect::RuntimeEvents::latest_sequence`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_runtime_events_latest_sequence(uint64_t* out);
 
 // Calls `ferroui_inspect::MeasuredOverflow::summary`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

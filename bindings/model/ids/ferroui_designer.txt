@@ -949,3 +949,7 @@
 948	method ferroui_designer::DesignerSession::edit_property_transition_timing
 949	const ferroui_designer::PREVIEW_SIZE_PRESETS
 950	method ferroui_designer::DesignerSession::select
+951	method ferroui_designer::DesignerSession::history_snapshot
+952	method ferroui_designer::DesignerSession::undo_steps
+953	method ferroui_designer::DesignerSession::redo_steps
+954	method ferroui_designer::DesignerSession::apply_unified_diff

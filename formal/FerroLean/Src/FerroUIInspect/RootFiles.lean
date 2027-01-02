@@ -46,11 +46,11 @@ theorem layout_values_rect_extents_nonneg (w h : Int) :
     (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim h ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim h) = FerroLean.Core.Models.FileInvariants.rectDim h) :=
   ⟨FerroLean.Core.Models.FileInvariants.rect_dim_laws w, FerroLean.Core.Models.FileInvariants.rect_dim_laws h⟩
 
-/-- `src/FerroUI.Inspect/lib.rs` (L67-L75): lib.rs (`TreeKind`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent. -/
+/-- `src/FerroUI.Inspect/lib.rs` (L67-L76): lib.rs (`TreeKind`): 4 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent. -/
 theorem lib_tree_kind_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
 /-- `src/FerroUI.Inspect/logs.rs` (L123-L143): logs.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
@@ -103,5 +103,31 @@ theorem visual_checks_visual_finding_discriminants_valid (raw : Nat) :
     (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
     FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
+/-- `src/FerroUI.Inspect/bridge.rs` (L1-L160): bridge.rs: DocumentBridgeGuard lifecycle detaches fail-closed, strictly advances generation, and keeps repeated close closed. -/
+theorem bridge_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
+/-- `src/FerroUI.Inspect/framebuffer.rs` (L1-L160): framebuffer.rs: captured framebuffer crop width & height extents are non-negative and idempotent. -/
+theorem framebuffer_rect_extents_nonneg (w h : Int) :
+    (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim w ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim w) = FerroLean.Core.Models.FileInvariants.rectDim w) ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim h ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim h) = FerroLean.Core.Models.FileInvariants.rectDim h) :=
+  ⟨FerroLean.Core.Models.FileInvariants.rect_dim_laws w, FerroLean.Core.Models.FileInvariants.rect_dim_laws h⟩
+
+/-- `src/FerroUI.Inspect/headless_input.rs` (L1-L180): headless_input.rs: batched input sequence length clamping within [0, 64] is bounded and idempotent. -/
+theorem headless_input_sequence_step_cap_bound (raw : Nat) :
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 64 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 64 raw ≤ 64) ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 0 64 (FerroLean.Core.Models.FileInvariants.clampNat 0 64 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 64 raw :=
+  ⟨FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
+/-- `src/FerroUI.Inspect/style_origins.rs` (L1-L180): style_origins.rs: resolved property slots satisfy local-over-default precedence and idempotent clear. -/
+theorem style_origins_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
+    (s.setLocal v).effective = v ∧
+    (s.setLocal v).clearLocal.effective = s.defaultVal ∧
+    s.clearLocal.clearLocal = s.clearLocal :=
+  FerroLean.Core.Models.FileInvariants.prop_slot_laws s v
 
 end FerroLean.Src.FerroUIInspect.RootFiles

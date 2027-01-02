@@ -113,19 +113,23 @@ pub(super) fn execute(
             args["x"].as_f64().unwrap_or(control.bounds().width / 2.0),
             args["y"].as_f64().unwrap_or(control.bounds().height / 2.0),
         );
+        if !local.x.is_finite() || !local.y.is_finite() {
+            return Err("Coordinates must be finite numbers".into());
+        }
         let transform = control
             .transform_to_visual(&root.clone().upcast())
             .ok_or("Cannot transform node to window")?;
         let point = local * transform;
+        if !point.x.is_finite() || !point.y.is_finite() {
+            return Err("Transformed coordinates must be finite".into());
+        }
         if name == "scroll" {
-            headless.mouse_wheel(
-                point,
-                Vector::new(
-                    args["delta_x"].as_f64().unwrap_or(0.0),
-                    args["delta_y"].as_f64().unwrap(),
-                ),
-                RawInputModifiers::NONE,
-            );
+            let dx = args["delta_x"].as_f64().unwrap_or(0.0);
+            let dy = args["delta_y"].as_f64().ok_or("delta_y is required")?;
+            if !dx.is_finite() || !dy.is_finite() {
+                return Err("Scroll deltas must be finite numbers".into());
+            }
+            headless.mouse_wheel(point, Vector::new(dx, dy), RawInputModifiers::NONE);
         } else {
             let button = crate::headless_input::parse_mouse_button(args["button"].as_str())?;
             let pressed = match button {
@@ -199,21 +203,29 @@ pub(super) fn execute(
         args["x"].as_f64().unwrap_or(control.bounds().width / 2.0),
         args["y"].as_f64().unwrap_or(control.bounds().height / 2.0),
     );
+    if !local.x.is_finite() || !local.y.is_finite() {
+        return Err("Coordinates must be finite numbers".into());
+    }
     let transform = control
         .transform_to_visual(&root.clone().upcast())
         .ok_or("Cannot transform node to window")?;
     let point = local * transform;
+    if !point.x.is_finite() || !point.y.is_finite() {
+        return Err("Transformed coordinates must be finite".into());
+    }
     let mouse = MouseDevice::primary();
     if name == "scroll" {
+        let dx = args["delta_x"].as_f64().unwrap_or(0.0);
+        let dy = args["delta_y"].as_f64().ok_or("delta_y is required")?;
+        if !dx.is_finite() || !dy.is_finite() {
+            return Err("Scroll deltas must be finite numbers".into());
+        }
         let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawMouseWheelEventArgs::new(
             mouse,
             timestamp,
             input_root,
             point,
-            Vector::new(
-                args["delta_x"].as_f64().unwrap_or(0.0),
-                args["delta_y"].as_f64().unwrap(),
-            ),
+            Vector::new(dx, dy),
             RawInputModifiers::NONE,
         ));
         ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*dispatch, window_id, &args);

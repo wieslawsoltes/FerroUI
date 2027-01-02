@@ -13346,3 +13346,5 @@
 13345	method ferroui_base::platform::notifications::AppNotificationPerson::value_equals
 13346	method ferroui_base::platform::notifications::AppNotificationPerson::value_hash
 13347	constructor ferroui_base::platform::notifications::AppNotificationPerson::value_default
+13348	function ferroui_base::platform::render_interface_backend_name
+13349	trait_method ferroui_base::platform::IPlatformRenderInterface::backend_name

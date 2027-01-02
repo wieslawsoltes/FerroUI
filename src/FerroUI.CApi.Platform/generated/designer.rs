@@ -8036,6 +8036,73 @@ pub unsafe extern "C" fn ferro_designer_session_authored_is_dirty(this: FerroHan
     })
 }
 
+/// Calls `ferroui_designer::DesignerSession::history_snapshot` (generated; see `include/ferroui_designer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_session_history_snapshot(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer::DesignerSession, _>(this, |receiver| {
+            let result = ::ferroui_designer::DesignerSession::history_snapshot(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::DocumentHistorySnapshot>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer::DesignerSession::undo_steps` (generated; see `include/ferroui_designer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_session_undo_steps(this: FerroHandle, steps: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer::DesignerSession, _>(this, |receiver| {
+            let result = match ::ferroui_designer::DesignerSession::undo_steps(receiver, shim::index(steps)?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer::DesignerSession::redo_steps` (generated; see `include/ferroui_designer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_session_redo_steps(this: FerroHandle, steps: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer::DesignerSession, _>(this, |receiver| {
+            let result = match ::ferroui_designer::DesignerSession::redo_steps(receiver, shim::index(steps)?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer::DesignerSession::apply_unified_diff` (generated; see `include/ferroui_designer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_session_apply_unified_diff(this: FerroHandle, has_expected_revision: bool, expected_revision: u64, label: *const c_char, label_length: i64, unified_diff: *const c_char, unified_diff_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let label = unsafe { shim::text(label, label_length) }?;
+        let unified_diff = unsafe { shim::text(unified_diff, unified_diff_length) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer::DesignerSession, _>(this, |receiver| {
+            let result = match ::ferroui_designer::DesignerSession::apply_unified_diff(receiver, has_expected_revision.then_some(expected_revision), label, unified_diff) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer::DesignerSession::runtime_outline` (generated; see `include/ferroui_designer.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_designer_session_runtime_outline(this: FerroHandle, mode: i32, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {

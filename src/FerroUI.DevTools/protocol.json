@@ -2174,6 +2174,14 @@
               "name": "frames",
               "type": "integer",
               "optional": true
+            },
+            {
+              "name": "sequence",
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "optional": true
             }
           ],
           "returns": [
@@ -2213,6 +2221,11 @@
             {
               "name": "clip",
               "type": "object",
+              "optional": true
+            },
+            {
+              "name": "windowCoordinates",
+              "type": "boolean",
               "optional": true
             },
             {

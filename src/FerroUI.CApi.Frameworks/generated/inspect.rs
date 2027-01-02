@@ -15,7 +15,8 @@ pub mod enums {
         match value {
             0 => Ok(::ferroui_inspect::TreeKind::Visual),
             1 => Ok(::ferroui_inspect::TreeKind::Logical),
-            2 => Ok(::ferroui_inspect::TreeKind::Automation),
+            2 => Ok(::ferroui_inspect::TreeKind::Combined),
+            3 => Ok(::ferroui_inspect::TreeKind::Automation),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -25,7 +26,8 @@ pub mod enums {
         match value {
             ::ferroui_inspect::TreeKind::Visual => 0,
             ::ferroui_inspect::TreeKind::Logical => 1,
-            ::ferroui_inspect::TreeKind::Automation => 2,
+            ::ferroui_inspect::TreeKind::Combined => 2,
+            ::ferroui_inspect::TreeKind::Automation => 3,
         }
     }
 
@@ -176,6 +178,31 @@ pub unsafe extern "C" fn ferro_inspect_display_value(value: FerroHandle, buffer:
     })
 }
 
+/// Calls `ferroui_inspect::register_document_bridge` (generated; see `include/ferroui_inspect.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_inspect_register_document_bridge(bridge: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let bridge = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_inspect::DocumentBridge>(bridge)?;
+        let result = ::ferroui_inspect::register_document_bridge(bridge);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_inspect::DocumentBridgeGuard>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_inspect::has_document_bridge` (generated; see `include/ferroui_inspect.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_inspect_has_document_bridge(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_inspect::has_document_bridge();
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_inspect::keyboard_focus` (generated; see `include/ferroui_inspect.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_inspect_keyboard_focus(scope: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -257,6 +284,18 @@ pub unsafe extern "C" fn ferro_inspect_check_visual_with_layout(visual: FerroHan
         let viewport = shim::object::<::ferroui_base::Visual>(viewport)?;
         let result = ::ferroui_inspect::check_visual_with_layout(&visual, &viewport);
         out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_inspect::VisualChecks>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_inspect::TreeKind::parse` (generated; see `include/ferroui_inspect.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_tree_kind_parse(name: *const c_char, name_length: i64, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let name = unsafe { shim::text(name, name_length) }?;
+        let result = ::ferroui_inspect::TreeKind::parse(name);
+        out.set(crate::inspect::enums::tree_kind_to(result));
         Ok(())
     })
 }
@@ -568,6 +607,17 @@ pub unsafe extern "C" fn ferro_inspector_highlight(this: FerroHandle, visual: Fe
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_inspect::Highlight>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_inspect::RuntimeEvents::latest_sequence` (generated; see `include/ferroui_inspect.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_runtime_events_latest_sequence(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_inspect::RuntimeEvents::latest_sequence();
+        out.set(result);
         Ok(())
     })
 }

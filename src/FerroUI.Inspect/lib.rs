@@ -29,6 +29,8 @@ pub use bridge::{
     has_document_bridge, register_document_bridge, with_document_bridge, DocumentBridge,
     DocumentBridgeGuard, RuntimeEvent, RuntimeEventGuard, RuntimeEvents,
 };
+#[doc(hidden)]
+pub use framebuffer::PreparedFramebufferCapture;
 use ferroui_base::controls::{IResourceHost, ResourceKey};
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::{BindingOperations, BindingPriority};

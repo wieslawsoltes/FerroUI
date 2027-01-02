@@ -506,7 +506,7 @@
     {
       "path": "src/FerroUI.Designer",
       "domain": "designerAndDevTools",
-      "fileCount": 504,
+      "fileCount": 506,
       "primaryLaw": "FerroLean.Src.FerroUIDesigner.Root.designer_snap_tolerance_bounded_and_antitone"
     },
     {
@@ -530,7 +530,7 @@
     {
       "path": "src/FerroUI.Designer.Core",
       "domain": "designerAndDevTools",
-      "fileCount": 20,
+      "fileCount": 21,
       "primaryLaw": "FerroLean.Src.FerroUIDesignerCore.RootPart01.designer_patch_offset_monotone"
     },
     {
@@ -716,7 +716,7 @@
     {
       "path": "src/FerroUI.Inspect",
       "domain": "designerAndDevTools",
-      "fileCount": 20,
+      "fileCount": 24,
       "primaryLaw": "FerroLean.Src.FerroUIInspect.Root.inspect_union_schema_blocks_object_and_oversize_string"
     },
     {

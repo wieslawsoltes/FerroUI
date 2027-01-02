@@ -20,12 +20,15 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_inspect_unregister_action(std::ptr::null(), 1) } < 0, "ferro_inspect_unregister_action");
     assert!(unsafe { ferro_inspect_property_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_inspect_property_name");
     assert!(unsafe { ferro_inspect_display_value(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_inspect_display_value");
+    assert!(unsafe { ferro_inspect_register_document_bridge(0, std::ptr::null_mut()) } < 0, "ferro_inspect_register_document_bridge");
+    assert!(unsafe { ferro_inspect_has_document_bridge(std::ptr::null_mut()) } < 0, "ferro_inspect_has_document_bridge");
     assert!(unsafe { ferro_inspect_keyboard_focus(0, std::ptr::null_mut()) } < 0, "ferro_inspect_keyboard_focus");
     assert!(unsafe { ferro_inspect_keyboard_input(0, 0, std::ptr::null_mut()) } < 0, "ferro_inspect_keyboard_input");
     assert!(unsafe { ferro_inspect_display_property_value(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_inspect_display_property_value");
     assert!(unsafe { ferro_inspect_aria_role_for_peer(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_inspect_aria_role_for_peer");
     assert!(unsafe { ferro_inspect_check_visual(0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_inspect_check_visual");
     assert!(unsafe { ferro_inspect_check_visual_with_layout(0, 0, std::ptr::null_mut()) } < 0, "ferro_inspect_check_visual_with_layout");
+    assert!(unsafe { ferro_tree_kind_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_tree_kind_parse");
     assert!(unsafe { ferro_property_info_priority_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_property_info_priority_name");
     assert!(unsafe { ferro_property_info_is_local(0, std::ptr::null_mut()) } < 0, "ferro_property_info_is_local");
     assert!(unsafe { ferro_inspector_new(std::ptr::null_mut()) } < 0, "ferro_inspector_new");
@@ -47,6 +50,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_inspector_screenshot(0, 0.0, std::ptr::null_mut()) } < 0, "ferro_inspector_screenshot");
     assert!(unsafe { ferro_inspector_screenshot_clipped(0, false, zeroed(), 0.0, std::ptr::null_mut()) } < 0, "ferro_inspector_screenshot_clipped");
     assert!(unsafe { ferro_inspector_highlight(0, 0, std::ptr::null_mut()) } < 0, "ferro_inspector_highlight");
+    assert!(unsafe { ferro_runtime_events_latest_sequence(std::ptr::null_mut()) } < 0, "ferro_runtime_events_latest_sequence");
     assert!(unsafe { ferro_measured_overflow_summary(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_measured_overflow_summary");
     assert!(unsafe { ferro_measured_overflow_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_measured_overflow_message");
     assert!(unsafe { ferro_inspector_layout_sample(0, 0, std::ptr::null_mut()) } < 0, "ferro_inspector_layout_sample");

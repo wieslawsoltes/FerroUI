@@ -157,6 +157,28 @@ pub(crate) fn invoke_optional_page_action(action: &str, args: &Value) -> Result<
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum StudioCommandKind {
+    GetDocument,
+    GetHistory,
+    DiffRuntime,
+    ApplyDiff,
+    Undo,
+    Redo,
+}
+
+pub(crate) fn execute_studio_command(kind: StudioCommandKind, args: &Value) -> Result<Value> {
+    let result = match kind {
+        StudioCommandKind::GetDocument => with_document_bridge(|bridge| bridge.get_document(args)),
+        StudioCommandKind::GetHistory => with_document_bridge(|bridge| bridge.get_history(args)),
+        StudioCommandKind::DiffRuntime => with_document_bridge(|bridge| bridge.diff_runtime(args)),
+        StudioCommandKind::ApplyDiff => with_document_bridge(|bridge| bridge.apply_diff(args)),
+        StudioCommandKind::Undo => with_document_bridge(|bridge| bridge.undo(args)),
+        StudioCommandKind::Redo => with_document_bridge(|bridge| bridge.redo(args)),
+    };
+    Ok(result?)
+}
+
 pub(crate) enum PreparedCommand {
     Done(Value),
     Input(PreparedInput),
@@ -172,6 +194,11 @@ pub(crate) enum PreparedCommand {
     },
     SimulateInput {
         target: Ref<FerroObject>,
+        args: Value,
+    },
+    CaptureFramebuffer(ferroui_inspect::PreparedFramebufferCapture),
+    StudioTool {
+        kind: StudioCommandKind,
         args: Value,
     },
     PageAction {
@@ -409,6 +436,10 @@ impl CdpSession {
             PreparedCommand::SimulateInput { target, args } => {
                 Ok(Target::run_simulate_input(&target, &args)?)
             }
+            PreparedCommand::CaptureFramebuffer(prepared) => {
+                Ok(Target::run_capture_framebuffer(prepared)?)
+            }
+            PreparedCommand::StudioTool { kind, args } => execute_studio_command(kind, &args),
             PreparedCommand::PageAction {
                 action,
                 args,
@@ -576,11 +607,59 @@ impl CdpSession {
             "FerroUI.simulateInput" => {
                 let _ = string(p, "action")?;
                 let normalized = normalize_snake_args(p);
-                let target_id = normalized["node_id"].as_u64();
+                let target_id = match normalized.get("node_id") {
+                    None | Some(Value::Null) => None,
+                    Some(v) => Some(
+                        v.as_u64()
+                            .filter(|n| *n > 0)
+                            .ok_or_else(|| Error::params("nodeId must be a positive integer"))?,
+                    ),
+                };
                 let target = self.inspector.prepare_simulate_input(target_id)?;
                 return Ok(PreparedCommand::SimulateInput {
                     target,
                     args: normalized,
+                });
+            }
+            "FerroUI.captureFramebuffer" => {
+                let normalized = normalize_snake_args(p);
+                let prepared = self.inspector.prepare_capture_framebuffer(&normalized)?;
+                return Ok(PreparedCommand::CaptureFramebuffer(prepared));
+            }
+            "FerroUI.getStudioDocument" => {
+                return Ok(PreparedCommand::StudioTool {
+                    kind: StudioCommandKind::GetDocument,
+                    args: normalize_snake_args(p),
+                });
+            }
+            "FerroUI.getStudioHistory" => {
+                return Ok(PreparedCommand::StudioTool {
+                    kind: StudioCommandKind::GetHistory,
+                    args: normalize_snake_args(p),
+                });
+            }
+            "FerroUI.diffRuntimeToDocument" => {
+                return Ok(PreparedCommand::StudioTool {
+                    kind: StudioCommandKind::DiffRuntime,
+                    args: normalize_snake_args(p),
+                });
+            }
+            "FerroUI.applyDocumentDiff" => {
+                return Ok(PreparedCommand::StudioTool {
+                    kind: StudioCommandKind::ApplyDiff,
+                    args: normalize_snake_args(p),
+                });
+            }
+            "FerroUI.undoDocument" => {
+                return Ok(PreparedCommand::StudioTool {
+                    kind: StudioCommandKind::Undo,
+                    args: normalize_snake_args(p),
+                });
+            }
+            "FerroUI.redoDocument" => {
+                return Ok(PreparedCommand::StudioTool {
+                    kind: StudioCommandKind::Redo,
+                    args: normalize_snake_args(p),
                 });
             }
             method if method.starts_with("Input.") => {
@@ -902,11 +981,15 @@ impl CdpSession {
                 })
             }
             "DOM.setAttributeValue" => {
-                self.inspector.set_attribute(
-                    node_id(p)?,
-                    string(p, "name")?,
-                    string(p, "value")?,
-                )?;
+                let id = node_id(p)?;
+                let name = string(p, "name")?;
+                let value = string(p, "value")?;
+                self.inspector.set_attribute(id, name, value)?;
+                RuntimeEvents::emit(
+                    "property_changed",
+                    "ferroui://tree/combined",
+                    json!({ "nodeId": id, "property": name, "cleared": false }),
+                );
                 Ok(json!({}))
             }
             "DOM.getBoxModel" => {
@@ -1273,15 +1356,21 @@ impl CdpSession {
             }
             "FerroUI.getStyleOrigins" => {
                 let id = node_id(p)?;
-                let filter: Option<Vec<String>> = p
-                    .get("properties")
-                    .and_then(Value::as_array)
-                    .map(|arr| {
-                        arr.iter()
-                            .filter_map(Value::as_str)
-                            .map(str::to_owned)
-                            .collect()
-                    });
+                let filter: Option<Vec<String>> = match p.get("properties") {
+                    None | Some(Value::Null) => None,
+                    Some(Value::Array(arr)) => {
+                        let mut out = Vec::with_capacity(arr.len());
+                        for item in arr {
+                            out.push(
+                                item.as_str()
+                                    .ok_or_else(|| Error::params("properties entries must be strings"))?
+                                    .to_owned(),
+                            );
+                        }
+                        Some(out)
+                    }
+                    Some(_) => return Err(Error::params("properties must be an array of strings")),
+                };
                 let include_inactive = p["includeInactive"]
                     .as_bool()
                     .or_else(|| p["include_inactive"].as_bool())
@@ -1297,46 +1386,10 @@ impl CdpSession {
                     include_inherited,
                 )?)
             }
-            "FerroUI.captureFramebuffer" => {
-                let normalized = normalize_snake_args(p);
-                Ok(self.inspector.capture_framebuffer(&normalized)?)
-            }
             "FerroUI.getRuntimeEvents" => {
                 let after = p["after"].as_u64().unwrap_or(0);
                 let limit = p["limit"].as_u64().unwrap_or(256).clamp(1, 1024) as usize;
                 Ok(RuntimeEvents::snapshot(after, limit))
-            }
-            "FerroUI.getStudioDocument" => {
-                let normalized = normalize_snake_args(p);
-                Ok(with_document_bridge(|bridge| {
-                    bridge.get_document(&normalized)
-                })?)
-            }
-            "FerroUI.getStudioHistory" => {
-                let normalized = normalize_snake_args(p);
-                Ok(with_document_bridge(|bridge| {
-                    bridge.get_history(&normalized)
-                })?)
-            }
-            "FerroUI.diffRuntimeToDocument" => {
-                let normalized = normalize_snake_args(p);
-                Ok(with_document_bridge(|bridge| {
-                    bridge.diff_runtime(&normalized)
-                })?)
-            }
-            "FerroUI.applyDocumentDiff" => {
-                let normalized = normalize_snake_args(p);
-                Ok(with_document_bridge(|bridge| {
-                    bridge.apply_diff(&normalized)
-                })?)
-            }
-            "FerroUI.undoDocument" => {
-                let normalized = normalize_snake_args(p);
-                Ok(with_document_bridge(|bridge| bridge.undo(&normalized))?)
-            }
-            "FerroUI.redoDocument" => {
-                let normalized = normalize_snake_args(p);
-                Ok(with_document_bridge(|bridge| bridge.redo(&normalized))?)
             }
             "FerroUI.getProperties" => {
                 let id = node_id(p)?;
@@ -1937,21 +1990,39 @@ fn camel_to_snake(key: &str) -> String {
     out
 }
 
-/// Normalizes top-level camelCase CDP parameter keys (e.g. `nodeId`, `expectedRevision`,
-/// `dryRun`, `unifiedDiff`, `preferLive`) into the snake_case keys expected by `ferroui-inspect`
-/// and [`DocumentBridge`], while preserving any already-snake_case keys verbatim.
-fn normalize_snake_args(p: &Value) -> Value {
-    let Some(map) = p.as_object() else {
-        return json!({});
-    };
+fn normalize_snake_object(map: &serde_json::Map<String, Value>) -> Value {
     let mut out = serde_json::Map::with_capacity(map.len());
     for (k, v) in map {
         let snake = camel_to_snake(k);
+        let normalized_val = match (snake.as_str(), v) {
+            ("sequence" | "operations" | "patches", Value::Array(items)) => Value::Array(
+                items
+                    .iter()
+                    .map(|item| match item.as_object() {
+                        Some(obj) => normalize_snake_object(obj),
+                        None => item.clone(),
+                    })
+                    .collect(),
+            ),
+            ("clip", Value::Object(obj)) => normalize_snake_object(obj),
+            _ => v.clone(),
+        };
         if snake != *k {
-            out.entry(snake).or_insert_with(|| v.clone());
+            out.entry(snake).or_insert(normalized_val);
         } else {
-            out.insert(k.clone(), v.clone());
+            out.insert(k.clone(), normalized_val);
         }
     }
     Value::Object(out)
+}
+
+/// Normalizes camelCase CDP parameter keys (e.g. `nodeId`, `expectedRevision`, `dryRun`,
+/// `unifiedDiff`, `preferLive`, and nested `sequence`/`operations`/`patches`/`clip` keys)
+/// into the snake_case keys expected by `ferroui-inspect` and [`DocumentBridge`], while
+/// preserving any already-snake_case keys and literal values verbatim.
+fn normalize_snake_args(p: &Value) -> Value {
+    match p.as_object() {
+        Some(map) => normalize_snake_object(map),
+        None => json!({}),
+    }
 }

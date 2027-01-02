@@ -307,10 +307,14 @@ fn changeset_json(change: &ChangeSet) -> Value {
     })
 }
 
-fn collect_bindings(session: &DesignerSession) -> (BTreeMap<u64, NodeId>, BTreeMap<NodeId, u64>) {
+fn collect_bindings(
+    session: &DesignerSession,
+) -> Result<(BTreeMap<u64, NodeId>, BTreeMap<NodeId, u64>), String> {
     let mapped = session.preview.mapped_visuals();
     let shared = Inspector::shared();
-    let mut inspector = shared.borrow_mut();
+    let mut inspector = shared
+        .try_borrow_mut()
+        .map_err(|_| "The inspector is busy".to_owned())?;
     let mut runtime_to_source = BTreeMap::new();
     let mut source_to_runtime = BTreeMap::new();
     for (source_id, visual) in mapped {
@@ -318,7 +322,7 @@ fn collect_bindings(session: &DesignerSession) -> (BTreeMap<u64, NodeId>, BTreeM
         runtime_to_source.insert(runtime_id, source_id);
         source_to_runtime.insert(source_id, runtime_id);
     }
-    (runtime_to_source, source_to_runtime)
+    Ok((runtime_to_source, source_to_runtime))
 }
 
 fn bindings_json(
@@ -350,18 +354,27 @@ struct RuntimeDiffCandidate {
     runtime_value: String,
 }
 
+struct HarvestedRuntimeDiff {
+    diffs: Vec<RuntimeDiffCandidate>,
+    unchanged: Vec<RuntimeDiffCandidate>,
+    edits: Vec<Edit>,
+}
+
 fn harvest_runtime_diffs(
     session: &DesignerSession,
     filter_runtime_id: Option<u64>,
     filter_source_id: Option<NodeId>,
-) -> (Vec<RuntimeDiffCandidate>, Vec<Edit>) {
+    include_unchanged: bool,
+) -> Result<HarvestedRuntimeDiff, String> {
     let mapped = session.preview.mapped_visuals();
     let ast = session.document.ast();
 
     let mut pairs: Vec<(NodeId, u64, Ref<Visual>)> = Vec::with_capacity(mapped.len());
     {
         let shared = Inspector::shared();
-        let mut inspector = shared.borrow_mut();
+        let mut inspector = shared
+            .try_borrow_mut()
+            .map_err(|_| "The inspector is busy".to_owned())?;
         for (source_id, visual) in mapped {
             let runtime_id = inspector.node_id(&visual.clone().upcast::<FerroObject>());
             if filter_source_id.is_some_and(|wanted| wanted != source_id) {
@@ -375,6 +388,7 @@ fn harvest_runtime_diffs(
     }
 
     let mut diffs = Vec::new();
+    let mut unchanged = Vec::new();
     let mut edits = Vec::new();
 
     for (source_id, runtime_id, visual) in pairs {
@@ -403,7 +417,11 @@ fn harvest_runtime_diffs(
                 continue;
             }
             let prop_name = &prop_info.name;
-            if SKIP_RUNTIME_DIFF_PROPS.contains(&prop_name.as_str()) {
+            if SKIP_RUNTIME_DIFF_PROPS.contains(&prop_name.as_str())
+                || prop_name.starts_with("NameScope.")
+                || prop_name.starts_with("XamlSourceInfo.")
+                || prop_name.starts_with("Design.")
+            {
                 continue;
             }
             if is_password && matches!(prop_name.as_str(), "Text" | "SelectedText") {
@@ -419,6 +437,7 @@ fn harvest_runtime_diffs(
                 || display == "Brush"
                 || display == "Gradient brush"
                 || display.contains("[opaque]")
+                || display.starts_with("FerroUI.")
             {
                 continue;
             }
@@ -431,14 +450,25 @@ fn harvest_runtime_diffs(
             {
                 continue;
             }
+            // Skip numeric NaN / Infinity defaults that can appear as local values.
+            if matches!(display.as_str(), "NaN" | "Infinity" | "-Infinity" | "inf" | "-inf") {
+                continue;
+            }
             if authored
                 .as_deref()
                 .is_some_and(|val| literals_equivalent(val, &display))
             {
-                continue;
-            }
-            // Skip numeric NaN / Infinity defaults that can appear as local values.
-            if matches!(display.as_str(), "NaN" | "Infinity" | "-Infinity" | "inf" | "-inf") {
+                if include_unchanged {
+                    unchanged.push(RuntimeDiffCandidate {
+                        source_id,
+                        runtime_node_id: runtime_id,
+                        type_name: type_name.clone(),
+                        name: name.clone(),
+                        property: prop_name.clone(),
+                        authored_value: authored,
+                        runtime_value: display,
+                    });
+                }
                 continue;
             }
 
@@ -459,7 +489,11 @@ fn harvest_runtime_diffs(
         }
     }
 
-    (diffs, edits)
+    Ok(HarvestedRuntimeDiff {
+        diffs,
+        unchanged,
+        edits,
+    })
 }
 
 fn literals_equivalent(authored: &str, runtime: &str) -> bool {
@@ -503,42 +537,59 @@ fn resolve_target_source_id(
     session: &DesignerSession,
     runtime_to_source: &BTreeMap<u64, NodeId>,
     obj: &serde_json::Map<String, Value>,
-    source_key: &str,
+    source_keys: &[&str],
     runtime_keys: &[&str],
-    name_key: &str,
+    name_keys: &[&str],
 ) -> Result<NodeId, String> {
-    if let Some(id) = obj.get(source_key).and_then(Value::as_u64) {
-        if session.document.ast().node(id).is_some() {
-            return Ok(id);
+    for key in source_keys {
+        if let Some(val) = obj.get(*key).filter(|v| !v.is_null()) {
+            let id = val
+                .as_u64()
+                .ok_or_else(|| format!("'{key}' must be an integer document source_id"))?;
+            if session.document.ast().node(id).is_some() {
+                return Ok(id);
+            }
+            return Err(format!("Unknown document source_id {id}"));
         }
-        return Err(format!("Unknown document source_id {id}"));
     }
     for key in runtime_keys {
-        if let Some(rid) = obj.get(*key).and_then(Value::as_u64) {
+        if let Some(val) = obj.get(*key).filter(|v| !v.is_null()) {
+            let rid = val
+                .as_u64()
+                .ok_or_else(|| format!("'{key}' must be an integer runtime node_id"))?;
             return runtime_to_source
                 .get(&rid)
                 .copied()
-                .ok_or_else(|| format!("Runtime node {rid} is not mapped to an authored document node"));
+                .ok_or_else(|| {
+                    format!("Runtime node {rid} is not mapped to an authored document node")
+                });
         }
     }
-    if let Some(name) = obj.get(name_key).and_then(Value::as_str) {
-        let matches: Vec<NodeId> = session
-            .document
-            .ast()
-            .elements()
-            .filter(|node| node.xaml_name() == Some(name))
-            .map(|node| node.id)
-            .collect();
-        return match matches.as_slice() {
-            [only] => Ok(*only),
-            [] => Err(format!("No document element named '{name}'")),
-            _ => Err(format!(
-                "Element name '{name}' is ambiguous; specify source_id or runtime_node_id"
-            )),
-        };
+    for key in name_keys {
+        if let Some(val) = obj.get(*key).filter(|v| !v.is_null()) {
+            let name = val
+                .as_str()
+                .ok_or_else(|| format!("'{key}' must be a string element name"))?;
+            let matches: Vec<NodeId> = session
+                .document
+                .ast()
+                .elements()
+                .filter(|node| node.xaml_name() == Some(name))
+                .map(|node| node.id)
+                .collect();
+            return match matches.as_slice() {
+                [only] => Ok(*only),
+                [] => Err(format!("No document element named '{name}'")),
+                _ => Err(format!(
+                    "Element name '{name}' is ambiguous; specify source_id or runtime_node_id"
+                )),
+            };
+        }
     }
+    let primary_source = source_keys.first().copied().unwrap_or("source_id");
+    let primary_name = name_keys.first().copied().unwrap_or("name");
     Err(format!(
-        "Operation target requires {source_key}, runtime_node_id, or {name_key}"
+        "Operation target requires {primary_source}, runtime_node_id, or {primary_name}"
     ))
 }
 
@@ -564,9 +615,9 @@ fn parse_semantic_operations(
                     session,
                     runtime_to_source,
                     obj,
-                    "source_id",
-                    &["runtime_node_id", "node_id", "nodeId"],
-                    "name",
+                    &["source_id", "sourceId"],
+                    &["runtime_node_id", "runtimeNodeId", "node_id", "nodeId"],
+                    &["name"],
                 )?;
                 let prop = obj
                     .get("attribute")
@@ -607,9 +658,9 @@ fn parse_semantic_operations(
                     session,
                     runtime_to_source,
                     obj,
-                    "source_id",
-                    &["runtime_node_id", "node_id", "nodeId"],
-                    "name",
+                    &["source_id", "sourceId"],
+                    &["runtime_node_id", "runtimeNodeId", "node_id", "nodeId"],
+                    &["name"],
                 )?;
                 let prop = obj
                     .get("attribute")
@@ -629,9 +680,9 @@ fn parse_semantic_operations(
                     session,
                     runtime_to_source,
                     obj,
-                    "parent_source_id",
-                    &["parent_runtime_node_id", "parent_node_id", "parent", "source_id", "runtime_node_id", "node_id"],
-                    "parent_name",
+                    &["parent_source_id", "parentSourceId", "parent_id", "parentId", "parent", "source_id", "sourceId"],
+                    &["parent_runtime_node_id", "parentRuntimeNodeId", "parent_node_id", "parentNodeId", "runtime_node_id", "runtimeNodeId", "node_id", "nodeId"],
+                    &["parent_name", "parentName", "name"],
                 )?;
                 let default_index = session
                     .document
@@ -650,11 +701,13 @@ fn parse_semantic_operations(
                             .count()
                     })
                     .unwrap_or(0);
-                let index = obj
-                    .get("index")
-                    .and_then(Value::as_u64)
-                    .map(|i| i as usize)
-                    .unwrap_or(default_index);
+                let index = match obj.get("index").filter(|v| !v.is_null()) {
+                    None => default_index,
+                    Some(v) => v
+                        .as_u64()
+                        .ok_or_else(|| format!("operations[{idx}] (insert_child) 'index' must be a non-negative integer"))?
+                        as usize,
+                };
                 let source = obj
                     .get("source")
                     .or_else(|| obj.get("xaml"))
@@ -671,9 +724,9 @@ fn parse_semantic_operations(
                     session,
                     runtime_to_source,
                     obj,
-                    "source_id",
-                    &["runtime_node_id", "node_id", "nodeId"],
-                    "name",
+                    &["source_id", "sourceId"],
+                    &["runtime_node_id", "runtimeNodeId", "node_id", "nodeId"],
+                    &["name"],
                 )?;
                 edits.push(Edit::RemoveNode { node });
             }
@@ -682,22 +735,22 @@ fn parse_semantic_operations(
                     session,
                     runtime_to_source,
                     obj,
-                    "source_id",
-                    &["runtime_node_id", "node_id", "nodeId"],
-                    "name",
+                    &["source_id", "sourceId"],
+                    &["runtime_node_id", "runtimeNodeId", "node_id", "nodeId"],
+                    &["name"],
                 )?;
                 let parent = resolve_target_source_id(
                     session,
                     runtime_to_source,
                     obj,
-                    "parent_source_id",
-                    &["parent_runtime_node_id", "parent_node_id", "parent"],
-                    "parent_name",
+                    &["parent_source_id", "parentSourceId", "parent_id", "parentId", "parent"],
+                    &["parent_runtime_node_id", "parentRuntimeNodeId", "parent_node_id", "parentNodeId"],
+                    &["parent_name", "parentName"],
                 )?;
                 let index = obj
                     .get("index")
                     .and_then(Value::as_u64)
-                    .ok_or_else(|| format!("operations[{idx}] (move_node) requires 'index'"))?
+                    .ok_or_else(|| format!("operations[{idx}] (move_node) requires integer 'index'"))?
                     as usize;
                 edits.push(Edit::MoveNode {
                     node,
@@ -753,6 +806,50 @@ fn parse_text_patches(patches: &[Value]) -> Result<Vec<TextPatch>, String> {
     Ok(out)
 }
 
+/// Plans Rust/RSX text patches for any `Vec<Edit>` (supporting both attribute edits and
+/// child-list edits like `insert_child` / `remove_node` / `move_node` identically to live commit).
+fn plan_rust_edits(
+    session: &DesignerSession,
+    label: &str,
+    edits: Vec<Edit>,
+) -> Result<Vec<TextPatch>, DesignerError> {
+    let rust = session
+        .rust
+        .as_ref()
+        .ok_or_else(|| DesignerError::InvalidEdit("Not a Rust/RSX document".into()))?;
+    if edits.is_empty() {
+        return Ok(Vec::new());
+    }
+    if ferroui_designer_rsx::is_child_list_edit(&edits) {
+        return match rust.plan_child_placement(&session.document, label, edits, None)? {
+            Some((plan, _, _)) => Ok(plan.patches),
+            None => Ok(Vec::new()),
+        };
+    }
+    rust.plan_edit(&session.document, label, edits)
+}
+
+/// Panic-safe RAII guard that suppresses redundant `DesignerSession::changed` bridge events
+/// while `StudioDocumentBridge` emits its richer mutation/undo/redo event after workspace refresh.
+struct SuppressBridgeEventGuard<'a> {
+    session: &'a mut DesignerSession,
+    previous: bool,
+}
+
+impl<'a> SuppressBridgeEventGuard<'a> {
+    fn enter(session: &'a mut DesignerSession) -> Self {
+        let previous = session.suppress_bridge_event;
+        session.suppress_bridge_event = true;
+        Self { session, previous }
+    }
+}
+
+impl Drop for SuppressBridgeEventGuard<'_> {
+    fn drop(&mut self) {
+        self.session.suppress_bridge_event = self.previous;
+    }
+}
+
 impl DocumentBridge for StudioDocumentBridge {
     fn get_document(&self, args: &Value) -> Result<Value, String> {
         let session_rc = self.session()?;
@@ -765,7 +862,7 @@ impl DocumentBridge for StudioDocumentBridge {
         let include_diagnostics = args["include_diagnostics"].as_bool().unwrap_or(true);
 
         let (runtime_to_source, source_to_runtime) = if include_ast || include_bindings {
-            collect_bindings(&session)
+            collect_bindings(&session)?
         } else {
             (BTreeMap::new(), BTreeMap::new())
         };
@@ -841,7 +938,14 @@ impl DocumentBridge for StudioDocumentBridge {
         let session = session_rc
             .try_borrow()
             .map_err(|_| "Designer Studio session is busy".to_owned())?;
-        let limit = args["limit"].as_u64().map(|n| n as usize);
+        let limit = match args.get("limit") {
+            None | Some(Value::Null) => None,
+            Some(v) => Some(
+                v.as_u64()
+                    .filter(|n| *n > 0)
+                    .ok_or("limit must be a positive integer")? as usize,
+            ),
+        };
         let snapshot = session.history_snapshot();
         Ok(history_json(&snapshot, limit))
     }
@@ -851,24 +955,68 @@ impl DocumentBridge for StudioDocumentBridge {
         let session = session_rc
             .try_borrow()
             .map_err(|_| "Designer Studio session is busy".to_owned())?;
-        let filter_runtime = args["node_id"].as_u64();
-        let filter_source = args["source_id"].as_u64();
-
-        let (diffs, edits) = harvest_runtime_diffs(&session, filter_runtime, filter_source);
-        let preview = if edits.is_empty() || session.uses_rust_source() {
-            None
-        } else {
-            session
-                .document
-                .preview_transact(Transaction::new("Sync runtime changes", edits.clone()))
-                .ok()
+        let filter_runtime = match args.get("node_id") {
+            None | Some(Value::Null) => None,
+            Some(v) => Some(
+                v.as_u64()
+                    .filter(|n| *n > 0)
+                    .ok_or("node_id must be a positive integer")?,
+            ),
         };
-        let unified_diff = preview
-            .as_ref()
-            .map(|p| p.unified_diff.clone())
-            .unwrap_or_default();
+        let filter_source = match args.get("source_id") {
+            None | Some(Value::Null) => None,
+            Some(v) => Some(
+                v.as_u64()
+                    .ok_or("source_id must be an integer")?,
+            ),
+        };
+        let include_unchanged = args["include_unchanged"].as_bool().unwrap_or(false);
 
-        let differences: Vec<Value> = diffs
+        let harvested = harvest_runtime_diffs(
+            &session,
+            filter_runtime,
+            filter_source,
+            include_unchanged,
+        )?;
+        let (unified_diff, preview_json) = if harvested.edits.is_empty() {
+            (String::new(), Value::Null)
+        } else if session.uses_rust_source() {
+            match plan_rust_edits(&session, "Sync runtime changes", harvested.edits.clone())
+                .and_then(|patches| TextPatch::apply_all(session.authored_source(), patches))
+            {
+                Ok(resulting) => {
+                    let unified = format_unified_diff(
+                        session.authored_source(),
+                        &resulting,
+                        session.document_uri(),
+                    );
+                    (
+                        unified,
+                        json!({
+                            "resulting_source": resulting,
+                        }),
+                    )
+                }
+                Err(_) => (String::new(), Value::Null),
+            }
+        } else {
+            match session
+                .document
+                .preview_transact(Transaction::new("Sync runtime changes", harvested.edits.clone()))
+            {
+                Ok(p) => (
+                    p.unified_diff,
+                    json!({
+                        "change": changeset_json(&p.change),
+                        "resulting_source": p.resulting_source,
+                    }),
+                ),
+                Err(_) => (String::new(), Value::Null),
+            }
+        };
+
+        let differences: Vec<Value> = harvested
+            .diffs
             .into_iter()
             .map(|d| {
                 json!({
@@ -884,19 +1032,35 @@ impl DocumentBridge for StudioDocumentBridge {
             })
             .collect();
 
-        Ok(json!({
+        let mut response = json!({
             "uri": session.document_uri(),
             "revision": session.document.revision(),
             "has_changes": !differences.is_empty(),
             "difference_count": differences.len(),
             "differences": differences,
-            "edits": serde_json::to_value(&edits).unwrap_or(Value::Array(vec![])),
+            "edits": serde_json::to_value(&harvested.edits).unwrap_or(Value::Array(vec![])),
             "unified_diff": unified_diff,
-            "preview": preview.map(|p| json!({
-                "change": changeset_json(&p.change),
-                "resulting_source": p.resulting_source,
-            })),
-        }))
+            "preview": preview_json,
+        });
+        if include_unchanged {
+            let unchanged_json: Vec<Value> = harvested
+                .unchanged
+                .into_iter()
+                .map(|d| {
+                    json!({
+                        "source_id": d.source_id,
+                        "runtime_node_id": d.runtime_node_id,
+                        "type": d.type_name,
+                        "name": d.name,
+                        "property": d.property,
+                        "authored_value": d.authored_value,
+                        "runtime_value": d.runtime_value,
+                    })
+                })
+                .collect();
+            response["unchanged"] = Value::Array(unchanged_json);
+        }
+        Ok(response)
     }
 
     fn apply_diff(&self, args: &Value) -> Result<Value, String> {
@@ -906,8 +1070,17 @@ impl DocumentBridge for StudioDocumentBridge {
             .filter(|s| !s.trim().is_empty())
             .unwrap_or("Apply transactional diff")
             .to_owned();
-        let expected_revision = args["expected_revision"].as_u64();
-        let dry_run = args["dry_run"].as_bool().unwrap_or(false);
+        let expected_revision = match args.get("expected_revision") {
+            None | Some(Value::Null) => None,
+            Some(v) => Some(
+                v.as_u64()
+                    .ok_or("expected_revision must be a non-negative integer")?,
+            ),
+        };
+        let dry_run = match args.get("dry_run") {
+            None | Some(Value::Null) => false,
+            Some(v) => v.as_bool().ok_or("dry_run must be a boolean")?,
+        };
 
         enum Payload {
             Edits(Vec<Edit>),
@@ -932,19 +1105,26 @@ impl DocumentBridge for StudioDocumentBridge {
                 session.ensure_writable().map_err(|e| e.to_string())?;
             }
 
+            let has_ops = args.get("operations").is_some_and(|v| !v.is_null());
+            let has_edits = args.get("edits").is_some_and(|v| !v.is_null());
+            let has_patches = args.get("patches").is_some_and(|v| !v.is_null());
+            let has_unified = args.get("unified_diff").is_some_and(|v| !v.is_null());
+            let from_runtime = match args.get("from_runtime") {
+                None | Some(Value::Null) => false,
+                Some(v) => v.as_bool().ok_or("from_runtime must be a boolean")?,
+            };
+
             let mut mode_count = 0usize;
-            if args.get("operations").is_some_and(|v| !v.is_null())
-                || args.get("edits").is_some_and(|v| !v.is_null())
-            {
+            if has_ops || has_edits {
                 mode_count += 1;
             }
-            if args.get("patches").is_some_and(|v| !v.is_null()) {
+            if has_patches {
                 mode_count += 1;
             }
-            if args.get("unified_diff").is_some_and(|v| !v.is_null()) {
+            if has_unified {
                 mode_count += 1;
             }
-            if args["from_runtime"].as_bool().unwrap_or(false) {
+            if from_runtime {
                 mode_count += 1;
             }
             if mode_count == 0 {
@@ -960,21 +1140,45 @@ impl DocumentBridge for StudioDocumentBridge {
                 );
             }
 
-            if args["from_runtime"].as_bool().unwrap_or(false) {
-                let (_, edits) =
-                    harvest_runtime_diffs(&session, args["node_id"].as_u64(), args["source_id"].as_u64());
-                Payload::Edits(edits)
-            } else if let Some(diff_str) = args["unified_diff"].as_str() {
+            if from_runtime {
+                let filter_runtime = match args.get("node_id") {
+                    None | Some(Value::Null) => None,
+                    Some(v) => Some(
+                        v.as_u64()
+                            .filter(|n| *n > 0)
+                            .ok_or("node_id must be a positive integer")?,
+                    ),
+                };
+                let filter_source = match args.get("source_id") {
+                    None | Some(Value::Null) => None,
+                    Some(v) => Some(v.as_u64().ok_or("source_id must be an integer")?),
+                };
+                let harvested =
+                    harvest_runtime_diffs(&session, filter_runtime, filter_source, false)?;
+                Payload::Edits(harvested.edits)
+            } else if has_unified {
+                let diff_str = args["unified_diff"]
+                    .as_str()
+                    .ok_or("unified_diff must be a string")?;
                 Payload::UnifiedDiff(diff_str.to_owned())
-            } else if let Some(patches_arr) = args["patches"].as_array() {
+            } else if has_patches {
+                let patches_arr = args["patches"]
+                    .as_array()
+                    .ok_or("patches must be an array")?;
                 Payload::Patches(parse_text_patches(patches_arr)?)
             } else {
                 let mut edits = Vec::new();
-                if let Some(ops) = args["operations"].as_array() {
-                    let (r2s, _) = collect_bindings(&session);
+                if has_ops {
+                    let ops = args["operations"]
+                        .as_array()
+                        .ok_or("operations must be an array")?;
+                    let (r2s, _) = collect_bindings(&session)?;
                     edits.extend(parse_semantic_operations(&session, &r2s, ops)?);
                 }
-                if let Some(raw_edits) = args["edits"].as_array() {
+                if has_edits {
+                    let raw_edits = args["edits"]
+                        .as_array()
+                        .ok_or("edits must be an array")?;
                     for (idx, item) in raw_edits.iter().enumerate() {
                         let edit: Edit = serde_json::from_value(item.clone())
                             .map_err(|e| format!("Invalid edits[{idx}]: {e}"))?;
@@ -993,14 +1197,15 @@ impl DocumentBridge for StudioDocumentBridge {
             let preview = match payload {
                 Payload::Edits(edits) => {
                     if session.uses_rust_source() {
-                        let rust = session.rust.as_ref().expect("rust document");
-                        let patches = rust
-                            .plan_edit(&session.document, &label, edits)
+                        let patches = plan_rust_edits(&session, &label, edits)
                             .map_err(|e| e.to_string())?;
                         let resulting = TextPatch::apply_all(session.authored_source(), patches)
                             .map_err(|e| e.to_string())?;
-                        let unified =
-                            format_unified_diff(session.authored_source(), &resulting, session.document_uri());
+                        let unified = format_unified_diff(
+                            session.authored_source(),
+                            &resulting,
+                            session.document_uri(),
+                        );
                         let proposed = if resulting == session.authored_source() {
                             current_rev
                         } else {
@@ -1027,8 +1232,11 @@ impl DocumentBridge for StudioDocumentBridge {
                     if session.uses_rust_source() {
                         let resulting = TextPatch::apply_all(session.authored_source(), patches)
                             .map_err(|e| e.to_string())?;
-                        let unified =
-                            format_unified_diff(session.authored_source(), &resulting, session.document_uri());
+                        let unified = format_unified_diff(
+                            session.authored_source(),
+                            &resulting,
+                            session.document_uri(),
+                        );
                         let proposed = if resulting == session.authored_source() {
                             current_rev
                         } else {
@@ -1055,8 +1263,11 @@ impl DocumentBridge for StudioDocumentBridge {
                             .map_err(|e| e.to_string())?;
                         let resulting = TextPatch::apply_all(session.authored_source(), patches)
                             .map_err(|e| e.to_string())?;
-                        let unified =
-                            format_unified_diff(session.authored_source(), &resulting, session.document_uri());
+                        let unified = format_unified_diff(
+                            session.authored_source(),
+                            &resulting,
+                            session.document_uri(),
+                        );
                         let proposed = if resulting == session.authored_source() {
                             current_rev
                         } else {
@@ -1095,68 +1306,67 @@ impl DocumentBridge for StudioDocumentBridge {
             let mut session_guard = session_rc
                 .try_borrow_mut()
                 .map_err(|_| "Designer Studio session is busy".to_owned())?;
-            let prev_suppress = session_guard.suppress_bridge_event;
-            session_guard.suppress_bridge_event = true;
-            let before_source = session_guard.authored_source().to_owned();
-            let result: Result<ChangeSet, String> = (|| {
-                match payload {
-                    Payload::Edits(edits) => {
-                        if let Some(expected) = expected_revision {
-                            session_guard
-                                .apply_at(expected, label.clone(), edits)
-                                .map_err(|e| e.to_string())
-                        } else {
-                            session_guard
-                                .apply(label.clone(), edits)
-                                .map_err(|e| e.to_string())
-                        }
+            let guard = SuppressBridgeEventGuard::enter(&mut session_guard);
+            let before_source = guard.session.authored_source().to_owned();
+            let change = match payload {
+                Payload::Edits(edits) => {
+                    if let Some(expected) = expected_revision {
+                        guard
+                            .session
+                            .apply_at(expected, label.clone(), edits)
+                            .map_err(|e| e.to_string())?
+                    } else {
+                        guard
+                            .session
+                            .apply(label.clone(), edits)
+                            .map_err(|e| e.to_string())?
                     }
-                    Payload::Patches(patches) => {
-                        session_guard.ensure_writable().map_err(|e| e.to_string())?;
-                        if let Some(expected) = expected_revision {
-                            if expected != session_guard.document.revision() {
-                                return Err(DesignerError::RevisionConflict {
-                                    expected,
-                                    actual: session_guard.document.revision(),
-                                }
-                                .to_string());
-                            }
-                        }
-                        if session_guard.uses_rust_source() {
-                            let next_source =
-                                TextPatch::apply_all(session_guard.authored_source(), patches)
-                                    .map_err(|e| e.to_string())?;
-                            let session_ref = &mut *session_guard;
-                            let update = session_ref
-                                .rust
-                                .as_mut()
-                                .expect("rust document")
-                                .update(&mut session_ref.document, next_source.into(), &label, true)
-                                .map_err(|e| e.to_string())?;
-                            session_ref.changed(true);
-                            Ok(update.change)
-                        } else {
-                            let c = session_guard
-                                .commit_xaml_patches(label.clone(), patches)
-                                .map_err(|e| e.to_string())?;
-                            session_guard.changed(true);
-                            Ok(c)
-                        }
-                    }
-                    Payload::UnifiedDiff(diff_str) => session_guard
-                        .apply_unified_diff(expected_revision, label.clone(), &diff_str)
-                        .map_err(|e| e.to_string()),
                 }
-            })();
-            session_guard.suppress_bridge_event = prev_suppress;
-            let change = result?;
+                Payload::Patches(patches) => {
+                    guard.session.ensure_writable().map_err(|e| e.to_string())?;
+                    if let Some(expected) = expected_revision {
+                        if expected != guard.session.document.revision() {
+                            return Err(DesignerError::RevisionConflict {
+                                expected,
+                                actual: guard.session.document.revision(),
+                            }
+                            .to_string());
+                        }
+                    }
+                    if guard.session.uses_rust_source() {
+                        let next_source =
+                            TextPatch::apply_all(guard.session.authored_source(), patches)
+                                .map_err(|e| e.to_string())?;
+                        let update = guard
+                            .session
+                            .rust
+                            .as_mut()
+                            .expect("rust document")
+                            .update(&mut guard.session.document, next_source.into(), &label, true)
+                            .map_err(|e| e.to_string())?;
+                        guard.session.changed(true);
+                        update.change
+                    } else {
+                        let c = guard
+                            .session
+                            .commit_xaml_patches(label.clone(), patches)
+                            .map_err(|e| e.to_string())?;
+                        guard.session.changed(true);
+                        c
+                    }
+                }
+                Payload::UnifiedDiff(diff_str) => guard
+                    .session
+                    .apply_unified_diff(expected_revision, label.clone(), &diff_str)
+                    .map_err(|e| e.to_string())?,
+            };
             (
                 before_source,
                 change,
-                session_guard.document_uri().to_owned(),
-                session_guard.authored_source().to_owned(),
-                session_guard.history_snapshot(),
-                session_guard.preview_status().clone(),
+                guard.session.document_uri().to_owned(),
+                guard.session.authored_source().to_owned(),
+                guard.session.history_snapshot(),
+                guard.session.preview_status().clone(),
             )
         };
 
@@ -1164,7 +1374,7 @@ impl DocumentBridge for StudioDocumentBridge {
 
         let (r2s, s2r) = {
             let session = session_rc.borrow();
-            collect_bindings(&session)
+            collect_bindings(&session)?
         };
         let unified_diff = format_unified_diff(&before_source, &after_source, &uri);
         let applied = !change.is_empty();
@@ -1203,8 +1413,20 @@ impl DocumentBridge for StudioDocumentBridge {
 
     fn undo(&self, args: &Value) -> Result<Value, String> {
         let session_rc = self.session()?;
-        let steps = args["steps"].as_u64().unwrap_or(1) as usize;
-        let expected_revision = args["expected_revision"].as_u64();
+        let steps = match args.get("steps") {
+            None | Some(Value::Null) => 1usize,
+            Some(v) => v
+                .as_u64()
+                .filter(|n| *n >= 1 && *n <= 256)
+                .ok_or("steps must be an integer between 1 and 256")? as usize,
+        };
+        let expected_revision = match args.get("expected_revision") {
+            None | Some(Value::Null) => None,
+            Some(v) => Some(
+                v.as_u64()
+                    .ok_or("expected_revision must be a non-negative integer")?,
+            ),
+        };
 
         let (before_source, change, uri, after_source, history, preview_status) = {
             let mut session = session_rc
@@ -1219,19 +1441,16 @@ impl DocumentBridge for StudioDocumentBridge {
                     .to_string());
                 }
             }
-            let before_source = session.authored_source().to_owned();
-            let prev_suppress = session.suppress_bridge_event;
-            session.suppress_bridge_event = true;
-            let result = session.undo_steps(steps).map_err(|e| e.to_string());
-            session.suppress_bridge_event = prev_suppress;
-            let change = result?;
+            let guard = SuppressBridgeEventGuard::enter(&mut session);
+            let before_source = guard.session.authored_source().to_owned();
+            let change = guard.session.undo_steps(steps).map_err(|e| e.to_string())?;
             (
                 before_source,
                 change,
-                session.document_uri().to_owned(),
-                session.authored_source().to_owned(),
-                session.history_snapshot(),
-                session.preview_status().clone(),
+                guard.session.document_uri().to_owned(),
+                guard.session.authored_source().to_owned(),
+                guard.session.history_snapshot(),
+                guard.session.preview_status().clone(),
             )
         };
 
@@ -1239,7 +1458,7 @@ impl DocumentBridge for StudioDocumentBridge {
 
         let (r2s, s2r) = {
             let session = session_rc.borrow();
-            collect_bindings(&session)
+            collect_bindings(&session)?
         };
         let unified_diff = format_unified_diff(&before_source, &after_source, &uri);
 
@@ -1270,8 +1489,20 @@ impl DocumentBridge for StudioDocumentBridge {
 
     fn redo(&self, args: &Value) -> Result<Value, String> {
         let session_rc = self.session()?;
-        let steps = args["steps"].as_u64().unwrap_or(1) as usize;
-        let expected_revision = args["expected_revision"].as_u64();
+        let steps = match args.get("steps") {
+            None | Some(Value::Null) => 1usize,
+            Some(v) => v
+                .as_u64()
+                .filter(|n| *n >= 1 && *n <= 256)
+                .ok_or("steps must be an integer between 1 and 256")? as usize,
+        };
+        let expected_revision = match args.get("expected_revision") {
+            None | Some(Value::Null) => None,
+            Some(v) => Some(
+                v.as_u64()
+                    .ok_or("expected_revision must be a non-negative integer")?,
+            ),
+        };
 
         let (before_source, change, uri, after_source, history, preview_status) = {
             let mut session = session_rc
@@ -1286,19 +1517,16 @@ impl DocumentBridge for StudioDocumentBridge {
                     .to_string());
                 }
             }
-            let before_source = session.authored_source().to_owned();
-            let prev_suppress = session.suppress_bridge_event;
-            session.suppress_bridge_event = true;
-            let result = session.redo_steps(steps).map_err(|e| e.to_string());
-            session.suppress_bridge_event = prev_suppress;
-            let change = result?;
+            let guard = SuppressBridgeEventGuard::enter(&mut session);
+            let before_source = guard.session.authored_source().to_owned();
+            let change = guard.session.redo_steps(steps).map_err(|e| e.to_string())?;
             (
                 before_source,
                 change,
-                session.document_uri().to_owned(),
-                session.authored_source().to_owned(),
-                session.history_snapshot(),
-                session.preview_status().clone(),
+                guard.session.document_uri().to_owned(),
+                guard.session.authored_source().to_owned(),
+                guard.session.history_snapshot(),
+                guard.session.preview_status().clone(),
             )
         };
 
@@ -1306,7 +1534,7 @@ impl DocumentBridge for StudioDocumentBridge {
 
         let (r2s, s2r) = {
             let session = session_rc.borrow();
-            collect_bindings(&session)
+            collect_bindings(&session)?
         };
         let unified_diff = format_unified_diff(&before_source, &after_source, &uri);
 

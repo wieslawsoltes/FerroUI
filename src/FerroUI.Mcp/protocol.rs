@@ -197,14 +197,16 @@ impl Session {
                 if !is_known_resource(uri) {
                     return Some(error(id, -32002, "Unknown resource"));
                 }
-                if !self
+                let mut subs = self.subscriptions.lock().unwrap();
+                let was_empty = subs.is_empty();
+                let first_init = !self
                     .event_cursor_initialized
-                    .swap(true, Ordering::AcqRel)
-                {
+                    .swap(true, Ordering::AcqRel);
+                if first_init || was_empty {
                     self.event_cursor
                         .store(RuntimeEvents::latest_sequence(), Ordering::Release);
                 }
-                self.subscriptions.lock().unwrap().insert(uri.to_owned());
+                subs.insert(uri.to_owned());
                 json!({})
             }
             "resources/unsubscribe" => {
@@ -407,7 +409,15 @@ impl Session {
                     STUDIO_HISTORY_URI,
                     TREE_COMBINED_URI,
                     TREE_URI,
+                    TREE_VISUAL_URI,
+                    TREE_LOGICAL_URI,
                 ] {
+                    if subs.contains(studio_uri) && !matched_uris.contains(&studio_uri) {
+                        matched_uris.push(studio_uri);
+                    }
+                }
+            } else if event.kind.starts_with("studio_bridge_") {
+                for studio_uri in [STUDIO_DOCUMENT_URI, STUDIO_HISTORY_URI] {
                     if subs.contains(studio_uri) && !matched_uris.contains(&studio_uri) {
                         matched_uris.push(studio_uri);
                     }

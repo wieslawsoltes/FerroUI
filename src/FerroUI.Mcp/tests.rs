@@ -605,3 +605,70 @@ fn new_resources_and_tools_are_advertised_and_readable() {
     }
 }
 
+#[test]
+fn resubscribe_resets_cursor_and_fans_out_tree_and_bridge_updates() {
+    let _scope = Dispatcher::unit_test_scope();
+    let server = serve(options()).unwrap();
+    let session = initialized(&server.client, protocol::VERSION);
+
+    // Subscribe, then unsubscribe all.
+    let _ = session.handle(
+        &server.client,
+        json!({"jsonrpc":"2.0","id":1,"method":"resources/subscribe","params":{"uri":protocol::STUDIO_HISTORY_URI}}),
+    );
+    let _ = session.handle(
+        &server.client,
+        json!({"jsonrpc":"2.0","id":2,"method":"resources/unsubscribe","params":{"uri":protocol::STUDIO_HISTORY_URI}}),
+    );
+
+    // Event emitted while unsubscribed must NOT be replayed after resubscribing.
+    ferroui_inspect::RuntimeEvents::emit(
+        "document_changed",
+        protocol::STUDIO_DOCUMENT_URI,
+        json!({ "revision": 41, "stale": true }),
+    );
+
+    // Resubscribe to visual tree, logical tree, and studio history.
+    for (id, uri) in [
+        (3, protocol::TREE_VISUAL_URI),
+        (4, protocol::TREE_LOGICAL_URI),
+        (5, protocol::STUDIO_HISTORY_URI),
+    ] {
+        let resp = session
+            .handle(
+                &server.client,
+                json!({"jsonrpc":"2.0","id":id,"method":"resources/subscribe","params":{"uri":uri}}),
+            )
+            .unwrap();
+        assert!(resp.get("error").is_none());
+    }
+    assert!(
+        session.drain_resource_updates().is_empty(),
+        "stale events emitted while unsubscribed should not replay"
+    );
+
+    // Emit fresh document_changed and studio_bridge_detached events and verify fanout.
+    ferroui_inspect::RuntimeEvents::emit(
+        "document_changed",
+        protocol::STUDIO_DOCUMENT_URI,
+        json!({ "revision": 42 }),
+    );
+    ferroui_inspect::RuntimeEvents::emit(
+        "studio_bridge_detached",
+        protocol::STUDIO_DOCUMENT_URI,
+        json!({ "bridgeId": 9 }),
+    );
+
+    let updates = session.drain_resource_updates();
+    let has = |uri: &str, kind: &str| {
+        updates
+            .iter()
+            .any(|m| m["params"]["uri"] == uri && m["params"]["_meta"]["kind"] == kind)
+    };
+    assert!(has(protocol::TREE_VISUAL_URI, "document_changed"));
+    assert!(has(protocol::TREE_LOGICAL_URI, "document_changed"));
+    assert!(has(protocol::STUDIO_HISTORY_URI, "document_changed"));
+    assert!(has(protocol::STUDIO_HISTORY_URI, "studio_bridge_detached"));
+}
+
+

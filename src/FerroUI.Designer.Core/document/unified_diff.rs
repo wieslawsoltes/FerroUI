@@ -369,6 +369,7 @@ pub fn parse_unified_diff(source: &str, diff: &str) -> Result<Vec<TextPatch>, De
     }
 
     let source_lines = split_lines(source);
+    let source_has_crlf = source_lines.iter().any(|l| l.body.ends_with('\r'));
     let diff_lines: Vec<&str> = diff.split('\n').collect();
     // Ignore a single trailing empty element produced by a final '\n'.
     let total_lines = if diff.ends_with('\n') && !diff_lines.is_empty() {
@@ -395,11 +396,17 @@ pub fn parse_unified_diff(source: &str, diff: &str) -> Result<Vec<TextPatch>, De
             let mut seen_new = 0usize;
 
             while cursor < total_lines {
-                let line = diff_lines[cursor];
-                // Stop if we've satisfied the hunk counts and the next line begins a new hunk or header.
+                let raw_line = diff_lines[cursor];
+                // When the target document uses LF line endings, tolerate a diff encoded with CRLF.
+                let line = if !source_has_crlf {
+                    raw_line.strip_suffix('\r').unwrap_or(raw_line)
+                } else {
+                    raw_line
+                };
+                // Stop if we've satisfied the hunk counts and the next line is not a no-newline marker.
                 if seen_old == header.old_count
                     && seen_new == header.new_count
-                    && !line.starts_with("\\ ")
+                    && !line.starts_with('\\')
                 {
                     break;
                 }
@@ -433,12 +440,14 @@ pub fn parse_unified_diff(source: &str, diff: &str) -> Result<Vec<TextPatch>, De
                         )
                     })?;
                     prev.has_newline = false;
-                } else if line.is_empty() && seen_old < header.old_count && seen_new < header.new_count
+                } else if (line.is_empty() || line == "\r")
+                    && seen_old < header.old_count
+                    && seen_new < header.new_count
                 {
                     // Some editors strip the single space on empty context lines.
                     hunk_lines.push(HunkLine {
                         kind: HunkLineKind::Context,
-                        text: "",
+                        text: if line == "\r" { "\r" } else { "" },
                         has_newline: true,
                     });
                     seen_old += 1;

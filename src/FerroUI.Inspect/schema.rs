@@ -125,14 +125,14 @@ pub fn tools() -> Vec<Value> {
     );
     add(
         "simulate_input",
-        "Inject simulated pointer, drag, wheel, keyboard, text, touch, or frame-pump input natively via ferroui-headless (falling back to platform raw input on non-headless windows). Requires allow_input.",
+        "Inject simulated pointer, pointer_leave, drag, wheel, keyboard, text, touch, frame-pump, or batched multi-step sequence input natively via ferroui-headless (falling back to platform raw input on non-headless windows). Requires allow_input.",
         json!({
             "node_id": id,
             "action": {
                 "enum": [
-                    "pointer_move", "pointer_down", "pointer_up", "click", "double_click",
+                    "pointer_move", "pointer_leave", "pointer_down", "pointer_up", "click", "double_click",
                     "drag", "wheel", "scroll", "key_down", "key_up", "key_press", "text",
-                    "touch_down", "touch_move", "touch_up", "touch_cancel", "pump_frame"
+                    "touch_down", "touch_move", "touch_up", "touch_cancel", "pump_frame", "sequence"
                 ]
             },
             "x": { "type": "number" },
@@ -140,6 +140,7 @@ pub fn tools() -> Vec<Value> {
             "to_x": { "type": "number" },
             "to_y": { "type": "number" },
             "steps": { "type": "integer", "minimum": 1, "maximum": 64 },
+            "sequence": { "type": "array", "items": { "type": "object" }, "maxItems": 64 },
             "button": { "enum": ["left", "right", "middle", "xbutton1", "xbutton2"] },
             "delta_x": { "type": "number" },
             "delta_y": { "type": "number" },
@@ -173,6 +174,7 @@ pub fn tools() -> Vec<Value> {
             "quality": { "type": "integer", "minimum": 0, "maximum": 100 },
             "scale": { "type": "number", "minimum": 0.1, "maximum": 4 },
             "clip": { "type": "object" },
+            "window_coordinates": { "type": "boolean" },
             "prefer_live": { "type": "boolean" },
             "allow_fallback": { "type": "boolean" },
             "pump_frame": { "type": "boolean" },

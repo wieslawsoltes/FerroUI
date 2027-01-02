@@ -84,9 +84,10 @@ Through either **Model Context Protocol (MCP)** (`ferroui-mcp`) or the **Chrome 
   - `bounds` when requested
 - **Push notifications**:
   - `ferroui-inspect` maintains a process-wide bounded `RuntimeEvents` ring (1,024 sequenced
-    entries) populated by input injection, framebuffer captures, and Designer Studio document
-    commits/undo/redo (`document_changed`, `document_undone`, `document_redone`, `input_injected`,
-    `framebuffer_captured`).
+    entries) populated by property edits, input injection, framebuffer captures, bridge attach/detach
+    (`studio_bridge_attached`, `studio_bridge_detached`), and Designer Studio document
+    commits/undo/redo (`document_changed`, `document_undone`, `document_redone`, `property_changed`,
+    `input_injected`, `framebuffer_captured`).
   - **MCP** advertises `capabilities.resources.subscribe: true` and exposes 9 resources:
     `ferroui://tree`, `ferroui://tree/visual`, `ferroui://tree/logical`, `ferroui://tree/combined`,
     `ferroui://windows`, `ferroui://logs`, `ferroui://events`, `ferroui://studio/document`, and
@@ -104,7 +105,8 @@ Through either **Model Context Protocol (MCP)** (`ferroui-mcp`) or the **Chrome 
 | — | `CSS.getMatchedStylesForNode` | Enriched with `origin` metadata, authored source locations, and populated `inherited` ancestor style entries. |
 
 Password controls (`PasswordChar != '\0'` or `TextInputContentType::Password` / `Pin`) are always
-redacted in tree snapshots, computed properties, style origins, and runtime diff harvesting.
+redacted in tree snapshots, computed properties, style origins, runtime event logs, and runtime diff
+harvesting.
 
 ### 3. Simulated Input via `ferroui-headless`
 
@@ -113,10 +115,11 @@ redacted in tree snapshots, computed properties, style origins, and runtime diff
 | `simulate_input` | `FerroUI.simulateInput` | Dispatches input natively through `ferroui_headless::headless_window_of` (`HeadlessWindowImpl`) and `FerroHeadlessPlatform::force_render_timer_tick` when targeting a headless window (`"backend": "ferroui-headless"`), or falls back to `ITopLevelImpl::input()` (`"backend": "platform-raw-input"`) on non-headless windows. |
 
 Supported `action` values:
-- Pointer: `pointer_move`, `pointer_down`, `pointer_up`, `click`, `double_click`, `drag` (`to_x`, `to_y`, `steps`)
+- Pointer: `pointer_move`, `pointer_leave`, `pointer_down`, `pointer_up`, `click`, `double_click`, `drag` (`to_x`, `to_y`, `steps`)
 - Scroll: `wheel` / `scroll` (`delta_x`, `delta_y`)
 - Keyboard & Text: `key_down`, `key_up`, `key_press`, `text`
 - Touch: `touch_down`, `touch_move`, `touch_up`, `touch_cancel` (`touch_id`)
+- Batched macro: `sequence` (`sequence: [{ action, ... }, ...]`, up to 64 steps, each optionally specifying `node_id` or inheriting the outer target)
 - Rendering: `pump_frame` (`frames`, `update_layout`), or set `pump_frame: true` on any action
 
 Existing `click`, `type_text`, `press_key`, and `scroll` tools also route through
@@ -138,8 +141,9 @@ Capture priority order:
 3. **Explicit fallback** (only when `allow_fallback: true`): Renders into a `RenderTargetBitmap`.
 
 Arguments: `node_id` (optional — crops to child control bounds when non-root), `format`
-(`"png"` | `"jpeg"` | `"rgba8"`), `quality` (0–100), `clip` (`{ x, y, width, height }`),
-`prefer_live` (default `true`), `allow_fallback` (default `true`), `pump_frame` (default `false`),
+(`"png"` | `"jpeg"` | `"rgba8"`), `quality` (0–100), `clip` (`{ x, y, width, height }`, in
+child-local DIPs when `node_id` is a child unless `window_coordinates: true`), `window_coordinates`,
+`prefer_live` (default `true`), `allow_fallback` (default `true`), `pump_frame` (default `true`),
 `timeout_ms`.
 
 Metadata returned alongside base64 `data` (and native MCP image content block for PNG/JPEG):
@@ -153,8 +157,8 @@ Metadata returned alongside base64 `data` (and native MCP image content block fo
 | --- | --- | --- | --- |
 | `studio_document` | `FerroUI.getStudioDocument` | No | Active URI, language, revision, source, AST summary, diagnostics, preview status, and bidirectional `runtime_to_source` / `source_to_runtime` map. |
 | `studio_history` | `FerroUI.getStudioHistory` | No | Complete `undo_stack` (newest-first) and `redo_stack` with monotonic `sequence`, `label`, `delta_bytes`, `can_undo`, `can_redo`, and `limit`. |
-| `studio_diff_runtime` | `FerroUI.diffRuntimeToDocument` | No | Compares live local property values on mapped preview controls against authored XAML attributes (skipping bindings, layout-derived properties, and password text) and returns `differences`, structured `edits`, and a `unified_diff` preview. |
-| `studio_apply_diff` | `FerroUI.applyDocumentDiff` | Only when `dry_run != true` | Applies a single atomic, undoable transaction from any of 5 input modes (`operations`, `edits`, `patches`, `unified_diff`, or `from_runtime: true`), with optional `expected_revision` optimistic lock and `dry_run: true` preview. |
+| `studio_diff_runtime` | `FerroUI.diffRuntimeToDocument` | No | Compares live local property values on mapped preview controls against authored XAML/RSX attributes (skipping bindings, layout-derived properties, and password text) and returns `differences`, optional `unchanged` (when `include_unchanged: true`), structured `edits`, and a `unified_diff` preview. |
+| `studio_apply_diff` | `FerroUI.applyDocumentDiff` | Only when `dry_run != true` | Applies a single atomic, undoable transaction from any of 5 input modes (`operations`, `edits`, `patches`, `unified_diff`, or `from_runtime: true`), with optional `expected_revision` optimistic lock and `dry_run: true` preview (for both XAML and Rust/RSX documents). |
 | `studio_undo` | `FerroUI.undoDocument` | Yes | Atomically undoes `steps` (default `1`) transactions, reloading the live preview and returning the diff and updated history stacks. |
 | `studio_redo` | `FerroUI.redoDocument` | Yes | Atomically redoes `steps` (default `1`) transactions, reloading the live preview and returning the diff and updated history stacks. |
 

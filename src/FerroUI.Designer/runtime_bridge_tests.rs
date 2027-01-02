@@ -333,3 +333,156 @@ fn designer_workspace_auto_registers_document_bridge_for_lifetime() {
     drop(workspace);
     assert!(!has_document_bridge());
 }
+
+#[test]
+fn studio_diff_include_unchanged_and_source_id_parent_targeting() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let (window, session, _guard) = mount_session(SAMPLE_XAML);
+
+    let root_source_id = session.borrow().document().ast().root();
+
+    // 1. include_unchanged: true returns matching authored/runtime local properties.
+    let diff = execute(
+        "studio_diff_runtime",
+        &json!({ "include_unchanged": true }),
+        read_only(),
+    )
+    .unwrap();
+    assert_eq!(
+        diff["has_changes"],
+        false,
+        "unexpected diffs on freshly mounted document: {}",
+        diff["differences"]
+    );
+    let unchanged = diff["unchanged"].as_array().expect("unchanged array");
+    assert!(
+        unchanged.iter().any(|u| u["property"] == "Width" && u["runtime_value"] == "120"),
+        "expected Width=120 in unchanged: {unchanged:?}"
+    );
+
+    // 2. insert_child with `source_id` (and `parent`) resolves AST source IDs rather than runtime IDs!
+    let inserted = execute(
+        "studio_apply_diff",
+        &json!({
+            "label": "Insert via source_id",
+            "operations": [
+                {
+                    "op": "insert_child",
+                    "source_id": root_source_id,
+                    "xaml": "<TextBlock Name=\"AddedBySourceId\" Text=\"OK\" />"
+                }
+            ]
+        }),
+        read_write(),
+    )
+    .unwrap();
+    assert_eq!(inserted["applied"], true);
+    assert!(session
+        .borrow()
+        .authored_source()
+        .contains("Name=\"AddedBySourceId\""));
+
+    window.close();
+}
+
+#[test]
+fn studio_rust_rsx_document_bridge_dry_run_commit_and_undo() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let rsx_source = r#"fn before() {}
+rsx! {
+    StackPanel {
+        TextBlock { name: "RsxTitle", text: "Hello RSX" },
+        Button { name: "RsxBtn", content: "Go", width: 120.0 },
+    }
+}
+fn after() {}"#;
+    let preview_host = ContentControl::new();
+    let window = Window::new();
+    window.set_width(600.0);
+    window.set_height(400.0);
+    window.set_content(Some(Control::boxed(preview_host.clone())));
+    window.show();
+    window.measure(Size::new(600.0, 400.0));
+    window.arrange(Rect::new(0.0, 0.0, 600.0, 400.0));
+    let session = Rc::new(RefCell::new(
+        DesignerSession::with_rust_source(
+            rsx_source,
+            preview_host,
+            "file:///workspace/view.rs".to_owned(),
+        )
+        .expect("valid rsx source"),
+    ));
+    window.measure(Size::new(600.0, 400.0));
+    window.arrange(Rect::new(0.0, 0.0, 600.0, 400.0));
+    session.borrow_mut().refresh_runtime_mapping();
+    Inspector::shared().borrow_mut().register_root(&window);
+    let _guard = DesignerSession::register_document_bridge(&session);
+
+    let doc = execute("studio_document", &json!({}), read_only()).unwrap();
+    assert_eq!(doc["language"], "rust");
+    let initial_rev = doc["revision"].as_u64().expect("initial revision");
+
+    // Dry-run semantic edit on Rust/RSX document previews unified diff without mutating.
+    let dry = execute(
+        "studio_apply_diff",
+        &json!({
+            "label": "Preview RSX width",
+            "dry_run": true,
+            "operations": [
+                { "op": "set_property", "name": "RsxBtn", "property": "Width", "value": "200" }
+            ]
+        }),
+        read_only(),
+    )
+    .unwrap();
+    assert_eq!(dry["applied"], false);
+    assert_eq!(dry["dry_run"], true);
+    assert!(dry["resulting_source"].as_str().unwrap().contains("200"));
+    assert!(dry["unified_diff"].as_str().unwrap().contains("@@"));
+    assert_eq!(session.borrow().document().revision(), initial_rev);
+
+    // Commit semantic edit, verify undo history and undo/redo on RSX.
+    let commit = execute(
+        "studio_apply_diff",
+        &json!({
+            "label": "Update RSX width",
+            "expected_revision": initial_rev,
+            "operations": [
+                { "op": "set_property", "name": "RsxBtn", "property": "Width", "value": "200" }
+            ]
+        }),
+        read_write(),
+    )
+    .unwrap();
+    assert_eq!(commit["applied"], true);
+    assert!(session.borrow().authored_source().contains("200"));
+
+    // Live runtime diff on RSX also produces a unified diff preview.
+    let btn_src_id = session
+        .borrow()
+        .document()
+        .ast()
+        .elements()
+        .find(|n| n.xaml_name() == Some("RsxBtn"))
+        .unwrap()
+        .id;
+    let btn_vis = session
+        .borrow()
+        .preview
+        .visual(btn_src_id)
+        .unwrap()
+        .cast::<Button>()
+        .unwrap();
+    btn_vis.set_width(240.0);
+    let rdiff = execute("studio_diff_runtime", &json!({}), read_only()).unwrap();
+    assert_eq!(rdiff["has_changes"], true);
+    assert!(rdiff["unified_diff"].as_str().unwrap().contains("240"));
+
+    // Undo restores original 120.0.
+    let undone = execute("studio_undo", &json!({ "steps": 1 }), read_write()).unwrap();
+    assert_eq!(undone["history"]["can_redo"], true);
+    assert!(session.borrow().authored_source().contains("120.0"));
+
+    window.close();
+}
+

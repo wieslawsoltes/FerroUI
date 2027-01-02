@@ -74902,6 +74902,18 @@ pub unsafe extern "C" fn ferro_base_render_interface_supports_dawn(out: *mut boo
     })
 }
 
+/// Calls `ferroui_base::platform::render_interface_backend_name` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_render_interface_backend_name(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::platform::render_interface_backend_name();
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IPlatformRenderInterface::create_ellipse_geometry` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_platform_render_interface_create_ellipse_geometry(this: FerroHandle, rect: crate::FerroBaseRect, out: *mut FerroHandle) -> FerroStatus {
@@ -75257,6 +75269,21 @@ pub unsafe extern "C" fn ferro_i_platform_render_interface_supports_regions(this
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformRenderInterface, _>(this, |receiver| {
             let result = ::ferroui_base::platform::IPlatformRenderInterface::supports_regions(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformRenderInterface::backend_name` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_render_interface_backend_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformRenderInterface, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformRenderInterface::backend_name(receiver);
+            buffer.set(result)?;
             Ok(())
         })?;
         Ok(())

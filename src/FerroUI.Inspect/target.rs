@@ -1528,24 +1528,48 @@ impl Target {
         crate::headless_input::simulate_input(target, args)
     }
 
+    /// Prepares a live ProGPU/compositor or headless framebuffer capture for this target while
+    /// validating any optional `node_id` against this target's tree so callers can release outer
+    /// borrows (e.g. CDP `RefCell<Browser>`) before waiting on the compositor.
+    #[doc(hidden)]
+    pub fn prepare_capture_framebuffer(
+        &mut self,
+        args: &Value,
+    ) -> InspectResult<crate::framebuffer::PreparedFramebufferCapture> {
+        let root_top = self.root()?;
+        let mut effective_args = args.clone();
+        match effective_args.get("node_id") {
+            None | Some(Value::Null) => {
+                let root_id = self.inspector.borrow_mut().node_id(&root_top);
+                if let Some(obj) = effective_args.as_object_mut() {
+                    obj.insert("node_id".into(), json!(root_id));
+                }
+            }
+            Some(v) => {
+                let id = v
+                    .as_u64()
+                    .filter(|n| *n > 0)
+                    .ok_or("node_id must be a positive integer")?;
+                let _ = self.element(id)?;
+            }
+        }
+        let mut inspector = self.inspector.borrow_mut();
+        crate::framebuffer::prepare_capture_framebuffer(&mut inspector, &effective_args)
+    }
+
+    /// Executes a prepared framebuffer capture without borrowing `Target` or [`Inspector`].
+    #[doc(hidden)]
+    pub fn run_capture_framebuffer(
+        prepared: crate::framebuffer::PreparedFramebufferCapture,
+    ) -> InspectResult<Value> {
+        crate::framebuffer::run_capture_framebuffer(prepared)
+    }
+
     /// Captures a live ProGPU/compositor or headless framebuffer for this target (or a cropped
     /// child node), releasing the shared [`Inspector`] borrow before waiting for the compositor.
     pub fn capture_framebuffer(&mut self, args: &Value) -> InspectResult<Value> {
-        let root_top = self.root()?;
-        let mut effective_args = args.clone();
-        if effective_args.get("node_id").and_then(Value::as_u64).is_none() {
-            let root_id = self.inspector.borrow_mut().node_id(&root_top);
-            if let Some(obj) = effective_args.as_object_mut() {
-                obj.insert("node_id".into(), json!(root_id));
-            }
-        } else if let Some(id) = effective_args["node_id"].as_u64() {
-            let _ = self.element(id)?;
-        }
-        let prepared = {
-            let mut inspector = self.inspector.borrow_mut();
-            crate::framebuffer::prepare_capture_framebuffer(&mut inspector, &effective_args)?
-        };
-        crate::framebuffer::run_capture_framebuffer(prepared)
+        let prepared = self.prepare_capture_framebuffer(args)?;
+        Self::run_capture_framebuffer(prepared)
     }
 
     pub fn box_model(&mut self, id: NodeId) -> InspectResult<BoxModel> {

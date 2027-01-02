@@ -671,6 +671,14 @@ impl Browser {
                         InspectTarget::run_simulate_input(&target, &args).map_err(Error::from),
                         false,
                     ),
+                    PreparedCommand::CaptureFramebuffer(prepared) => (
+                        InspectTarget::run_capture_framebuffer(prepared).map_err(Error::from),
+                        false,
+                    ),
+                    PreparedCommand::StudioTool { kind, args } => (
+                        crate::protocol::execute_studio_command(kind, &args),
+                        false,
+                    ),
                     PreparedCommand::PageAction {
                         action,
                         args,
