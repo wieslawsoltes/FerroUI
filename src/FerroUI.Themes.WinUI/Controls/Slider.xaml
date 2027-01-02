@@ -170,7 +170,7 @@
       <Setter Property="Template">
         <ControlTemplate>
           <!-- The errors of FerroUI's data validation under the slider (DataValidationErrors.xaml). -->
-          <DataValidationErrors>
+          <DataValidationErrors ClipToBounds="False">
             <Grid Margin="{TemplateBinding Padding}">
               <Border x:Name="FocusBorder"
                       CornerRadius="{DynamicResource ControlCornerRadius}"
@@ -267,7 +267,7 @@
       <Setter Property="Template">
         <ControlTemplate>
           <!-- The errors of FerroUI's data validation under the slider (DataValidationErrors.xaml). -->
-          <DataValidationErrors>
+          <DataValidationErrors ClipToBounds="False">
             <Grid Margin="{TemplateBinding Padding}">
               <Border x:Name="FocusBorder"
                       CornerRadius="{DynamicResource ControlCornerRadius}"
