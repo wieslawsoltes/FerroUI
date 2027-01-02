@@ -6,7 +6,7 @@ use super::W;
 use crate::chars;
 use crate::content::*;
 use crate::props::*;
-use crate::resources::{Resource, Resources};
+use crate::resources::{Resource, Resources, TEXT_FOLDER};
 use crate::Str;
 use ferroui_openxml::units::{half_points, on_off};
 use ferroui_openxml::xml::{decode, Node, Reader, Start};
@@ -202,6 +202,9 @@ impl<'p> Context<'p> {
             if let Some(relationship) = relationships.get(&attribute.value) {
                 let target = if relationship.external {
                     relationship.target.clone()
+                } else if relationship.target.starts_with('#') {
+                    // A place in the document, which is no part.
+                    format!("{TEXT_FOLDER}{}", relationship.target).into()
                 } else {
                     ferroui_openxml::resolve_target(&self.part, &relationship.target).into()
                 };

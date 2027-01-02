@@ -5,7 +5,7 @@ use super::WordCanvas;
 use ferroui_base::input::StandardCursorType;
 use ferroui_base::{Point, Rect};
 use ferroui_word_layout::{HeadingPlace, Locator, ObjectPlace, Reach, TableEdge, TextHit};
-use ferroui_word_model::{Path, StoryId};
+use ferroui_word_model::{Path, Position, StoryId};
 
 /// How near a handle has to be.
 pub(super) const NEAR: f64 = 7.0;
@@ -256,24 +256,24 @@ impl WordCanvas {
             Target::TableEdge(..) => Is::SizeWestEast,
             Target::Column(..) => Is::Arrow,
             Target::Row(..) | Target::Cell(..) | Target::Margin(..) => Is::Arrow,
+            Target::Object(object) if self.is_link(&object.position) => Is::Hand,
             Target::Object(object) if self.is_on_chart_part(object, at) => Is::Arrow,
             Target::Object(object) if self.is_on_node(object, at) => Is::Arrow,
             Target::Object(object) if object.floating => Is::SizeAll,
             Target::Mark(_) if self.is_outline() => Is::SizeAll,
             Target::Object(_) | Target::Control | Target::Mark(_) => Is::Arrow,
-            Target::Text(_, hit) if self.is_on_link(hit) => Is::Hand,
+            Target::Text(_, hit) if hit.inside && self.is_link(&hit.position) => Is::Hand,
             Target::Text(..) => Is::Ibeam,
             Target::Edge(..) | Target::Body | Target::Nothing => Is::Arrow,
         }
     }
 
-    /// The point is on a link that a click follows: one with the key for it held, or any link in a
+    /// Whether a click at a place follows a link: one with the key for it held, or any link in a
     /// document that is only read.
-    fn is_on_link(&self, hit: &TextHit) -> bool {
-        hit.inside
-            && (self.is_read_only() || self.follows_links.get())
+    fn is_link(&self, at: &Position) -> bool {
+        (self.is_read_only() || self.follows_links.get())
             && self
-                .read(|editor| editor.document().link_at(&hit.position).is_some())
+                .read(|editor| editor.document().link_at(at).is_some())
                 .unwrap_or(false)
     }
 }

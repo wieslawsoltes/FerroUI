@@ -9,6 +9,7 @@ mod dialogs;
 mod draw_table;
 mod exchange;
 mod frames;
+mod links;
 mod mailings;
 mod mapping;
 mod objects;

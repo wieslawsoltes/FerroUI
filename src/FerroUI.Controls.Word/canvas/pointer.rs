@@ -179,6 +179,7 @@ impl InputElementImpl for WordCanvas {
     fn on_pointer_exited(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_exited(this, e);
         this.pointer.set(None);
+        this.update_tip(None);
         this.update_heading(None);
         if this.hovered.borrow_mut().take().is_some() {
             this.overlay.invalidate_visual();
@@ -252,6 +253,7 @@ impl WordCanvas {
     }
 
     pub(super) fn press(&self, at: Point, clicks: i32, keys: Keys) {
+        self.update_tip(None);
         self.end_composition();
         if !keys.shift {
             self.extends.set(false);
@@ -295,6 +297,10 @@ impl WordCanvas {
                 self.start_drag(Drag::Cells(story, table, (row, cell)));
             }
             Target::Object(object) => {
+                let follows = clicks <= 1 && (keys.control || self.is_read_only());
+                if follows && self.follow_link(&object.position) {
+                    return;
+                }
                 let adds = (keys.shift || keys.control) && object.floating;
                 let is_part = !adds
                     && (self.press_chart(&object, at, clicks)
@@ -795,10 +801,14 @@ impl WordCanvas {
         if !matches!(&*self.drag.borrow(), Drag::None) {
             return;
         }
-        let cursor = match self.tool().cursor() {
-            Some(cursor) => cursor,
-            None => self.cursor_of(&self.target_at(at), at),
+        let (cursor, target) = match self.tool().cursor() {
+            Some(cursor) => (cursor, None),
+            None => {
+                let target = self.target_at(at);
+                (self.cursor_of(&target, at), Some(target))
+            }
         };
+        self.update_tip(target.as_ref());
         self.set_cursor_type(cursor);
     }
 }

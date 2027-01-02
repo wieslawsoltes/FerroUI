@@ -89,11 +89,11 @@ theorem languages_public_items : ([
   decide
 
 set_option maxRecDepth 20000 in
-/-- `lib.rs`: its 33 items have different names. -/
+/-- `lib.rs`: its 34 items have different names. -/
 theorem lib_public_items : ([
     "generated", "assets", "automation", "canvas", "characters", "charts", "clipboard", "colors",
     "commands", "describe", "diagrams", "dialogs", "equations", "exchange", "files", "flyouts", "languages",
-    "look", "mailing", "menus", "numbers", "panes", "print", "register_types", "rich_text", "ruler",
+    "look", "mailing", "menus", "numbers", "panes", "pdf", "print", "register_types", "rich_text", "ruler",
     "rust_paths", "session", "spelling", "tests", "themes", "typing", "word_editor"] : List String).Nodup := by
   decide
 
@@ -123,10 +123,15 @@ theorem numbers_public_items : ([
     "WordEditor::set_number"] : List String).Nodup := by
   decide
 
+/-- `pdf.rs`: it has one public item. -/
+theorem pdf_public_items : ([
+    "WordSession::pdf"] : List String).Nodup := by
+  decide
+
 /-- `print.rs`: its 5 public items have different names. -/
 theorem print_public_items : ([
-    "PaperFit", "WordPrintOptions", "WordPrintOptions::ticket", "WordSession::print_pages",
-    "WordSession::pdf"] : List String).Nodup := by
+    "PaperFit", "WordPrintOptions", "WordPrintOptions::ticket", "WordPages::layout",
+    "WordSession::print_pages"] : List String).Nodup := by
   decide
 
 /-- `register_types.rs`: its 2 public items have different names. -/

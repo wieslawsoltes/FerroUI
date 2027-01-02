@@ -1237,6 +1237,10 @@ impl Reader {
             "shpinst" | "sp" => {}
             "sn" => self.collect(Target::Info("sn")),
             "sv" => self.collect(Target::Info("sv")),
+            // The link of a shape is the value of a property, in parts.
+            "hl" => {}
+            "hlloc" => self.collect(Target::Info("hlloc")),
+            "hlsrc" => self.collect(Target::Info("hlsrc")),
             "shptxt" | "dptxbxtext" => {
                 if place == Destination::Shape {
                     self.start_story(StoryKind::TextBox, Close::ShapeText);
@@ -1769,6 +1773,11 @@ impl Reader {
                 self.property.0 = text.trim().to_owned();
             }
             Target::Info("sv") => self.end_shape_prop(text),
+            Target::Info(part @ ("hlloc" | "hlsrc")) => {
+                let name = std::mem::replace(&mut self.property.0, part.to_owned());
+                self.end_shape_prop(text);
+                self.property.0 = name;
+            }
             Target::Info(name) => self.set_info(name, text),
             Target::PropName => self.set_info("propname", text),
             Target::PropValue => self.set_info("staticval", text),

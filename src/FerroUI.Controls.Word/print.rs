@@ -13,8 +13,8 @@ use ferroui_controls::{Control, ControlImpl};
 use ferroui_controls_office::SceneTarget;
 use ferroui_drawingml::drawing::Scene;
 use ferroui_printing::{
-    print_to_pdf, IPrintDocumentSource, PageCount, PageMediaSize, PageMediaSizeName,
-    PageOrientation, PageResolution, PrintError, PrintPage, PrintPageRoot, PrintTicket,
+    IPrintDocumentSource, PageCount, PageMediaSize, PageMediaSizeName, PageOrientation, PrintPage,
+    PrintPageRoot, PrintTicket,
 };
 use ferroui_word_layout::{Arrangement, Layout, Markup, PagePainter, PaintOptions};
 use std::cell::RefCell;
@@ -108,9 +108,6 @@ impl VisualImpl for PrintedPage {
     }
 }
 
-/// The pictures of a PDF document are for the screen and for usual printers.
-const PDF_RESOLUTION: PageResolution = PageResolution::uniform(200);
-
 /// The most pixels for an inch that the pictures on a page get. More is not seen.
 const MOST_PIXELS: f64 = 300.0;
 
@@ -118,12 +115,13 @@ const MOST_PIXELS: f64 = 300.0;
 type Made = (usize, PrintTicket, Ref<PrintPageRoot>, Size);
 
 /// The pages of a document for a printer, a preview or a PDF document.
-struct WordPages {
+pub(crate) struct WordPages {
     session: Rc<WordSession>,
     options: WordPrintOptions,
     /// The pages with other changes shown than on the screen.
     own: Option<RefCell<Layout>>,
-    pages: RefCell<Vec<usize>>,
+    /// The pages of the document that are printed.
+    pub pages: RefCell<Vec<usize>>,
     /// A preview asks for a page several times.
     made: RefCell<Option<Made>>,
 }
@@ -149,7 +147,7 @@ fn place(page: Size, paper: Size, fit: PaperFit) -> (Size, f64) {
 }
 
 impl WordPages {
-    fn layout<T>(&self, read: impl FnOnce(&mut Layout, &PagePainter) -> T) -> T {
+    pub fn layout<T>(&self, read: impl FnOnce(&mut Layout, &PagePainter) -> T) -> T {
         self.session.layout(|layout, painter| match &self.own {
             Some(own) => read(&mut own.borrow_mut(), painter),
             None => read(layout, painter),
@@ -244,6 +242,10 @@ impl WordSession {
     /// The pages of the document for a [print job](ferroui_printing::PrintJob) or a
     /// [preview](ferroui_printing::PrintPreview).
     pub fn print_pages(self: &Rc<Self>, options: WordPrintOptions) -> Rc<dyn IPrintDocumentSource> {
+        self.word_pages(options)
+    }
+
+    pub(crate) fn word_pages(self: &Rc<Self>, options: WordPrintOptions) -> Rc<WordPages> {
         let shown = self.view_options().layout;
         let wanted = ferroui_word_layout::Options {
             markup: options.markup.unwrap_or(shown.markup),
@@ -262,17 +264,5 @@ impl WordSession {
             pages: RefCell::default(),
             made: RefCell::default(),
         })
-    }
-
-    /// The document as a PDF document. Text stays text, and every page has its own size.
-    pub fn pdf(self: &Rc<Self>, options: &WordPrintOptions) -> Result<Vec<u8>, PrintError> {
-        let options = WordPrintOptions {
-            fit: PaperFit::PageSize,
-            ..options.clone()
-        };
-        let mut ticket = options.ticket(self);
-        ticket.page_resolution = PDF_RESOLUTION;
-        let title = self.read(|editor| editor.document().core.title.clone());
-        print_to_pdf(self.print_pages(options), &ticket, title.as_deref())
     }
 }

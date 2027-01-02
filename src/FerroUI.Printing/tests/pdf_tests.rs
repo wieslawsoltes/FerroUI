@@ -1,13 +1,13 @@
 //! The PDF writer: the output is parsed back, its text extracted.
 
-use super::pdf_reader::{number_after, reference_after, PdfFile};
+use super::pdf_reader::{number_after, reference_after, references, PdfFile};
 use super::support::{ready, MemoryFile, PlainDocument};
 use crate::pdf::sfnt::FontTables;
 use crate::{
     print_to_pdf, write_pdf_document, IPrintProvider, ManagedPrintProvider, OutputColor, PageBrush, PageClip,
     PageCommand, PageFont, PageGlyph, PageGlyphRun, PageGradientStop, PageGroup, PageImageData, PagePen,
-    PdfDocumentWriter, PdfOptions, PreviewPageCountType, PrintDocument, PrintJob, PrintJobResult, PrintSettings,
-    PrintTicket, RecordedPage,
+    PdfBookmark, PdfDocumentWriter, PdfLink, PdfNavigation, PdfOptions, PdfPlace, PdfTarget, PreviewPageCountType,
+    PrintDocument, PrintJob, PrintJobResult, PrintSettings, PrintTicket, RecordedPage,
 };
 use ferroui_base::media::fonts::testing::TestPlatformTypeface;
 use ferroui_base::media::{
@@ -336,6 +336,67 @@ fn the_writer_lists_what_it_approximates() {
     assert_eq!(1, writer.page_count());
     assert_eq!(&["effect", "gradient stroke"], writer.unsupported());
     PdfFile::parse(writer.finish());
+}
+
+#[test]
+fn links_and_bookmarks_lead_to_their_places() {
+    let typeface = typeface(FontSimulations::None);
+    let mut writer = PdfDocumentWriter::new(PdfOptions {
+        author: Some("A. Author".into()),
+        language: Some("en-US".into()),
+        ..PdfOptions::default()
+    });
+    writer.add_page(&rich_page(&typeface));
+    writer.add_page(&rich_page(&typeface));
+    let link = |page, target| PdfLink { page, area: Rect::new(20.0, 40.0, 100.0, 20.0), target, description: None };
+    let mark = |title: &str, level, page, top| PdfBookmark { title: title.into(), level, place: PdfPlace { page, top } };
+    writer.set_navigation(PdfNavigation {
+        links: vec![
+            PdfLink {
+                description: Some("Reeds (wet)".into()),
+                ..link(0, PdfTarget::Uri("https://example.com/a b?q=\u{e9}".into()))
+            },
+            link(0, PdfTarget::Place(PdfPlace { page: 1, top: 100.0 })),
+            // Pages that were not printed.
+            link(0, PdfTarget::Place(PdfPlace { page: 7, top: 0.0 })),
+            link(5, PdfTarget::Uri("https://example.com".into())),
+        ],
+        bookmarks: vec![
+            mark("One", 1, 0, 0.0),
+            mark("Deep", 3, 0, 40.0),
+            mark("Less deep", 2, 1, 20.0),
+            mark("Lost", 2, 9, 0.0),
+            mark("Two", 1, 1, 1_000.0),
+        ],
+    });
+    let pdf = PdfFile::parse(writer.finish());
+    let pages = pdf.pages();
+
+    let first = pdf.dict(pages[0]);
+    let links = references(&first[first.find("/Annots [").expect("links")..]);
+    assert_eq!(2, links.len(), "{first}");
+    assert!(!pdf.dict(pages[1]).contains("/Annots"));
+    let out = pdf.dict(links[0]);
+    assert!(out.contains("/Subtype /Link /Rect [15 180 90 195]"), "{out}");
+    assert!(out.contains("/URI (https://example.com/a%20b?q=%C3%A9)"), "{out}");
+    assert!(out.contains("/Contents (Reeds \\(wet\\))"), "{out}");
+    let inside = pdf.dict(links[1]);
+    assert!(inside.contains(&format!("/Dest [{} 0 R /XYZ null 150 null]", pages[1])), "{inside}");
+
+    let root = pdf.dict(pdf.root());
+    assert!(root.contains("/Lang (en-US)"), "{root}");
+    let outline = pdf.dict(reference_after(&root, "/Outlines ").unwrap());
+    assert!(outline.contains("/Count 2"), "{outline}");
+    let one = pdf.dict(reference_after(&outline, "/First ").unwrap());
+    let two = pdf.dict(reference_after(&outline, "/Last ").unwrap());
+    assert!(one.contains("/Title (One)") && one.contains("/Count -2"), "{one}");
+    assert_eq!(reference_after(&one, "/Next "), reference_after(&outline, "/Last "));
+    assert!(two.contains("/Title (Two)") && two.contains("/XYZ null 0 null") && !two.contains("/First"), "{two}");
+    let deep = pdf.dict(reference_after(&one, "/First ").unwrap());
+    let less = pdf.dict(reference_after(&one, "/Last ").unwrap());
+    assert!(deep.contains("/Title (Deep)") && less.contains("/Title (Less deep)"), "{deep} {less}");
+    assert_eq!(reference_after(&less, "/Prev "), reference_after(&one, "/First "));
+    assert!(pdf.dict(reference_after(&pdf.trailer(), "/Info ").unwrap()).contains("/Author (A. Author)"));
 }
 
 #[test]

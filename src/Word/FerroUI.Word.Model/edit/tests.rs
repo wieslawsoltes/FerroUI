@@ -1670,6 +1670,83 @@ fn paragraphs_and_rows_move_past_each_other() {
 }
 
 #[test]
+fn pictures_have_links() {
+    let mut editor = editor(&["one", "two", "three"]);
+    editor.set_caret(at(1, 1));
+    let resource = editor.add_picture("image/png", PIXEL);
+    assert!(editor.insert_picture(Picture {
+        resource,
+        svg: None,
+        width: 914_400,
+        height: 914_400,
+        name: "Lake".into(),
+        description: String::new(),
+    }));
+    let place = editor.selected_object().unwrap();
+    assert_eq!(editor.document().link_at(&place), None);
+    assert!(!editor.remove_link() || editor.document().link_at(&place).is_none());
+    let mut link = Hyperlink::to("https://example.com/a#part");
+    link.tooltip = Some("Go there".into());
+    editor.select(Selection::new(place.clone(), place.with_offset(2)));
+    assert!(editor.set_link(&link, None));
+    assert_eq!(
+        text(&editor).matches("example").count(),
+        0,
+        "the text stays"
+    );
+    let same = |document: &Document, link: &Hyperlink| {
+        let (range, found) = document.link_at(&place).unwrap();
+        assert_eq!(range.start, place);
+        let parts = |link: &Hyperlink| {
+            (
+                link.target.clone(),
+                link.anchor.clone(),
+                link.tooltip.clone(),
+            )
+        };
+        assert_eq!(parts(&found), parts(link));
+    };
+    same(editor.document(), &link);
+    same(&reread(&editor), &link);
+
+    // To a place in the document.
+    let target = editor.targets(TargetKind::Bookmark);
+    assert!(target.is_empty());
+    let inside = Hyperlink {
+        anchor: Some("_top".into()),
+        ..Hyperlink::default()
+    };
+    assert!(editor.set_link(&inside, None));
+    same(editor.document(), &inside);
+    let again = reread(&editor);
+    same(&again, &inside);
+
+    // All links of the text in their order.
+    editor.set_caret(at(0, 0));
+    editor.select(Selection::new(at(0, 0), at(0, 3)));
+    editor.set_link(&link, None);
+    editor.set_caret(at(2, 5));
+    editor.insert_field("HYPERLINK \"https://example.com/field\"", "field");
+    let links = editor.document().links(StoryId::BODY);
+    let starts: Vec<u32> = links
+        .iter()
+        .map(|(range, _)| range.start.path.block)
+        .collect();
+    assert_eq!(starts, [0, 1, 2]);
+    assert_eq!(
+        links[2].1.target.as_deref(),
+        Some("https://example.com/field")
+    );
+    assert_eq!(editor.document().text_of(&links[2].0), "field");
+
+    editor.select(Selection::new(place.clone(), place.with_offset(2)));
+    assert!(editor.remove_link());
+    assert_eq!(editor.document().link_at(&place), None);
+    assert!(editor.undo());
+    same(editor.document(), &inside);
+}
+
+#[test]
 fn headings_change_their_level() {
     let mut editor = editor(&["Title", "Text"]);
     editor.select(Selection::at(at(0, 0)));

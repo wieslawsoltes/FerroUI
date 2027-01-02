@@ -32,6 +32,11 @@ theorem canvas_text_client_public_items : ([
     "WordTextClient::new"] : List String).Nodup := by
   decide
 
+/-- `canvas/tips.rs`: its 2 items for its own crate have different names. -/
+theorem canvas_tips_public_items : ([
+    "Tip", "WordCanvas::update_tip"] : List String).Nodup := by
+  decide
+
 /-- `canvas/tools.rs`: its 6 public items have different names. -/
 theorem canvas_tools_public_items : ([
     "WordTool", "WordCanvas::tool", "WordCanvas::set_tool", "WordCanvas::tool_changed",
@@ -269,11 +274,6 @@ theorem flyouts_text_public_items : ([
     "style_gallery", "set_color", "color_palette", "highlight_of", "set_highlight", "highlight_gallery",
     "effect_gallery", "underline_gallery", "bullet_gallery", "number_gallery", "outline_gallery",
     "symbol_gallery", "word_art_gallery", "select_story", "equation_gallery", "equation_tiles", "part"] : List String).Nodup := by
-  decide
-
-/-- `panes/changes.rs`: it has one item for its own crate. -/
-theorem panes_changes_public_items : ([
-    "fill"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsWord.PublicItemsPart02

@@ -20,6 +20,7 @@ mod pointer;
 mod tables;
 mod target;
 mod text_client;
+mod tips;
 mod tools;
 mod touch;
 mod view;
@@ -108,6 +109,8 @@ pub struct WordCanvas {
     hovered: RefCell<Option<tables::Hovered>>,
     /// The heading whose triangle is shown, because the pointer is over it.
     heading: RefCell<Option<outline::Heading>>,
+    /// What the tip at the pointer tells about.
+    tip: RefCell<Option<tips::Tip>>,
     /// The picture that is cropped.
     is_cropping: Cell<bool>,
     client: RefCell<Option<Rc<WordTextClient>>>,
@@ -266,6 +269,7 @@ impl WordCanvas {
             follows_links: Cell::new(false),
             extends: Cell::new(false),
             is_read_only: Cell::new(false),
+            tip: RefCell::new(None),
             cursor: Cell::new(None),
             marks: RefCell::default(),
             tool_handlers: Rc::new(HandlerList::new()),

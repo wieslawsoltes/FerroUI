@@ -307,6 +307,36 @@ fn revisions_name_who_and_when() {
 const PNG: &str = "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc000000301010018dd8db00000000049454e44ae426082";
 
 #[test]
+fn pictures_and_shapes_keep_their_links() {
+    let link = r"{\sp{\sn pihlShape}{\sv {\*\hl{\hlfr x}{\hlloc part}{\hlsrc http://example.com/a}}}}{\sp{\sn wzTooltip}{\sv Tip}}";
+    let text = format!(
+        r"{{\*\shppict{{\pict{{\*\picprop{link}}}\picwgoal720\pichgoal720\pngblip {PNG}}}}}{{\shp{{\*\shpinst\shpleft0\shptop0\shpright1000\shpbottom1000{{\sp{{\sn shapeType}}{{\sv 3}}}}{{\sp{{\sn pihlShape}}{{\sv {{\*\hl{{\hlloc there}}}}}}}}}}}}\par"
+    );
+    for document in [of(&text), again(&of(&text))] {
+        let objects = objects(paragraphs(&document)[0]);
+        let links: Vec<_> = objects
+            .iter()
+            .filter_map(|object| match object {
+                Object::Drawing(drawing) => document.drawing_link(drawing),
+                _ => None,
+            })
+            .map(|link| {
+                [link.target, link.anchor, link.tooltip]
+                    .map(|text| text.map(|text| text.to_string()))
+            })
+            .collect();
+        let some = |text: &str| Some(text.to_owned());
+        assert_eq!(
+            links,
+            [
+                [some("http://example.com/a"), some("part"), some("Tip")],
+                [None, some("there"), None],
+            ]
+        );
+    }
+}
+
+#[test]
 fn pictures_are_taken_from_hex_and_from_bytes() {
     let hex = format!(
         r"{{\*\shppict{{\pict\picwgoal1440\pichgoal720\picscalex50\picscaley100\pngblip {PNG}}}}}{{\nonshppict{{\pict\wmetafile8 0102}}}}\par"

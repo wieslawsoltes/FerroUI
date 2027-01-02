@@ -173,6 +173,9 @@ impl Document {
                 link.clone(),
             ));
         }
+        if let Some(found) = self.object_link_at(position) {
+            return Some(found);
+        }
         story.fields_at(position).into_iter().find_map(|field| {
             let code = story.parsed_code(&field);
             let link = Hyperlink::of_code(&code)?;
@@ -405,6 +408,9 @@ impl Editor {
         if !self.can_edit_selection() {
             return false;
         }
+        if let Some(at) = self.selected_object() {
+            return self.link_drawing(&at, Some(link));
+        }
         let known = self.document.link_at(&self.selection.range().start);
         let mut range = self.selection.range();
         if let Some((around, _)) = &known {
@@ -497,6 +503,11 @@ impl Editor {
             return false;
         }
         let mut range = self.selection.range();
+        let object = self.selected_object();
+        let linked = object.filter(|at| self.document.object_link_at(at).is_some());
+        if let Some(at) = linked {
+            return self.link_drawing(&at, None);
+        }
         if range.is_empty() {
             match self.document.link_at(&range.start) {
                 Some((around, _)) => range = around,

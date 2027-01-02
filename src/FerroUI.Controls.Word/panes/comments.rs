@@ -465,7 +465,7 @@ fn initials_of(note: &Note) -> String {
 }
 
 /// The name of an author, who may have given none.
-pub(super) fn author_name(author: &Author) -> &str {
+pub(crate) fn author_name(author: &Author) -> &str {
     if author.name.is_empty() {
         "Author"
     } else {
@@ -474,7 +474,7 @@ pub(super) fn author_name(author: &Author) -> &str {
 }
 
 /// When somebody wrote something, to the minute.
-pub(super) fn date_text(author: &Author) -> Option<String> {
+pub(crate) fn date_text(author: &Author) -> Option<String> {
     struct Names;
     impl DateNames for Names {}
     let date = DateTime::parse(author.date.as_deref()?)?;

@@ -1,5 +1,8 @@
 use crate::Str;
 
+/// Where the part with the text is, which places in the document are relative to.
+pub(crate) const TEXT_FOLDER: &str = "/word/";
+
 /// Something outside of the text that the text refers to: a part of the file (a picture, a
 /// chart) or an address.
 ///

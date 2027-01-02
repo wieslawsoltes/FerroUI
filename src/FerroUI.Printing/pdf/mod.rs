@@ -12,9 +12,11 @@
 //!   of an OpenType font (`FontFile3`), with widths and a ToUnicode map so the text can be
 //!   selected, searched and extracted. Simulated bold and oblique are a stroke and a slant.
 //! - Images are FlateDecode image XObjects with a soft mask for their alpha.
+//! - Links are annotations of their pages, and headings the outline of the document.
 //!
 //! The output is deterministic (no dates), so the same document gives the same bytes.
 
+pub(crate) mod navigation;
 pub(crate) mod sfnt;
 
 use crate::page_recording::{
@@ -25,6 +27,7 @@ use crate::print_ticket::OutputColor;
 use ferroui_base::media::fonts::OpenTypeTag;
 use ferroui_base::media::{Color, FillRule, FontSimulations, GeometryPath, GeometryPathSegment, GradientSpreadMethod, PenLineCap, PenLineJoin};
 use ferroui_base::{Matrix, Point, Rect};
+use navigation::{Page, PdfNavigation};
 use sfnt::{FontMetrics, FontTables};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
@@ -42,6 +45,11 @@ const OBLIQUE_SLANT: f64 = 0.2;
 pub struct PdfOptions {
     /// The title of the document (its information dictionary).
     pub title: Option<String>,
+    pub author: Option<String>,
+    pub subject: Option<String>,
+    pub keywords: Option<String>,
+    /// The language of the text, as in `en-US`, for programs that read it aloud.
+    pub language: Option<String>,
     /// The color of the output: grayscale and monochrome are written in DeviceGray.
     pub output_color: OutputColor,
     /// Whether streams are compressed (FlateDecode). On by default.
@@ -50,7 +58,15 @@ pub struct PdfOptions {
 
 impl Default for PdfOptions {
     fn default() -> Self {
-        Self { title: None, output_color: OutputColor::Color, compress: true }
+        Self {
+            title: None,
+            author: None,
+            subject: None,
+            keywords: None,
+            language: None,
+            output_color: OutputColor::Color,
+            compress: true,
+        }
     }
 }
 
@@ -787,7 +803,8 @@ pub struct PdfDocumentWriter {
     resources: Resources,
     resources_id: u32,
     pages_id: u32,
-    pages: Vec<u32>,
+    pages: Vec<Page>,
+    navigation: PdfNavigation,
     options: PdfOptions,
     unsupported: Vec<&'static str>,
 }
@@ -798,7 +815,21 @@ impl PdfDocumentWriter {
         let mut objects = Objects::new();
         let pages_id = objects.reserve();
         let resources_id = objects.reserve();
-        Self { objects, resources: Resources::default(), resources_id, pages_id, pages: Vec::new(), options, unsupported: Vec::new() }
+        Self {
+            objects,
+            resources: Resources::default(),
+            resources_id,
+            pages_id,
+            pages: Vec::new(),
+            navigation: PdfNavigation::default(),
+            options,
+            unsupported: Vec::new(),
+        }
+    }
+
+    /// Gives the document links and an outline. Those for pages that are not there are left out.
+    pub fn set_navigation(&mut self, navigation: PdfNavigation) {
+        self.navigation = navigation;
     }
 
     /// The number of pages written.
@@ -836,19 +867,8 @@ impl PdfDocumentWriter {
 
         let contents_id = self.objects.reserve();
         self.objects.write_stream(contents_id, "", data.as_bytes(), self.options.compress);
-        let page_id = self.objects.reserve();
-        self.objects.write(
-            page_id,
-            &format!(
-                "<< /Type /Page /Parent {} 0 R /MediaBox [0 0 {} {}] /Resources {} 0 R /Contents {} 0 R >>",
-                self.pages_id,
-                num(width),
-                num(height),
-                self.resources_id,
-                contents_id
-            ),
-        );
-        self.pages.push(page_id);
+        let id = self.objects.reserve();
+        self.pages.push(Page { id, contents: contents_id, width, height });
     }
 
     /// The bytes of the document.
@@ -859,17 +879,38 @@ impl PdfDocumentWriter {
         let dictionary = self.resources.dictionary(&font_ids);
         self.objects.write(self.resources_id, &dictionary);
 
-        let kids: Vec<String> = self.pages.iter().map(|id| format!("{id} 0 R")).collect();
+        for (index, page) in self.pages.iter().enumerate() {
+            let links = self.navigation.write_links(&mut self.objects, &self.pages, index);
+            self.objects.write(
+                page.id,
+                &format!(
+                    "<< /Type /Page /Parent {} 0 R /MediaBox [0 0 {} {}] /Resources {} 0 R /Contents {} 0 R{links} >>",
+                    self.pages_id,
+                    num(page.width),
+                    num(page.height),
+                    self.resources_id,
+                    page.contents
+                ),
+            );
+        }
+        let kids: Vec<String> = self.pages.iter().map(|page| format!("{} 0 R", page.id)).collect();
         self.objects.write(
             self.pages_id,
             &format!("<< /Type /Pages /Kids [{}] /Count {} >>", kids.join(" "), self.pages.len()),
         );
+        let mut more = self.navigation.write_outline(&mut self.objects, &self.pages);
+        if let Some(language) = &self.options.language {
+            let _ = write!(more, " /Lang {}", text_string(language));
+        }
         let catalog = self.objects.reserve();
-        self.objects.write(catalog, &format!("<< /Type /Catalog /Pages {} 0 R >>", self.pages_id));
+        self.objects.write(catalog, &format!("<< /Type /Catalog /Pages {} 0 R{more} >>", self.pages_id));
         let info = self.objects.reserve();
         let mut entries = String::from("<< /Producer (FerroUI)");
-        if let Some(title) = &self.options.title {
-            let _ = write!(entries, " /Title {}", text_string(title));
+        let PdfOptions { title, author, subject, keywords, .. } = &self.options;
+        for (name, text) in [("Title", title), ("Author", author), ("Subject", subject), ("Keywords", keywords)] {
+            if let Some(text) = text {
+                let _ = write!(entries, " /{name} {}", text_string(text));
+            }
         }
         entries.push_str(" >>");
         self.objects.write(info, &entries);

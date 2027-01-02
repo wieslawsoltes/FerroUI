@@ -153,6 +153,13 @@ impl Document {
         found
     }
 
+    /// A story, and the text boxes in it.
+    pub fn with_boxes(&self, story: StoryId) -> Vec<StoryId> {
+        let mut found = Vec::new();
+        self.add_story_with_boxes(story, &mut found);
+        found
+    }
+
     fn add_story_with_boxes(&self, id: StoryId, found: &mut Vec<StoryId>) {
         let Some(story) = self.story(id).filter(|_| !found.contains(&id)) else {
             return;

@@ -15,6 +15,7 @@ mod selection;
 mod spelling;
 mod styles;
 
+pub(crate) use comments::{author_name, date_text};
 pub(crate) use styles::shown_name;
 
 use crate::commands::WordCommand;

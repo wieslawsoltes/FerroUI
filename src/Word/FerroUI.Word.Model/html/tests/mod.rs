@@ -4,7 +4,7 @@ mod programs;
 mod trips;
 
 use super::*;
-use crate::edit::{Editor, Fragment, PasteMode};
+use crate::edit::{Editor, Fragment, PasteMode, Selection};
 use crate::props::*;
 use crate::resolve::{CellFormat, ListCounters, Resolver};
 use crate::tests::{document, paragraphs};
@@ -342,6 +342,22 @@ fn links_lead_out_and_to_places() {
         look(&document, "out").underline.unwrap().kind,
         UnderlineKind::Single
     );
+}
+
+#[test]
+fn linked_pictures_are_links() {
+    let mut editor = Editor::new(of(&format!("<p><img src='{DOT}' width=48 height=24>")));
+    let at = editor.document().drawings(StoryId::BODY)[0].0.clone();
+    editor.select(Selection::new(at.clone(), at.with_offset(1)));
+    let mut link = Hyperlink::to("https://example.com/a#b");
+    link.tooltip = Some("Tip".into());
+    assert!(editor.set_link(&link, None));
+    let page = write(editor.document(), &Options::default());
+    assert!(
+        page.contains("<a href=\"https://example.com/a#b\" title=\"Tip\""),
+        "{page}"
+    );
+    assert_eq!(outline(&of(&page)), ["<https://example.com/a#b>{drawing}"]);
 }
 
 #[test]

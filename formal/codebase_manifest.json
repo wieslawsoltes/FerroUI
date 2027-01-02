@@ -518,7 +518,7 @@
     {
       "path": "src/FerroUI.Controls.Word",
       "domain": "controlsAndThemes",
-      "fileCount": 124,
+      "fileCount": 127,
       "primaryLaw": "FerroLean.Src.FerroUIControlsWord.Commands.word_shortcuts_are_all_reached"
     },
     {
@@ -1004,7 +1004,7 @@
     {
       "path": "src/FerroUI.Printing",
       "domain": "coreFramework",
-      "fileCount": 62,
+      "fileCount": 63,
       "primaryLaw": "FerroLean.Src.FerroUIPrinting.RootFilesPart01.assets_module_exports_contract"
     },
     {
@@ -1496,7 +1496,7 @@
     {
       "path": "src/Word/FerroUI.Word.Model",
       "domain": "textAndEdit",
-      "fileCount": 158,
+      "fileCount": 159,
       "primaryLaw": "FerroLean.Src.Word.FerroUIWordModel.History.word_step_twice_changes_nothing"
     },
     {

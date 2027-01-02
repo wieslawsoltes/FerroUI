@@ -48,6 +48,20 @@ pub(super) struct Loaded {
     crop: [i32; 4],
     name: String,
     description: String,
+    link: Option<Hyperlink>,
+}
+
+/// The link of a shape or a picture that its properties tell.
+fn link_of(prop: impl Fn(&str) -> Option<String>) -> Option<Hyperlink> {
+    let given = |name: &str| prop(name).filter(|text| !text.trim().is_empty());
+    let (target, anchor) = (given("hlsrc"), given("hlloc"));
+    (target.is_some() || anchor.is_some()).then(|| Hyperlink {
+        target: target.map(Into::into),
+        anchor: anchor.map(Into::into),
+        tooltip: given("wzTooltip").map(Into::into),
+        history: Some(true),
+        ..Hyperlink::default()
+    })
 }
 
 /// A shape while it is read.
@@ -161,12 +175,16 @@ impl Reader {
             crop: valid_crop(crop),
             name: prop("wzName"),
             description: prop("wzDescription"),
+            link: link_of(|name| Some(prop(name))),
         })
     }
 
     /// Adds a picture to the text.
     pub(super) fn add_picture(&mut self, picture: &Loaded) {
-        let drawing = picture_drawing(picture, None);
+        let mut drawing = picture_drawing(picture, None);
+        if let Some(link) = &picture.link {
+            self.document.link_drawing(&mut drawing, Some(link));
+        }
         self.add_object(Object::Drawing(drawing));
     }
 
@@ -225,7 +243,11 @@ impl Reader {
         if !matches!(self.state.place, Destination::Text) {
             return;
         }
-        if let Some(drawing) = shape.whole_drawing() {
+        let link = link_of(|name| shape.prop(name).map(str::to_owned));
+        if let Some(mut drawing) = shape.whole_drawing() {
+            if let Some(link) = &link {
+                self.document.link_drawing(&mut drawing, Some(link));
+            }
             self.add_object(Object::Drawing(drawing));
         }
     }

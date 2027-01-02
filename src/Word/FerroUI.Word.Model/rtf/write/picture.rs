@@ -138,6 +138,30 @@ impl Writer<'_> {
         self.shape_id();
     }
 
+    /// The link of a shape or a picture as its property.
+    fn link_prop(&self, drawing: &Drawing) -> String {
+        let mut out = String::new();
+        let Some(link) = self.document.drawing_link(drawing) else {
+            return out;
+        };
+        out.push_str("{\\sp{\\sn pihlShape}{\\sv {\\*\\hl");
+        for (name, text) in [("hlloc", &link.anchor), ("hlsrc", &link.target)] {
+            if let Some(text) = text {
+                let _ = write!(out, "{{\\{name} ");
+                plain_text(&mut out, text);
+                out.push('}');
+            }
+        }
+        out.push_str("}}}");
+        prop(&mut out, "fIsButton", 1);
+        if let Some(text) = &link.tooltip {
+            out.push_str("{\\sp{\\sn wzTooltip}{\\sv ");
+            plain_text(&mut out, text);
+            out.push_str("}}");
+        }
+        out
+    }
+
     /// The properties of a shape that do not depend on what it is.
     fn common_props(&self, drawing: &Drawing) -> String {
         let mut out = String::new();
@@ -151,6 +175,7 @@ impl Writer<'_> {
                 out.push_str("}}");
             }
         }
+        out.push_str(&self.link_prop(drawing));
         let Some(anchor) = &drawing.anchor else {
             prop(&mut out, "fPseudoInline", 1);
             return out;
@@ -410,8 +435,10 @@ impl Writer<'_> {
                 ("wzName", &drawing.name),
                 ("wzDescription", &drawing.description),
             ];
-            if texts.iter().any(|(_, text)| !text.is_empty()) {
+            let link = self.link_prop(drawing);
+            if !link.is_empty() || texts.iter().any(|(_, text)| !text.is_empty()) {
                 out.push_str("{\\*\\picprop");
+                out.push_str(&link);
                 for (name, text) in texts {
                     if !text.is_empty() {
                         let _ = write!(out, "{{\\sp{{\\sn {name}}}{{\\sv ");

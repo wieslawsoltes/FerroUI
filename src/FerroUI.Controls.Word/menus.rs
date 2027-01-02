@@ -245,13 +245,7 @@ impl WordEditor {
             ));
         }
         menu.push(Entry::Line);
-        if is_on(C::OpenLink) {
-            menu.push(C::OpenLink.into());
-            menu.push(Entry::Named("Edit Link", C::LinkDialog));
-            menu.push(C::RemoveLink.into());
-        } else {
-            menu.push(C::LinkDialog.into());
-        }
+        self.add_link_entries(&mut menu);
         if is_on(C::DeleteComment) {
             menu.push(C::DeleteComment.into());
         } else if !is_caret || session.view_options().shows_comments {
@@ -386,6 +380,18 @@ impl WordEditor {
         }
     }
 
+    fn add_link_entries(&self, menu: &mut Vec<Entry>) {
+        use WordCommand as C;
+        let format = self.canvas().format();
+        if format.is_some_and(|format| self.canvas().state(C::OpenLink, &format).is_enabled) {
+            menu.push(C::OpenLink.into());
+            menu.push(Entry::Named("Edit Link", C::LinkDialog));
+            menu.push(C::RemoveLink.into());
+        } else {
+            menu.push(C::LinkDialog.into());
+        }
+    }
+
     fn add_object_entries(&self, menu: &mut Vec<Entry>) {
         use WordCommand as C;
         let is_picture = self
@@ -445,8 +451,8 @@ impl WordEditor {
             ]),
         ));
         menu.push(Entry::Line);
+        self.add_link_entries(menu);
         menu.extend(commands(&[
-            C::LinkDialog,
             C::CaptionDialog,
             C::AltTextDialog,
             C::ObjectDialog,

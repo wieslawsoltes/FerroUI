@@ -36,6 +36,7 @@ mod mailing;
 mod menus;
 mod numbers;
 mod panes;
+mod pdf;
 mod print;
 mod register_types;
 pub mod rich_text;

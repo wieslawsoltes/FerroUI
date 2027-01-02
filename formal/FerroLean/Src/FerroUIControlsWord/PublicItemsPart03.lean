@@ -8,6 +8,11 @@
 
 namespace FerroLean.Src.FerroUIControlsWord.PublicItemsPart03
 
+/-- `panes/changes.rs`: it has one item for its own crate. -/
+theorem panes_changes_public_items : ([
+    "fill"] : List String).Nodup := by
+  decide
+
 /-- `panes/comments.rs`: its 3 items for its own crate have different names. -/
 theorem panes_comments_public_items : ([
     "fill", "author_name", "date_text"] : List String).Nodup := by

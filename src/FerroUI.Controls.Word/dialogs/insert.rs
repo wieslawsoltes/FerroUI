@@ -47,6 +47,10 @@ pub(super) fn open_link(form: &Rc<Form>) -> bool {
     let session = form.session.clone();
     let (known, shown, in_one) = session.read(|editor| {
         let range = editor.selection().range();
+        if let Some(object) = editor.selected_object() {
+            let known = editor.document().link_at(&object);
+            return (known.map(|(_, link)| link), String::new(), false);
+        }
         let known = editor.document().link_at(&range.start);
         let around = known.as_ref().map_or(&range, |(around, _)| around).clone();
         (

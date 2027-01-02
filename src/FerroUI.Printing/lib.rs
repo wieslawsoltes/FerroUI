@@ -114,7 +114,7 @@ mod xps;
 
 pub use document_paginator::{DocumentPage, DocumentPaginator, PaginatorDocumentSource};
 pub use i_print_provider::{IPrintProvider, IPrintProviderFactory};
-pub use managed_output::{page_png, print_to_file, print_to_pdf, PrintFileFormat};
+pub use managed_output::{page_png, print_to_file, print_to_pdf, print_to_pdf_with, PrintFileFormat};
 pub use managed_print_dialog::{ManagedPrintDialog, MANAGED_PRINT_DIALOG_STRINGS};
 pub use managed_print_provider::ManagedPrintProvider;
 pub use page_rasterizer::{plan_bands, render_page_image, BandRect, PageBand, PageRasterizer, RasterLimits};
@@ -125,6 +125,7 @@ pub use page_recording::{
 };
 pub use page_root::PrintPageRoot;
 pub use page_template::{PageDecorationFactory, PrintPageInfo, PrintPageTemplate};
+pub use pdf::navigation::{PdfBookmark, PdfLink, PdfNavigation, PdfPlace, PdfTarget};
 pub use pdf::{write_pdf_document, PdfDocumentWriter, PdfOptions};
 pub use print_capabilities::{ConflictStatus, PrintCapabilities, PrintTicketSetting, ValidationResult};
 pub use print_document::{

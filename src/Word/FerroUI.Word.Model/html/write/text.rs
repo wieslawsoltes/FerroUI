@@ -94,6 +94,10 @@ pub(super) fn link_targets(document: &Document) -> FxHashSet<Str> {
                     add_targets(&code, &mut targets);
                     code.clear();
                 }
+                if let Some(Object::Drawing(drawing)) = run.content.object().map(|own| &**own) {
+                    let link = document.drawing_link(drawing);
+                    targets.extend(link.and_then(|link| link.anchor));
+                }
                 at = end;
             }
             add_targets(&code, &mut targets);
@@ -493,13 +497,7 @@ impl Writer<'_, '_> {
         true
     }
 
-    fn enter_link(
-        &mut self,
-        link: &Link,
-        look: &Arc<RunProps>,
-        base: &Arc<RunProps>,
-        is_lined: bool,
-    ) -> Arc<RunProps> {
+    fn open_link(&mut self, link: &Link) {
         self.out.push_str("<a href=\"");
         escape(&link.address, &mut self.out);
         self.out.push('"');
@@ -510,6 +508,16 @@ impl Writer<'_, '_> {
                 self.out.push('"');
             }
         }
+    }
+
+    fn enter_link(
+        &mut self,
+        link: &Link,
+        look: &Arc<RunProps>,
+        base: &Arc<RunProps>,
+        is_lined: bool,
+    ) -> Arc<RunProps> {
+        self.open_link(link);
         // Without these browsers show links in their own way.
         self.out.push_str(" style=\"color:");
         let rgb = look.color.and_then(|color| self.resolver.rgb(&color));
@@ -836,7 +844,20 @@ impl Writer<'_, '_> {
                     return;
                 }
                 self.enter(place, revision, link, base, base);
+                // A link cannot have others in it, as the text of a shape could.
+                let own = match link.is_none() && drawing.stories.is_empty() {
+                    true => self.document.drawing_link(drawing),
+                    false => None,
+                };
+                let own = own.as_ref().and_then(link_of_wrap);
+                if let Some(own) = &own {
+                    self.open_link(own);
+                    self.out.push_str(" style=\"text-decoration:none\">");
+                }
                 self.out.push_str(&pictures);
+                if own.is_some() {
+                    self.out.push_str("</a>");
+                }
             }
             Object::Comment { .. }
             | Object::CommentNumber

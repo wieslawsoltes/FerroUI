@@ -117,10 +117,10 @@ theorem edit_fields_public_items : ([
     "Story::field_from", "Story::field_code", "Story::parsed_code"] : List String).Nodup := by
   decide
 
-/-- `edit/find.rs`: its 10 public items have different names. -/
+/-- `edit/find.rs`: its 11 public items have different names. -/
 theorem edit_find_public_items : ([
     "Search", "Replacement", "Found", "Search::new", "Search::is_empty", "Document::shown_stories",
-    "Editor::matches", "Editor::find", "Editor::replace", "Editor::replace_all"] : List String).Nodup := by
+    "Document::with_boxes", "Editor::matches", "Editor::find", "Editor::replace", "Editor::replace_all"] : List String).Nodup := by
   decide
 
 /-- `edit/format.rs`: its 22 public items have different names. -/
@@ -179,6 +179,11 @@ theorem edit_import_public_items : ([
 /-- `edit/items.rs`: its 4 public items have different names. -/
 theorem edit_items_public_items : ([
     "Editor::is_in_item", "Editor::can_remove_item", "Editor::repeat_item", "Editor::remove_item"] : List String).Nodup := by
+  decide
+
+/-- `edit/links.rs`: its 3 public items have different names. -/
+theorem edit_links_public_items : ([
+    "Document::drawing_link", "Document::links", "Document::link_drawing"] : List String).Nodup := by
   decide
 
 /-- `edit/list.rs`: its 17 public items have different names. -/

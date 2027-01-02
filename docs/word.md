@@ -394,7 +394,9 @@ A control that draws its text itself gets the same with `PartsAutomationPeer` an
 ## Printing and PDF
 
 `WordSession::print_pages` gives the pages to `ferroui-printing`, with the page sizes of each
-section. `WordSession::pdf` writes a PDF document with text that can be searched and copied.
+section. `WordSession::pdf` writes a PDF document with text that can be searched and copied. Its
+links, its references and the numbers of its notes can be clicked, its headings are the outline that
+readers show beside the pages, and it has the title, the author and the language of the document.
 `WordPrintOptions` says which pages, and whether changes and comments are shown.
 
 ## How it stays fast
