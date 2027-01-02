@@ -119,6 +119,10 @@ alerts = ["ferroui-desktop?/alerts"]
 # The haptic feedback of the platform for the controls on the desktop and in the browser (#1837,
 # #1838: `ferroui-desktop/haptics`, `ferroui-browser/haptics`). Android and iOS have theirs always.
 haptics = ["ferroui-desktop?/haptics", "ferroui-browser?/haptics"]
+# Opt-in Lean 4 formally verified layout invariants, focus/keyboard routing, state-machine
+# transitions, and proof-generated Rust/XAML bindings (`ferroui-verified`). Off by default.
+verified = ["dep:ferroui-verified"]
+verified-xaml = ["verified", "xaml", "ferroui-verified/xaml"]
 
 [dependencies]
 ferroui-base.workspace = true
@@ -174,6 +178,7 @@ ferrodock-serializer-json = { workspace = true, optional = true }
 ferroui-controls-opengl = { workspace = true, optional = true }
 ferroui-metal = { workspace = true, optional = true }
 ferroui-vulkan = { workspace = true, optional = true }
+ferroui-verified = { workspace = true, optional = true }
 
 # The platforms `desktop` selects among, each on its operating system (as `ferroui-desktop` has them).
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -193,7 +198,7 @@ required-features = ["desktop", "fluent"]
 # docs.rs documents the default features with the libraries that need no more than the host
 # (docs/release.md, section 7).
 [package.metadata.docs.rs]
-features = ["simple", "winui-theme", "xaml", "winui-xaml", "color-picker", "charts", "livecharts", "inking", "repeater", "treedatagrid", "dialogs", "diagnostics", "reactive", "dynamic-data", "reactiveui", "headless", "opengl", "metal", "vulkan", "dock", "dock-reactiveui", "dock-serializer"]
+features = ["simple", "winui-theme", "xaml", "winui-xaml", "color-picker", "charts", "livecharts", "inking", "repeater", "treedatagrid", "dialogs", "diagnostics", "reactive", "dynamic-data", "reactiveui", "headless", "opengl", "metal", "vulkan", "dock", "dock-reactiveui", "dock-serializer", "verified"]
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

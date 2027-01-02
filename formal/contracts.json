@@ -67097,6 +67097,69 @@
       "description": "HostStore generational handle lookup for immutable v1.4 HostDisplayList handles."
     },
     {
+      "id": "src.ferro_ui.facade_verified_opt_in_reexport",
+      "file": "src/FerroUI/lib.rs",
+      "pattern": "#\\[cfg\\(feature = \"verified\"\\)\\]\\s*pub use ferroui_verified as verified;",
+      "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_verified_feature_opt_in",
+      "description": "FerroUI facade re-exports ferroui_verified strictly behind the opt-in verified feature."
+    },
+    {
+      "id": "src.ferro_ui_verified.forbid_unsafe_and_opt_in_xaml",
+      "file": "src/FerroUI.Verified/lib.rs",
+      "pattern": "#!\\[forbid\\(unsafe_code\\)\\]",
+      "law": "FerroLean.Src.FerroUIVerified.Root.verified_crate_modules_and_opt_in_feature_sound",
+      "description": "ferroui-verified enforces #![forbid(unsafe_code)] at crate root."
+    },
+    {
+      "id": "src.ferro_ui_verified.layout_non_overlapping_checker",
+      "file": "src/FerroUI.Verified/layout.rs",
+      "pattern": "pub fn check_non_overlapping\\(rects: &\\[LayoutRect\\]\\) -> Result<NonOverlappingWitness, LayoutViolation>",
+      "law": "FerroLean.Src.FerroUIVerified.LayoutInvariantsPart01.check_non_overlapping_sound_complete",
+      "description": "Sound and complete pairwise non-overlapping layout checker returning a certified witness."
+    },
+    {
+      "id": "src.ferro_ui_verified.layout_dock_grid_wrap_arrange",
+      "file": "src/FerroUI.Verified/layout.rs",
+      "pattern": "pub fn arrange_dock\\([\\s\\S]*?pub fn arrange_grid\\([\\s\\S]*?pub fn arrange_wrap\\(",
+      "law": "FerroLean.Src.FerroUIVerified.LayoutInvariantsPart02.grid_disjoint_cells_non_overlapping",
+      "description": "Verified StackPanel, DockPanel, Grid, and WrapPanel arrangement constructors preserve non-overlap."
+    },
+    {
+      "id": "src.ferro_ui_verified.convergence_bounded_passes",
+      "file": "src/FerroUI.Verified/convergence.rs",
+      "pattern": "pub fn run_convergence<F: Fn\\(u32\\) -> u32>\\(",
+      "law": "FerroLean.Src.FerroUIVerified.LayoutConvergence.cyclic_layout_terminates_within_max_passes",
+      "description": "Measure/Arrange multi-pass convergence terminates within LAYOUT_MAX_PASSES = 10."
+    },
+    {
+      "id": "src.ferro_ui_verified.focus_tab_step_and_key_route",
+      "file": "src/FerroUI.Verified/focus.rs",
+      "pattern": "pub const fn tab_step_index\\([\\s\\S]*?pub fn route_key_event\\([\\s\\S]*?pub const fn remap_progpu_modifiers\\(",
+      "law": "FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.cycle_mode_wraps_never_escapes_and_reversible",
+      "description": "Verified focus navigation modes, IME-safe Tunnel->Bubble key routing, and ProGPU 6-bit modifier involution."
+    },
+    {
+      "id": "src.ferro_ui_verified.state_machine_well_formed_and_orthogonal",
+      "file": "src/FerroUI.Verified/state_machine.rs",
+      "pattern": "pub struct VerifiedCustomMachine[\\s\\S]*?pub struct OrthogonalGroupStateMap[\\s\\S]*?pub const fn visual_transition_score\\(",
+      "law": "FerroLean.Src.FerroUIVerified.StateMachineSpecsPart02.all_verified_state_machines_well_formed",
+      "description": "Verified state-machine runtime checker, orthogonal VisualStateGroup map, and WinUI transition specificity scoring."
+    },
+    {
+      "id": "src.ferro_ui_verified.generated_rust_bindings_provenance",
+      "file": "src/FerroUI.Verified/verified_bindings.rs",
+      "pattern": "pub const CERTIFIED_THEOREMS: &\\[VerifiedTheoremRef\\][\\s\\S]*?pub const ALL_VERIFIED_STATE_MACHINES: &\\[StateMachineDesc\\]",
+      "law": "FerroLean.Src.FerroUIVerified.BindingCodegenPart02.codegen_rust_constants_and_provenance_valid",
+      "description": "Proof-generated Rust constants, theorem provenance catalog, and verified state machine tables."
+    },
+    {
+      "id": "src.ferro_ui_verified.xaml_spec_binder_and_attached_properties",
+      "file": "src/FerroUI.Verified/xaml_bindings.rs",
+      "pattern": "pub struct VerifiedSpec[\\s\\S]*?pub fn register_markup_types\\(\\)[\\s\\S]*?pub struct VerifiedXamlBinder;",
+      "law": "FerroLean.Src.FerroUIVerified.BindingCodegenPart01.codegen_xaml_transitions_closed_under_group_states",
+      "description": "Checked XAML VerifiedSpec attached properties and binder enforcing proof-generated state-machine closure."
+    },
+    {
       "id": "src.ferro_ui_android.standalone_service_accessors",
       "file": "src/Android/FerroUI.Android/android_platform.rs",
       "pattern": "pub fn windowing_platform\\(\\) -> Option<Rc<dyn IWindowingPlatform>>",

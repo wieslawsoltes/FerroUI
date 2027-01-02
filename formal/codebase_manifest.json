@@ -1110,6 +1110,12 @@
       "primaryLaw": "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"
     },
     {
+      "path": "src/FerroUI.Verified",
+      "domain": "coreFramework",
+      "fileCount": 8,
+      "primaryLaw": "FerroLean.Src.FerroUIVerified.Root.verified_crate_modules_and_opt_in_feature_sound"
+    },
+    {
       "path": "src/FerroUI.View",
       "domain": "coreFramework",
       "fileCount": 79,

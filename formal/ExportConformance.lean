@@ -14,6 +14,7 @@ import FerroLean.Src.FerroUIView.AsyncDataStaleImmunity
 import FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors
 import FerroLean.Src.FerroUIView.RootPart01
 import FerroLean.Src.FerroUIAutomation
+import FerroLean.Src.FerroUIVerified
 
 /-!
   # FerroLean Conformance Vector Exporter (`ExportConformance.lean`)
@@ -143,6 +144,31 @@ private def formatJson : String := Id.run do
   let autoAndroidOk := FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.androidBoundsCenter 40 80 160 240
   let autoAndroidInv := FerroLean.Src.FerroUIAutomation.OsDriversBrowserAndMobile.androidBoundsCenter 200 100 50 120
 
+  -- 9. FerroUI.Verified opt-in layout invariants, convergence, focus routing, state machines & bindings
+  let vStackRects := FerroLean.Src.FerroUIVerified.LayoutInvariantsPart01.stackArrangeRects false 8 120 [30, 40, 50]
+  let vDockRects := FerroLean.Src.FerroUIVerified.LayoutInvariantsPart01.dockArrangeRects
+    ⟨0, 0, 400, 300⟩ true [(.top, 400, 40), (.left, 100, 260), (.bottom, 300, 30), (.right, 80, 230), (.left, 10, 10)]
+  let vGridOk := FerroLean.Src.FerroUIVerified.LayoutInvariantsPart01.rectDisjointBool
+    (FerroLean.Src.FerroUIVerified.LayoutInvariantsPart02.gridCellRect [50, 60] [100, 120] 0 0 1 1)
+    (FerroLean.Src.FerroUIVerified.LayoutInvariantsPart02.gridCellRect [50, 60] [100, 120] 0 1 1 1)
+  let vWrapRects := FerroLean.Src.FerroUIVerified.LayoutInvariantsPart02.wrapArrangeLines 4 6 [[(40, 20), (50, 30)], [(60, 25)]]
+  let vAcyclic := FerroLean.Src.FerroUIVerified.LayoutConvergence.runConvergence (fun _ => 0) ⟨3, 2, 0, 10, 0⟩
+  let vDescent := FerroLean.Src.FerroUIVerified.LayoutConvergence.runConvergence (fun n => n - 1) ⟨2, 1, 0, 10, 0⟩
+  let vCyclic := FerroLean.Src.FerroUIVerified.LayoutConvergence.runConvergence (fun _ => 1) ⟨1, 0, 0, 10, 0⟩
+  let vCycFwd := (FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.tabStepIndex .cycle true 4 (some 3)).getD 999
+  let vCycBwd := (FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.tabStepIndex .cycle false 4 (some 0)).getD 999
+  let vContEnd := (FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.tabStepIndex .contained true 4 (some 3)).isNone
+  let vImeBlocked := FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.routeKeyEvent [⟨1, 9, 0⟩] ⟨true, 9, 0, false, false, true⟩ == .imeProcessed
+  let vModAlt := FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.remapProGpuModifiers 1
+  let vSmCount := FerroLean.Src.FerroUIVerified.StateMachineSpecsPart02.allVerifiedStateMachines.length
+  let vSmWf := FerroLean.Src.FerroUIVerified.StateMachineSpecsPart02.allVerifiedStateMachines.all
+    FerroLean.Src.FerroUIVerified.StateMachineSpecsPart01.isWellFormedSpec
+  let vModalTrap := FerroLean.Src.FerroUIVerified.StateMachineSpecsPart02.modalFocusTrapActive
+    (FerroLean.Src.FerroUIVerified.StateMachineSpecsPart01.runTrace
+      FerroLean.Src.FerroUIVerified.StateMachineSpecsPart02.modalDialogSpec "Closed" ["BeginOpen", "Opened"])
+  let vWizardEnd := FerroLean.Src.FerroUIVerified.StateMachineSpecsPart01.runTrace
+    FerroLean.Src.FerroUIVerified.StateMachineSpecsPart02.wizardFlowSpec "Welcome" ["Next", "Next", "Apply", "ApplySucceeded"]
+
   return "{\n" ++
     "  \"suite\": \"FerroLean\",\n" ++
     "  \"schemaVersion\": 1,\n" ++
@@ -215,6 +241,25 @@ private def formatJson : String := Id.run do
     s!"    \"cdpAllModifiersMask\": {autoCdpAll},\n" ++
     s!"    \"androidBoundsValidOk\": {boolJson autoAndroidOk.isSome},\n" ++
     s!"    \"androidBoundsInvertedRejected\": {boolJson autoAndroidInv.isNone}\n" ++
+    "  },\n" ++
+    "  \"verifiedSpecs\": {\n" ++
+    s!"    \"stackArrangeNonOverlapping\": {boolJson (FerroLean.Src.FerroUIVerified.LayoutInvariantsPart01.checkNonOverlapping vStackRects)},\n" ++
+    s!"    \"dockArrangeNonOverlapping\": {boolJson (FerroLean.Src.FerroUIVerified.LayoutInvariantsPart01.checkNonOverlapping vDockRects)},\n" ++
+    s!"    \"dockArrangeRectCount\": {vDockRects.length},\n" ++
+    s!"    \"gridDisjointNonOverlapping\": {boolJson vGridOk},\n" ++
+    s!"    \"wrapArrangeNonOverlapping\": {boolJson (FerroLean.Src.FerroUIVerified.LayoutInvariantsPart01.checkNonOverlapping vWrapRects)},\n" ++
+    s!"    \"acyclicConvergedPasses\": {vAcyclic.1.passCount},\n" ++
+    s!"    \"descentConvergedPasses\": {vDescent.1.passCount},\n" ++
+    s!"    \"cyclicBudgetExhausted\": {boolJson (vCyclic.2 == .budgetExhausted)},\n" ++
+    s!"    \"cycleWrapForwardFromLast\": {vCycFwd},\n" ++
+    s!"    \"cycleWrapBackwardFromZero\": {vCycBwd},\n" ++
+    s!"    \"containedStopAtEnd\": {boolJson vContEnd},\n" ++
+    s!"    \"imeBlocksNavigation\": {boolJson vImeBlocked},\n" ++
+    s!"    \"progpuRemapAltToShiftBit\": {vModAlt},\n" ++
+    s!"    \"verifiedStateMachineCount\": {vSmCount},\n" ++
+    s!"    \"allStateMachinesWellFormed\": {boolJson vSmWf},\n" ++
+    s!"    \"modalOpenFocusTrap\": {boolJson vModalTrap},\n" ++
+    s!"    \"wizardCompleteTrace\": \"{vWizardEnd}\"\n" ++
     "  }\n" ++
     "}\n"
 
@@ -225,6 +270,15 @@ private def bindingFiles : List (String × String) := [
   ("formal/dotnet_budgets.json", FerroLean.Bindings.DotNet.Operations.budgets),
   ("formal/style_vectors.txt", FerroLean.Src.FerroUIBase.StyleCases.vectors 0 200),
   ("formal/style_handler_vectors.txt", FerroLean.Src.FerroUIBase.StyleHandlerCases.vectors 0 300 3)]
+
+/-- Checked Rust & XAML bindings generated directly from kernel-verified `FerroUIVerified` proofs. -/
+private def verifiedBindingFiles : List (String × String) := [
+  ("src/FerroUI.Verified/verified_bindings.rs",
+    FerroLean.Src.FerroUIVerified.BindingCodegenPart02.renderVerifiedBindingsRust),
+  ("src/FerroUI.Verified/xaml/VerifiedStateMachines.xaml",
+    FerroLean.Src.FerroUIVerified.BindingCodegenPart01.renderAllStateMachinesXaml),
+  ("src/FerroUI.Verified/xaml/VerifiedLayoutAndFocus.xaml",
+    FerroLean.Src.FerroUIVerified.BindingCodegenPart01.renderLayoutAndFocusXaml)]
 
 def main (args : List String) : IO UInt32 := do
   let payload := formatJson
@@ -242,6 +296,16 @@ def main (args : List String) : IO UInt32 := do
     match bindingFiles.lookup path with
     | some text => IO.print text; return 0
     | none => IO.eprintln s!"No file {path}"; return 1
+  | ["--verified-bindings", root] =>
+    IO.FS.createDirAll (root ++ "/src/FerroUI.Verified/xaml")
+    for (path, text) in verifiedBindingFiles do
+      IO.FS.writeFile (root ++ "/" ++ path) text
+      IO.println s!"[ferroui-conformance] Wrote {path}"
+    return 0
+  | ["--verified-file", path] =>
+    match verifiedBindingFiles.lookup path with
+    | some text => IO.print text; return 0
+    | none => IO.eprintln s!"No verified file {path}"; return 1
   | ["--styles", first, count] =>
     IO.print (FerroLean.Src.FerroUIBase.StyleCases.vectors (first.toNat?.getD 0) (count.toNat?.getD 0))
     return 0
@@ -255,5 +319,5 @@ def main (args : List String) : IO UInt32 := do
     IO.print payload
     return 0
   | _ =>
-    IO.eprintln "Usage: export_conformance [--write <output-path> | --dotnet <root> | --dotnet-file <path> | --styles <first> <count> | --style-handlers <first> <count> | --dotnet-places]"
+    IO.eprintln "Usage: export_conformance [--write <output-path> | --dotnet <root> | --dotnet-file <path> | --verified-bindings <root> | --verified-file <path> | --styles <first> <count> | --style-handlers <first> <count> | --dotnet-places]"
     return 1

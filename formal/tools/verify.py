@@ -96,7 +96,7 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("css_mirror_style 1 1", "1"),
     ("css_mirror_style 0 14", "-14"),
     ("sfnt_checksum 0", "2981146554"),
-    ("codebase_unit_count", "223"),
+    ("codebase_unit_count", "224"),
     ("web_res_scheme https 0", "1"),
     ("web_res_scheme http 0", "0"),
     ("web_res_scheme http 1", "1"),
@@ -372,6 +372,30 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("auto_android_bounds 200 100 50 120", "none"),
     ("auto_cdp_mods 1 1 0 1", "11"),
     ("auto_golden_yiq 100 150 200 100 150 200", "0"),
+    # FerroUI.Verified layout invariants, convergence, focus/keyboard routing & state-machine oracle vectors
+    ("verified_stack_nonoverlap 1 8 40 20,30,50", "1 3"),
+    ("verified_stack_nonoverlap 0 0 100 10,20,30,40", "1 4"),
+    ("verified_dock_nonoverlap 800 600 1", "1 5"),
+    ("verified_dock_nonoverlap 800 600 0", "1 5"),
+    ("verified_conv_steps 3 2 0", "1 converged"),
+    ("verified_conv_steps 0 0 0", "0 converged"),
+    ("verified_conv_steps 2 0 1", "10 budget_exhausted"),
+    ("verified_tab_step 1 1 3 2", "0"),
+    ("verified_tab_step 1 0 3 0", "2"),
+    ("verified_tab_step 2 1 3 2", "none"),
+    ("verified_tab_step 4 1 3 none", "none"),
+    ("verified_key_route 1 0 0 1", "ime_processed"),
+    ("verified_key_route 0 1 0 1", "handled_in_tunnel"),
+    ("verified_key_route 0 0 0 1", "focus_navigation"),
+    ("verified_progpu_mod 1", "4"),
+    ("verified_progpu_mod 4", "1"),
+    ("verified_progpu_mod 11", "14"),
+    ("verified_sm_step CommonControl Normal PointerEnter", "PointerOver"),
+    ("verified_sm_step CommonControl Disabled PointerPress", "none"),
+    ("verified_sm_step ModalDialog Open BeginClose", "Closing"),
+    ("verified_sm_step AsyncView Submitting Validate", "none"),
+    ("verified_sm_step WizardFlow Welcome Apply", "none"),
+    ("verified_sm_step WizardFlow Review Apply", "Applying"),
 ]
 
 
@@ -441,6 +465,44 @@ def run_boundary_map_check(formal_dir: Path) -> float:
     )
 
 
+VERIFIED_BINDING_FILES: tuple[str, ...] = (
+    "src/FerroUI.Verified/verified_bindings.rs",
+    "src/FerroUI.Verified/xaml/VerifiedStateMachines.xaml",
+    "src/FerroUI.Verified/xaml/VerifiedLayoutAndFocus.xaml",
+)
+
+
+def run_verified_bindings_check(formal_dir: Path) -> float:
+    t0 = time.monotonic()
+    repo_root = formal_dir.parent
+    for rel_path in VERIFIED_BINDING_FILES:
+        proc = subprocess.run(
+            ["lake", "exe", "export_conformance", "--verified-file", rel_path],
+            text=True,
+            capture_output=True,
+            cwd=str(formal_dir),
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(
+                f"export_conformance --verified-file {rel_path} exited with {proc.returncode}: {proc.stderr}"
+            )
+        committed = repo_root / rel_path
+        if not committed.is_file():
+            raise RuntimeError(f"Missing committed proof-generated binding file: {committed}")
+        expected = committed.read_text(encoding="utf-8")
+        if proc.stdout != expected:
+            raise RuntimeError(
+                f"Proof-generated binding drift detected in {rel_path}! "
+                "Re-run: lake exe export_conformance --verified-bindings .."
+            )
+    dt = time.monotonic() - t0
+    print(
+        f"[ferroui-verify] OK verified-bindings "
+        f"({len(VERIFIED_BINDING_FILES)}/{len(VERIFIED_BINDING_FILES)} Rust/XAML bindings zero drift in {dt:.2f}s)"
+    )
+    return dt
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="FerroLean formal verification runner")
     parser.add_argument("--build", action="store_true", help="Build Lean 4 proofs (--wfail)")
@@ -488,6 +550,7 @@ def main() -> int:
             timings.append(("kernel axiom audit", run_step("kernel axiom audit", cmd, formal_dir)))
         if args.all or args.conformance:
             timings.append(("conformance export", run_conformance_check(formal_dir)))
+            timings.append(("verified bindings", run_verified_bindings_check(formal_dir)))
             timings.append(("boundary map", run_boundary_map_check(formal_dir)))
         if args.all or args.contracts:
             timings.append((

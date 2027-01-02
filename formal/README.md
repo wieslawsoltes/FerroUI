@@ -14,8 +14,9 @@ python3 formal/tools/verify.py --all --kernel-check --base-ref origin/main
 # Run independent kernel verification directly
 cd formal && lake build --wfail && lake env leanchecker --fresh FerroLean
 
-# Regenerate deterministic conformance fixtures from verified executable Lean specs
+# Regenerate deterministic conformance fixtures and proof-derived Rust/XAML bindings
 cd formal && lake exe export_conformance --write conformance_vectors.json
+cd formal && lake exe export_conformance --verified-bindings ..
 
 # Run live Rust <-> Lean 4 differential & conformance replay tests
 FERROUI_REQUIRE_LEAN_ORACLE=1 cargo test --locked -p xamlx --lib lean_formal_tests
@@ -23,6 +24,7 @@ FERROUI_REQUIRE_LEAN_ORACLE=1 cargo test --locked -p ferroui-markup-xaml-loader 
 FERROUI_REQUIRE_LEAN_ORACLE=1 cargo test --locked -p ferroui-base --lib lean_formal_tests
 FERROUI_REQUIRE_LEAN_ORACLE=1 cargo test --locked -p ferroui-view --lib lean_formal_tests
 cargo test --locked -p ferroui-edit-core --lib lean_formal_tests
+FERROUI_REQUIRE_LEAN_ORACLE=1 cargo test --locked -p ferroui-verified --features xaml --lib lean_formal_tests
 
 # Clean local Lean and generated report build artifacts
 python3 formal/tools/verify.py --clean
@@ -40,10 +42,10 @@ Formal proofs check mathematical models of FerroUI subsystems; **soundness of th
 2. **Independent Kernel Replay & Full-Environment Axiom Audit (`formal/Audit.lean`, `leanchecker`, `axiom-audit`)**:
    - `Audit.lean` dynamically prints `Lean.versionString`, checks every registered law in `FerroLean.Registry.allLaws`, and sweeps **every** `.thmInfo`, `.defnInfo`, and `.opaqueInfo` declaration in `FerroLean.*` via `Lean.collectAxioms` while rejecting any custom `.axiomInfo`, `sorryAx`, `Lean.trustCompiler`, or `Lean.ofReduceBool`.
    - CI additionally replays the compiled `.olean` environment through the independent bundled `leanchecker` binary and `axiom-audit` (`--allow propext,Classical.choice,Quot.sound`).
-3. **Executable Conformance Fixtures (`formal/ExportConformance.lean` -> `formal/conformance_vectors.json`)**:
-   - Evaluates the kernel-verified executable Lean specifications directly to deterministic JSON fixtures checked for zero drift by `verify.py --conformance` and replayed against live Rust implementations in `cargo test`.
+3. **Executable Conformance Fixtures & Proof-Generated Bindings (`formal/ExportConformance.lean` -> `formal/conformance_vectors.json`, `src/FerroUI.Verified/`)**:
+   - Evaluates the kernel-verified executable Lean specifications directly to deterministic JSON fixtures and checked Rust/XAML bindings (`verified_bindings.rs`, `xaml/VerifiedStateMachines.xaml`, `xaml/VerifiedLayoutAndFocus.xaml`) verified for zero drift by `verify.py --conformance` and replayed against live Rust implementations in `cargo test`.
 4. **Live Rust/C++/TS/WGSL Differential Oracle (`formal/Oracle.lean`)**:
-   - Executes live randomized & edge-case differential suites across Rust (`ferroui-base`, `ferroui-view`, `xamlx`, `ferroui-markup-xaml-loader`), C/C++20 (`ferroui.h` + `ferroui.hpp`), and Browser TypeScript (`softwareRenderTarget.ts`, `resizeHandler.ts`).
+   - Executes live randomized & edge-case differential suites across Rust (`ferroui-base`, `ferroui-view`, `xamlx`, `ferroui-markup-xaml-loader`, `ferroui-verified`), C/C++20 (`ferroui.h` + `ferroui.hpp`), and Browser TypeScript (`softwareRenderTarget.ts`, `resizeHandler.ts`).
 5. **Executable Source Contracts, AST Parity & 100% Coverage/Change-Proof Gates (`formal/contracts.json`, `formal/tools/`)**:
    - `check_contracts.py` anchors comment-stripped and `#[cfg(test)]`-stripped executable source tokens and safety guards directly to audited Lean theorems.
    - `check_shader_coverage.py`, `check_text_stack_coverage.py`, `check_codebase_coverage.py`, `proof_coverage.py`, `api_coverage.py`, `check_ast_constants.py`, `check_naming_and_organization.py`, and `check_change_proof_gate.py` enforce 100% codebase/API/shader/text coverage and proof updates on every shipped change.
@@ -61,6 +63,7 @@ Formal proofs check mathematical models of FerroUI subsystems; **soundness of th
 | **5. Layout Convergence & Idle Resting Release** | `src/FerroUI.Base/layout/layout_manager.rs`, `utilities/resting.rs` | `Src/FerroUIBase/LayoutIdleRelease.lean` | `layout_pass_acyclic_converges_and_cyclic_bounded`, `resting_idle_job_deduplicated_and_drains`, `resting_panic_guard_preserves_remaining_holders`, `reentrant_layout_pass_preserves_queued_flag` | `layoutIdleRelease` -> `ferroui-base::lean_formal_tests::replay_lean_conformance_vectors_base` |
 | **6. Dispatcher Priority & Async Interleaving** | `src/FerroUI.Base/threading/dispatcher_queue.rs`, `dispatcher_operation.rs`, `src/FerroUI.System/task/executor.rs`, `src/FerroUI.View/async_data.rs` | `Src/FerroUISystem/ExecutorRepollProtocol.lean`, `Src/FerroUIBase/DispatcherPriorityAtomicity.lean`, `Src/FerroUIView/AsyncDataStaleImmunity.lean` | `executor_repoll_protocol_lost_wake_free`, `atomic_set_priority_eliminates_starvation_race`, `use_future_stale_completion_immune_and_empty_ready_distinct` | `dispatcherAsyncInterleaving` -> `ferroui-base` & `ferroui-view` `lean_formal_tests` |
 | **7. UTF-16 Rope CRLF Monoid & Arena Anchors** | `src/FerroUI.Edit.Core/utils/rope.rs`, `document/text_anchor_tree.rs`, `document/text_document.rs` | `Src/FerroUIEditCore/RopeCrlfAndArenaAnchors.lean` | `rope_crlf_monoid_homomorphism_exact`, `lazy_anchor_tree_matches_eager_offset_map`, `document_reentrant_rejected_and_end_update_unwind_safe` | `ropeCrlfAndArenaAnchors` -> `ferroui-edit-core::utils::rope::lean_formal_tests::replay_lean_conformance_vectors_edit_core` |
+| **8. Opt-In Verified Layout, Focus, State Machines & Rust/XAML Bindings** ([`docs/verified-specs.md`](../docs/verified-specs.md)) | `src/FerroUI.Verified/*.rs`, `src/FerroUI.Verified/xaml/*.xaml` | `Src/FerroUIVerified/*.lean`, `Interconnected/VerifiedSpecsEndToEndBridge.lean` | `check_non_overlapping_sound_complete`, `cyclic_layout_terminates_within_max_passes`, `cycle_mode_wraps_never_escapes_and_reversible`, `all_verified_state_machines_well_formed`, `codegen_xaml_transitions_closed_under_group_states` | `verifiedSpecs` -> `ferroui-verified::lean_formal_tests` |
 
 ## Directory Layout & Adding Proofs
 

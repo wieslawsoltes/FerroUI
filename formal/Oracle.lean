@@ -761,6 +761,61 @@ private def handleLine (line : String) : String :=
     toString (FerroLean.Src.FerroUIAutomation.GoldenAnnotationVideoReport.yiqSquaredDelta
       (r1.toInt?.getD 0) (g1.toInt?.getD 0) (b1.toInt?.getD 0)
       (r2.toInt?.getD 0) (g2.toInt?.getD 0) (b2.toInt?.getD 0))
+  | ["verified_stack_nonoverlap", horizStr, spacingStr, crossStr, sizesCsv] =>
+    let sizes := parseNatCsv sizesCsv
+    let rects := FerroLean.Src.FerroUIVerified.LayoutInvariantsPart01.stackArrangeRects
+      (horizStr == "1") (spacingStr.toNat?.getD 0) (crossStr.toNat?.getD 0) sizes
+    let ok := FerroLean.Src.FerroUIVerified.LayoutInvariantsPart01.checkNonOverlapping rects
+    s!"{if ok then 1 else 0} {rects.length}"
+  | ["verified_dock_nonoverlap", wStr, hStr, fillStr] =>
+    let container : FerroLean.Src.FerroUIVerified.LayoutInvariantsPart01.LayoutRect :=
+      ⟨0, 0, wStr.toNat?.getD 0, hStr.toNat?.getD 0⟩
+    let rects := FerroLean.Src.FerroUIVerified.LayoutInvariantsPart01.dockArrangeRects
+      container (fillStr == "1")
+      [(.top, 400, 40), (.left, 100, 260), (.bottom, 300, 30), (.right, 80, 230), (.left, 10, 10)]
+    let ok := FerroLean.Src.FerroUIVerified.LayoutInvariantsPart01.checkNonOverlapping rects
+    s!"{if ok then 1 else 0} {rects.length}"
+  | ["verified_conv_steps", dmStr, daStr, cycStr] =>
+    let init : FerroLean.Src.FerroUIVerified.LayoutConvergence.LayoutPassState :=
+      ⟨dmStr.toNat?.getD 0, daStr.toNat?.getD 0, 0, FerroLean.Src.FerroUIVerified.LayoutConvergence.LAYOUT_MAX_PASSES, 0⟩
+    let reDirty : Nat → Nat := if cycStr == "1" then (fun _ => 1) else (fun _ => 0)
+    let (fin, st) := FerroLean.Src.FerroUIVerified.LayoutConvergence.runConvergence reDirty init
+    let stName := match st with
+      | .converged => "converged"
+      | .budgetExhausted => "budget_exhausted"
+      | .invalidConstraint => "invalid_constraint"
+    s!"{fin.passCount} {stName}"
+  | ["verified_tab_step", modeStr, fwdStr, lenStr, curStr] =>
+    let mode := match modeStr.toNat?.getD 0 with
+      | 0 => FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.NavMode.continueMode
+      | 1 => FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.NavMode.cycle
+      | 2 => FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.NavMode.contained
+      | 3 => FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.NavMode.once
+      | 4 => FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.NavMode.noneMode
+      | _ => FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.NavMode.localMode
+    let curOpt := if curStr == "none" then none else some (curStr.toNat?.getD 0)
+    match FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.tabStepIndex mode (fwdStr == "1") (lenStr.toNat?.getD 0) curOpt with
+    | none => "none"
+    | some idx => toString idx
+  | ["verified_key_route", compStr, tunStr, bubStr, navStr] =>
+    let out := FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.routeKeyEvent []
+      ⟨compStr == "1", 9, 0, tunStr == "1", bubStr == "1", navStr == "1"⟩
+    match out with
+    | .imeProcessed => "ime_processed"
+    | .handledInTunnel => "handled_in_tunnel"
+    | .handledInBubble => "handled_in_bubble"
+    | .shortcutInvoked sid => s!"shortcut:{sid}"
+    | .focusNavigationInvoked => "focus_navigation"
+    | .unhandled => "unhandled"
+  | ["verified_progpu_mod", rawStr] =>
+    toString (FerroLean.Src.FerroUIVerified.FocusKeyboardRouting.remapProGpuModifiers (rawStr.toNat?.getD 0))
+  | ["verified_sm_step", specId, stateName, evName] =>
+    match FerroLean.Src.FerroUIVerified.StateMachineSpecsPart02.allVerifiedStateMachines.find? (fun s => s.specId == specId) with
+    | none => "unknown_spec"
+    | some spec =>
+      match FerroLean.Src.FerroUIVerified.StateMachineSpecsPart01.stepSpec spec stateName evName with
+      | none => "none"
+      | some nxt => nxt
   | _ => s!"ERR unknown_command:{line.trimAscii.toString}"
 
 def main : IO Unit := do
