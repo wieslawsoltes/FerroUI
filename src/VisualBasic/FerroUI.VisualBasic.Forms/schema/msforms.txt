@@ -1,0 +1,502 @@
+# The controls of Microsoft Forms 2.0.
+#
+#   enum NAME = MEMBER NUMBER, ...      the members begin with the name unless they begin with "fm"
+#   group NAME                          properties, methods and events of several classes
+#   class NAME NUMBER GUID [DEFAULT]    the number is that in files; the default member
+#   with GROUP, ...
+#   SIGNATURE [= USUAL] [-> AT FIRST] ; CATEGORY [LETTERS]
+#                                       "AT FIRST" is what a control from the toolbox has.
+#                                       o: only to read, r: not while the form is designed, h: hidden
+#   do SIGNATURE                        a method
+#   on SIGNATURE                        an event
+
+library MSForms Microsoft Forms 2.0 Object Library
+
+enum fmAction = Cut 0, Copy 1, Paste 2, DragDrop 3
+enum fmAlignment = Left 0, Right 1
+enum fmBackStyle = Transparent 0, Opaque 1
+enum fmBorderStyle = None 0, Single 1
+enum fmButtonEffect = Flat 0, Sunken 2
+enum fmCycle = AllForms 0, CurrentForm 2
+enum fmDragBehavior = Disabled 0, Enabled 1
+enum fmDragState = Enter 0, Leave 1, Over 2
+enum fmDropButtonStyle = Plain 0, Arrow 1, Ellipsis 2, Reduce 3
+enum fmDropEffect = None 0, Copy 1, Move 2, CopyOrMove 3
+enum fmEnterFieldBehavior = SelectAll 0, RecallSelection 1
+enum fmIMEMode = NoControl 0, On 1, Off 2, Disable 3, Hiragana 4, Katakana 5, KatakanaHalf 6, AlphaFull 7, Alpha 8, HangulFull 9, Hangul 10, HanziFull 11, Hanzi 12
+enum fmLayoutEffect = None 0, Initiate 1, Respond 2
+enum fmListStyle = Plain 0, Option 1
+enum fmMatchEntry = FirstLetter 0, Complete 1, None 2
+enum fmMode = Inherit -2, On -1, Off 0
+enum fmMousePointer = Default 0, Arrow 1, Cross 2, IBeam 3, SizeNESW 6, SizeNS 7, SizeNWSE 8, SizeWE 9, UpArrow 10, HourGlass 11, NoDrop 12, AppStarting 13, Help 14, SizeAll 15, Custom 99
+enum fmMultiSelect = Single 0, Multi 1, Extended 2
+enum fmOrientation = Auto -1, Vertical 0, Horizontal 1
+enum fmPictureAlignment = TopLeft 0, TopRight 1, Center 2, BottomLeft 3, BottomRight 4
+enum fmPicturePosition = LeftTop 0, LeftCenter 1, LeftBottom 2, RightTop 3, RightCenter 4, RightBottom 5, AboveLeft 6, AboveCenter 7, AboveRight 8, BelowLeft 9, BelowCenter 10, BelowRight 11, Center 12
+enum fmPictureSizeMode = Clip 0, Stretch 1, Zoom 3
+enum fmRepeatDirection = Horizontal 0, Vertical 1
+enum fmScrollAction = NoChange 0, LineUp 1, LineDown 2, PageUp 3, PageDown 4, Begin 5, End 6, PropertyChange 8, ControlRequest 9, FocusRequest 10
+enum fmScrollBars = None 0, Horizontal 1, Vertical 2, Both 3
+enum fmShowDropButtonWhen = Never 0, Focus 1, Always 2
+enum fmSpecialEffect = Flat 0, Raised 1, Sunken 2, Etched 3, Bump 6
+enum fmStyle = DropDownCombo 0, DropDownList 2
+enum fmTabOrientation = Top 0, Bottom 1, Left 2, Right 3
+enum fmTabStyle = Tabs 0, Buttons 1, None 2
+enum fmTextAlign = Left 1, Center 2, Right 3
+enum fmTransitionEffect = None 0, CoverUp 1, CoverRightUp 2, CoverRight 3, CoverRightDown 4, CoverDown 5, CoverLeftDown 6, CoverLeft 7, CoverLeftUp 8, PushUp 9, PushRight 10, PushDown 11, PushLeft 12
+enum fmVerticalScrollBarSide = Right 0, Left 1
+enum fmZOrder = Front 0, Back 1
+
+group Named
+  Name As String ; Misc
+  Parent As Object ; Misc or
+  Tag As String ; Misc
+
+group Control
+  with Named
+  ControlTipText As String ; Misc
+  Height As Single = 0 ; Position
+  HelpContextID As Long = 0 ; Misc
+  LayoutEffect As fmLayoutEffect = 0 ; Misc or
+  Left As Single = 0 ; Position
+  Object As Object ; Misc or
+  OldHeight As Single = 0 ; Position or
+  OldLeft As Single = 0 ; Position or
+  OldTop As Single = 0 ; Position or
+  OldWidth As Single = 0 ; Position or
+  TabIndex As Integer = 0 ; Misc
+  Top As Single = 0 ; Position
+  Visible As Boolean = True ; Behavior
+  Width As Single = 0 ; Position
+  do Move([Left As Variant], [Top As Variant], [Width As Variant], [Height As Variant], [Layout As Variant])
+  do ZOrder([zPosition As Variant])
+  on BeforeDragOver(ByVal Cancel As MSForms.ReturnBoolean, ByVal Data As MSForms.DataObject, ByVal X As Single, ByVal Y As Single, ByVal DragState As MSForms.fmDragState, ByVal Effect As MSForms.ReturnEffect, ByVal Shift As Integer)
+  on BeforeDropOrPaste(ByVal Cancel As MSForms.ReturnBoolean, ByVal Action As MSForms.fmAction, ByVal Data As MSForms.DataObject, ByVal X As Single, ByVal Y As Single, ByVal Effect As MSForms.ReturnEffect, ByVal Shift As Integer)
+  on Error(ByVal Number As Integer, ByVal Description As MSForms.ReturnString, ByVal SCode As Long, ByVal Source As String, ByVal HelpFile As String, ByVal HelpContext As Long, ByVal CancelDisplay As MSForms.ReturnBoolean)
+
+# What a variable for any control has. Its other members are found while the program runs.
+class Control 0 {04598FC6-866C-11CF-AB7C-00AA00C08FCF}
+  with Control, Focus
+
+# What the user can come to with the keyboard.
+group Focus
+  TabStop As Boolean = True ; Behavior
+  do SetFocus()
+  on Enter()
+  on Exit(ByVal Cancel As MSForms.ReturnBoolean)
+
+group Keys
+  on KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
+  on KeyPress(ByVal KeyAscii As MSForms.ReturnInteger)
+  on KeyUp(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
+
+group Mouse
+  MouseIcon As stdole.StdPicture ; Misc
+  MousePointer As fmMousePointer = 0 ; Misc
+  on DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+  on MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+  on MouseMove(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+  on MouseUp(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+
+# A control that a cell or a field can belong to.
+group Bound
+  ControlSource As String ; Data
+  on AfterUpdate()
+  on BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+
+group Font
+  Font As stdole.StdFont ; Font
+  FontBold As Boolean = False ; Font rh
+  FontItalic As Boolean = False ; Font rh
+  FontName As String = "Tahoma" ; Font rh
+  FontSize As Currency = 8.25 ; Font rh
+  FontStrikethru As Boolean = False ; Font rh
+  FontUnderline As Boolean = False ; Font rh
+  FontWeight As Integer = 400 ; Font rh
+
+group Pictured
+  Picture As stdole.StdPicture ; Picture
+  PicturePosition As fmPicturePosition = 7 ; Picture
+
+group Edit
+  do Copy()
+  do Cut()
+  do Paste()
+
+# A surface with controls.
+group Surface
+  with Edit
+  ActiveControl As Control ; Misc or
+  BorderColor As OLE_COLOR = &H80000012 ; Appearance
+  BorderStyle As fmBorderStyle = 0 ; Appearance
+  CanPaste As Boolean = False ; Misc or
+  CanRedo As Boolean = False ; Misc or
+  CanUndo As Boolean = False ; Misc or
+  Caption As String ; Appearance
+  Controls As Controls ; Misc or
+  Cycle As fmCycle = 0 ; Behavior
+  InsideHeight As Single = 0 ; Position or
+  InsideWidth As Single = 0 ; Position or
+  KeepScrollBarsVisible As fmScrollBars = 3 ; Scrolling
+  Picture As stdole.StdPicture ; Picture
+  PictureAlignment As fmPictureAlignment = 2 ; Picture
+  PictureSizeMode As fmPictureSizeMode = 0 ; Picture
+  PictureTiling As Boolean = False ; Picture
+  ScrollBars As fmScrollBars = 0 ; Scrolling
+  ScrollHeight As Single = 0 ; Scrolling
+  ScrollLeft As Single = 0 ; Scrolling
+  ScrollTop As Single = 0 ; Scrolling
+  ScrollWidth As Single = 0 ; Scrolling
+  SpecialEffect As fmSpecialEffect = 0 ; Appearance
+  VerticalScrollBarSide As fmVerticalScrollBarSide = 0 ; Scrolling
+  Zoom As Integer = 100 ; Behavior
+  do RedoAction()
+  do Repaint()
+  do Scroll([xAction As Variant], [yAction As Variant])
+  do SetDefaultTabOrder()
+  do UndoAction()
+  on AddControl(ByVal Control As MSForms.Control)
+  on Layout()
+  on RemoveControl(ByVal Control As MSForms.Control)
+  on Scroll(ByVal ActionX As MSForms.fmScrollAction, ByVal ActionY As MSForms.fmScrollAction, ByVal RequestDx As Single, ByVal RequestDy As Single, ByVal ActualDx As MSForms.ReturnSingle, ByVal ActualDy As MSForms.ReturnSingle)
+  on Zoom(Percent As Integer)
+
+group ButtonColors
+  BackColor As OLE_COLOR = &H8000000F ; Appearance
+  ForeColor As OLE_COLOR = &H80000012 ; Appearance
+
+group WindowColors
+  BackColor As OLE_COLOR = &H80000005 ; Appearance
+  ForeColor As OLE_COLOR = &H80000008 ; Appearance
+
+# The line around a field.
+group Border
+  BorderColor As OLE_COLOR = &H80000006 ; Appearance
+  BorderStyle As fmBorderStyle = 0 ; Appearance
+  SpecialEffect As fmSpecialEffect = 2 ; Appearance
+
+# The part that can be written in.
+group Written
+  with Edit
+  AutoTab As Boolean = False ; Behavior
+  AutoWordSelect As Boolean = True ; Behavior
+  CanPaste As Boolean = False ; Misc or
+  CurLine As Long = 0 ; Misc r
+  CurTargetX As Long = 0 ; Misc or
+  CurX As Long = 0 ; Misc r
+  DragBehavior As fmDragBehavior = 0 ; Behavior
+  EnterFieldBehavior As fmEnterFieldBehavior = 0 ; Behavior
+  HideSelection As Boolean = True ; Behavior
+  LineCount As Long = 0 ; Misc or
+  MaxLength As Long = 0 ; Behavior
+  SelectionMargin As Boolean = True ; Behavior
+  SelLength As Long = 0 ; Misc r
+  SelStart As Long = 0 ; Misc r
+  SelText As String ; Misc r
+  TextLength As Long = 0 ; Misc or
+
+group List
+  BoundColumn As Variant = 1 ; Data
+  Column([pvargColumn As Variant], [pvargIndex As Variant]) As Variant ; Data r
+  ColumnCount As Integer = 1 ; Data
+  ColumnHeads As Boolean = False ; Appearance
+  ColumnWidths As String ; Data
+  List([pvargIndex As Variant], [pvargColumn As Variant]) As Variant ; Data r
+  ListCount As Long = 0 ; Data or
+  ListIndex As Variant = -1 ; Data r
+  ListStyle As fmListStyle = 0 ; Appearance
+  RowSource As String ; Data
+  TextColumn As Variant = -1 ; Data
+  TopIndex As Variant = 0 ; Misc r
+  do AddItem([pvargItem As Variant], [pvargIndex As Variant])
+  do Clear()
+  do RemoveItem(pvargIndex As Variant)
+
+# Check boxes, option buttons and toggle buttons.
+group Choice
+  with Control, Focus, Keys, Mouse, Bound, Font, Pictured, WindowColors
+  BackColor As OLE_COLOR = &H80000005 -> &H8000000F ; Appearance
+  ForeColor As OLE_COLOR = &H80000008 -> &H80000012 ; Appearance
+  Accelerator As String ; Misc
+  Alignment As fmAlignment = 1 ; Appearance
+  AutoSize As Boolean = False ; Behavior
+  BackStyle As fmBackStyle = 1 ; Appearance
+  Caption As String ; Appearance
+  Enabled As Boolean = True ; Behavior
+  GroupName As String ; Misc
+  Locked As Boolean = False ; Behavior
+  SpecialEffect As fmButtonEffect = 2 ; Appearance
+  TextAlign As fmTextAlign = 1 ; Appearance
+  TripleState As Boolean = False ; Behavior
+  Value As Variant -> False ; Data
+  WordWrap As Boolean = True ; Behavior
+  on Change()
+  on Click()
+
+class CheckBox 26 {8BD21D40-EC42-11CE-9E0D-00AA006002F3} Value
+  with Choice
+  Height As Single = 0 -> 18 ; Position
+  Width As Single = 0 -> 108 ; Position
+
+class OptionButton 27 {8BD21D50-EC42-11CE-9E0D-00AA006002F3} Value
+  with Choice
+  Height As Single = 0 -> 18 ; Position
+  Width As Single = 0 -> 108 ; Position
+
+class ToggleButton 28 {8BD21D60-EC42-11CE-9E0D-00AA006002F3} Value
+  with Choice
+  Height As Single = 0 -> 24 ; Position
+  Width As Single = 0 -> 72 ; Position
+  TextAlign As fmTextAlign = 1 -> 2 ; Appearance
+
+class ComboBox 25 {8BD21D30-EC42-11CE-9E0D-00AA006002F3} Value
+  with Control, Focus, Keys, Mouse, Bound, Font, WindowColors, Border, Written, List
+  Height As Single = 0 -> 18 ; Position
+  Width As Single = 0 -> 72 ; Position
+  AutoSize As Boolean = False ; Behavior
+  BackStyle As fmBackStyle = 1 ; Appearance
+  DropButtonStyle As fmDropButtonStyle = 1 ; Appearance
+  Enabled As Boolean = True ; Behavior
+  IMEMode As fmIMEMode = 0 ; Behavior
+  ListRows As Integer = 8 ; Appearance
+  ListWidth As Variant = 0 ; Appearance
+  Locked As Boolean = False ; Behavior
+  MatchEntry As fmMatchEntry = 2 -> 1 ; Behavior
+  MatchFound As Boolean = False ; Misc or
+  MatchRequired As Boolean = False ; Behavior
+  ShowDropButtonWhen As fmShowDropButtonWhen = 0 -> 2 ; Appearance
+  Style As fmStyle = 0 ; Appearance
+  Text As String ; Misc
+  TextAlign As fmTextAlign = 1 ; Appearance
+  Value As Variant ; Data
+  do DropDown()
+  on Change()
+  on Click()
+  on DropButtonClick()
+
+class ListBox 24 {8BD21D20-EC42-11CE-9E0D-00AA006002F3} Value
+  with Control, Focus, Keys, Mouse, Bound, Font, WindowColors, Border, List
+  Height As Single = 0 -> 72 ; Position
+  Width As Single = 0 -> 72 ; Position
+  Enabled As Boolean = True ; Behavior
+  IMEMode As fmIMEMode = 0 ; Behavior
+  IntegralHeight As Boolean = True ; Behavior
+  ListWidth As Variant = 0 ; Appearance h
+  Locked As Boolean = False ; Behavior
+  MatchEntry As fmMatchEntry = 2 -> 0 ; Behavior
+  MultiSelect As fmMultiSelect = 0 ; Behavior
+  Selected(pvargIndex As Variant) As Boolean ; Misc r
+  Text As String ; Misc
+  TextAlign As fmTextAlign = 1 ; Appearance
+  Value As Variant ; Data
+  on Change()
+  on Click()
+
+class TextBox 23 {8BD21D10-EC42-11CE-9E0D-00AA006002F3} Value
+  with Control, Focus, Keys, Mouse, Bound, Font, WindowColors, Border, Written
+  Height As Single = 0 -> 18 ; Position
+  Width As Single = 0 -> 72 ; Position
+  AutoSize As Boolean = False ; Behavior
+  BackStyle As fmBackStyle = 1 ; Appearance
+  DropButtonStyle As fmDropButtonStyle = 1 ; Appearance h
+  Enabled As Boolean = True ; Behavior
+  EnterKeyBehavior As Boolean = False ; Behavior
+  IMEMode As fmIMEMode = 0 ; Behavior
+  IntegralHeight As Boolean = True ; Behavior
+  Locked As Boolean = False ; Behavior
+  MultiLine As Boolean = False ; Behavior
+  PasswordChar As String ; Behavior
+  ScrollBars As fmScrollBars = 0 ; Scrolling
+  ShowDropButtonWhen As fmShowDropButtonWhen = 0 ; Appearance h
+  TabKeyBehavior As Boolean = False ; Behavior
+  Text As String ; Misc
+  TextAlign As fmTextAlign = 1 ; Appearance
+  Value As Variant ; Data
+  WordWrap As Boolean = True ; Behavior
+  on Change()
+  on DropButtonClick()
+
+class CommandButton 17 {D7053240-CE69-11CD-A777-00DD01143C57} Value
+  with Control, Focus, Keys, Mouse, Font, Pictured, ButtonColors
+  Height As Single = 0 -> 24 ; Position
+  Width As Single = 0 -> 72 ; Position
+  Accelerator As String ; Misc
+  AutoSize As Boolean = False ; Behavior
+  BackStyle As fmBackStyle = 1 ; Appearance
+  Cancel As Boolean = False ; Behavior
+  Caption As String ; Appearance
+  Default As Boolean = False ; Behavior
+  Enabled As Boolean = True ; Behavior
+  Locked As Boolean = False ; Behavior
+  TakeFocusOnClick As Boolean = True ; Behavior
+  Value As Variant = False ; Data r
+  WordWrap As Boolean = False ; Behavior
+  on Click()
+
+class Label 21 {978C9E23-D4B0-11CE-BF2D-00AA003F40D0} Caption
+  with Control, Mouse, Font, Pictured, ButtonColors
+  Height As Single = 0 -> 18 ; Position
+  Width As Single = 0 -> 72 ; Position
+  Accelerator As String ; Misc
+  AutoSize As Boolean = False ; Behavior
+  BackStyle As fmBackStyle = 1 ; Appearance
+  BorderColor As OLE_COLOR = &H80000006 ; Appearance
+  BorderStyle As fmBorderStyle = 0 ; Appearance
+  Caption As String ; Appearance
+  Enabled As Boolean = True ; Behavior
+  SpecialEffect As fmSpecialEffect = 0 ; Appearance
+  TextAlign As fmTextAlign = 1 ; Appearance
+  WordWrap As Boolean = True ; Behavior
+  on Click()
+
+class Image 12 {4C599241-6926-101B-9992-00000B65C6F9}
+  with Control, Mouse
+  Height As Single = 0 -> 72 ; Position
+  Width As Single = 0 -> 72 ; Position
+  AutoSize As Boolean = False ; Behavior
+  BackColor As OLE_COLOR = &H8000000F ; Appearance
+  BackStyle As fmBackStyle = 1 ; Appearance
+  BorderColor As OLE_COLOR = &H80000006 ; Appearance
+  BorderStyle As fmBorderStyle = 1 ; Appearance
+  Enabled As Boolean = True ; Behavior
+  Picture As stdole.StdPicture ; Picture
+  PictureAlignment As fmPictureAlignment = 2 ; Picture
+  PictureSizeMode As fmPictureSizeMode = 0 ; Picture
+  PictureTiling As Boolean = False ; Picture
+  SpecialEffect As fmSpecialEffect = 0 ; Appearance
+  on Click()
+
+class Frame 14 {6E182020-F460-11CE-9BCD-00AA00608E01} Controls
+  with Control, Focus, Keys, Mouse, Font, Surface, ButtonColors
+  Height As Single = 0 -> 144 ; Position
+  Width As Single = 0 -> 216 ; Position
+  Enabled As Boolean = True ; Behavior
+  on Click()
+
+class ScrollBar 47 {DFD181E0-5E2F-11CE-A449-00AA004A803D} Value
+  with Control, Focus, Keys, Bound, ButtonColors
+  Height As Single = 0 -> 63.75 ; Position
+  Width As Single = 0 -> 12.75 ; Position
+  Delay As Long = 50 ; Behavior
+  Enabled As Boolean = True ; Behavior
+  LargeChange As Long = 1 ; Scrolling
+  Max As Long = 32767 ; Scrolling
+  Min As Long = 0 ; Scrolling
+  MouseIcon As stdole.StdPicture ; Misc
+  MousePointer As fmMousePointer = 0 ; Misc
+  Orientation As fmOrientation = -1 ; Scrolling
+  ProportionalThumb As Boolean = True ; Scrolling
+  SmallChange As Long = 1 ; Scrolling
+  Value As Long = 0 ; Scrolling
+  on Change()
+  on Scroll()
+
+class SpinButton 16 {79176FB0-B7F2-11CE-97EF-00AA006D2776} Value
+  with Control, Focus, Keys, Bound, ButtonColors
+  Height As Single = 0 -> 25.5 ; Position
+  Width As Single = 0 -> 12.75 ; Position
+  Delay As Long = 50 ; Behavior
+  Enabled As Boolean = True ; Behavior
+  Max As Long = 100 ; Scrolling
+  Min As Long = 0 ; Scrolling
+  MouseIcon As stdole.StdPicture ; Misc
+  MousePointer As fmMousePointer = 0 ; Misc
+  Orientation As fmOrientation = -1 ; Scrolling
+  SmallChange As Long = 1 ; Scrolling
+  Value As Long = 0 ; Scrolling
+  on Change()
+  on SpinDown()
+  on SpinUp()
+
+group Tabs
+  with Control, Focus, Keys, Font, ButtonColors
+  Enabled As Boolean = True ; Behavior
+  MultiRow As Boolean = False ; Behavior
+  Style As fmTabStyle = 0 ; Appearance
+  TabFixedHeight As Single = 0 ; Appearance
+  TabFixedWidth As Single = 0 ; Appearance
+  TabOrientation As fmTabOrientation = 0 ; Appearance
+  Value As Long = -1 -> 0 ; Data
+  on Change()
+
+# The events of these say on which tab or page they are.
+group Indexed
+  on Click(ByVal Index As Long)
+  on DblClick(ByVal Index As Long, ByVal Cancel As MSForms.ReturnBoolean)
+  on MouseDown(ByVal Index As Long, ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+  on MouseMove(ByVal Index As Long, ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+  on MouseUp(ByVal Index As Long, ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+
+class TabStrip 18 {EAE50EB0-4A62-11CE-BED6-00AA00611080} SelectedItem
+  with Tabs, Indexed
+  Height As Single = 0 -> 144 ; Position
+  Width As Single = 0 -> 216 ; Position
+  ClientHeight As Single = 0 ; Position or
+  ClientLeft As Single = 0 ; Position or
+  ClientTop As Single = 0 ; Position or
+  ClientWidth As Single = 0 ; Position or
+  MouseIcon As stdole.StdPicture ; Misc
+  MousePointer As fmMousePointer = 0 ; Misc
+  SelectedItem As Tab ; Misc or
+  Tabs As Tabs ; Misc or
+
+class Tab 0 {EAE50EB2-4A62-11CE-BED6-00AA00611080}
+  Accelerator As String ; Misc
+  Caption As String ; Appearance
+  ControlTipText As String ; Misc
+  Enabled As Boolean = True ; Behavior
+  Index As Long = 0 ; Misc r
+  Name As String ; Misc
+  Tag As String ; Misc
+  Visible As Boolean = True ; Behavior
+
+class MultiPage 57 {46E31370-3F7A-11CE-BED6-00AA00611080} Value
+  with Tabs, Indexed
+  Height As Single = 0 -> 144 ; Position
+  Width As Single = 0 -> 216 ; Position
+  Pages As Pages ; Misc or
+  SelectedItem As Page ; Misc or
+  on AddControl(ByVal Index As Long, ByVal Control As MSForms.Control)
+  on Layout(ByVal Index As Long)
+  on RemoveControl(ByVal Index As Long, ByVal Control As MSForms.Control)
+
+class Page 0 {5512D112-5CC6-11CF-8D67-00AA00BDCE1D} Controls
+  with Named, Surface
+  Accelerator As String ; Misc
+  ControlTipText As String ; Misc
+  Enabled As Boolean = True ; Behavior
+  Index As Long = 0 ; Misc r
+  TransitionEffect As fmTransitionEffect = 0 ; Misc
+  TransitionPeriod As Long = 0 ; Misc
+  Visible As Boolean = True ; Behavior
+
+class UserForm 7 {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Controls
+  with Named, Font, Mouse, Surface, Keys, ButtonColors
+  DrawBuffer As Long = 32000 ; Behavior
+  Enabled As Boolean = True ; Behavior
+  Height As Single = 180 ; Position
+  HelpContextID As Long = 0 ; Misc
+  Left As Single = 0 ; Position
+  RightToLeft As Boolean = False ; Behavior
+  ShowModal As Boolean = True ; Behavior
+  StartUpPosition As Integer = 1 ; Position
+  Top As Single = 0 ; Position
+  Visible As Boolean = False ; Misc or
+  WhatsThisButton As Boolean = False ; Misc
+  WhatsThisHelp As Boolean = False ; Misc
+  Width As Single = 240 ; Position
+  do Hide()
+  do Move([Left As Variant], [Top As Variant], [Width As Variant], [Height As Variant])
+  do PrintForm()
+  do Show([Modal As Variant])
+  do WhatsThisMode()
+  on Activate()
+  on BeforeDragOver(ByVal Cancel As MSForms.ReturnBoolean, ByVal Control As MSForms.Control, ByVal Data As MSForms.DataObject, ByVal X As Single, ByVal Y As Single, ByVal State As MSForms.fmDragState, ByVal Effect As MSForms.ReturnEffect, ByVal Shift As Integer)
+  on BeforeDropOrPaste(ByVal Cancel As MSForms.ReturnBoolean, ByVal Control As MSForms.Control, ByVal Action As MSForms.fmAction, ByVal Data As MSForms.DataObject, ByVal X As Single, ByVal Y As Single, ByVal Effect As MSForms.ReturnEffect, ByVal Shift As Integer)
+  on Click()
+  on Deactivate()
+  on Error(ByVal Number As Integer, ByVal Description As MSForms.ReturnString, ByVal SCode As Long, ByVal Source As String, ByVal HelpFile As String, ByVal HelpContext As Long, ByVal CancelDisplay As MSForms.ReturnBoolean)
+  on Initialize()
+  on QueryClose(Cancel As Integer, CloseMode As Integer)
+  on Resize()
+  on Terminate()

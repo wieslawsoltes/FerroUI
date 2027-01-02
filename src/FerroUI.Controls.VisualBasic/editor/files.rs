@@ -190,6 +190,13 @@ impl OpenProject {
         Some(file)
     }
 
+    /// Whether a module has a form that can be designed.
+    pub fn is_form(&self, name: &str) -> bool {
+        let project = self.macros.project();
+        let module = project.as_ref().and_then(|own| own.module(name));
+        module.is_some_and(|own| own.kind == ModuleKind::Form && own.designer.is_some())
+    }
+
     /// The sources that are open.
     pub fn files(&self) -> Vec<Rc<CodeFile>> {
         self.files.borrow().clone()

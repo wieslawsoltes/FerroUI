@@ -52,15 +52,15 @@ impl EditorHost for Host {
     }
 }
 
-struct Stage {
-    window: Ref<Window>,
+pub(super) struct Stage {
+    pub window: Ref<Window>,
     desk: Ref<Desk>,
-    editor: Rc<VisualBasicEditor>,
+    pub editor: Rc<VisualBasicEditor>,
     host: Rc<Host>,
 }
 
 /// A window with nothing but the editor, and a project with the module `Module1`.
-fn stage(code: &str) -> Stage {
+pub(super) fn stage(code: &str) -> Stage {
     let environment = RunnerEnvironment::new(Rc::new(NoEnvironment));
     let macros = Macros::new(Rc::new(Printing(environment.clone())));
     let mut project = VisualBasicProject::new("VBAProject");
@@ -86,7 +86,7 @@ fn stage(code: &str) -> Stage {
 }
 
 impl Stage {
-    fn open(&self, module: &str) -> Rc<CodeWindow> {
+    pub(super) fn open(&self, module: &str) -> Rc<CodeWindow> {
         let project = self.editor.project_of(&self.host.macros).unwrap();
         let window = self.editor.open_code(&project, module).unwrap();
         window.focus();
@@ -94,13 +94,13 @@ impl Stage {
         window
     }
 
-    fn key(&self, key: Key, modifiers: RawInputModifiers) {
+    pub(super) fn key(&self, key: Key, modifiers: RawInputModifiers) {
         self.window.key_press(key, modifiers, PhysicalKey::None, None);
         self.window.key_release(key, modifiers, PhysicalKey::None, None);
         settle();
     }
 
-    fn write(&self, text: &str) {
+    pub(super) fn write(&self, text: &str) {
         for character in text.chars() {
             if character == '\n' {
                 self.key(Key::Enter, NONE);
@@ -111,24 +111,24 @@ impl Stage {
         }
     }
 
-    fn run(&self, command: C) {
+    pub(super) fn run(&self, command: C) {
         assert!(self.editor.is_enabled(command), "{command:?} cannot be used");
         self.editor.execute(command);
         settle();
     }
 
-    fn code_of(&self, module: &str) -> String {
+    pub(super) fn code_of(&self, module: &str) -> String {
         self.editor.apply();
         let project = self.host.macros.project();
         project.as_ref().unwrap().modules.iter().find(|own| own.name == module).unwrap().code.clone()
     }
 
-    fn texts(&self, of: &Ref<Desk>) -> Vec<String> {
+    pub(super) fn texts(&self, of: &Ref<Desk>) -> Vec<String> {
         controls::<TextBlock>(of).iter().filter_map(|text| text.text()).map(|text| text.to_string()).collect()
     }
 
     /// Presses a button of a dialog of the editor.
-    fn press(&self, name: &str) {
+    pub(super) fn press(&self, name: &str) {
         for desk in [self.editor.desk(), &self.desk] {
             let button = controls::<Button>(desk).into_iter().rev().find(|button| {
                 button.content().and_then(|content| content.downcast_ref::<String>().cloned()).as_deref() == Some(name)
@@ -151,7 +151,7 @@ impl Stage {
         self.editor.value_of(&self.host.macros, expression).unwrap_or_else(|| "-".to_owned())
     }
 
-    fn close(self) {
+    pub(super) fn close(self) {
         self.window.close();
         settle();
     }

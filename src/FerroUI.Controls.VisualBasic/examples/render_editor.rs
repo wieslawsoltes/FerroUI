@@ -16,8 +16,9 @@ use ferroui_platform_integration::headless::{
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
 use ferroui_themes_fluent::FluentTheme;
+use ferroui_visualbasic_forms::office;
 use ferroui_visualbasic_host::{MacroApplication, Macros};
-use ferroui_visualbasic_project::{ProjectModule, VisualBasicProject};
+use ferroui_visualbasic_project::{Designer, DesignerNode, ModuleKind, ProjectModule, VisualBasicProject};
 use ferroui_visualbasic_runtime::{Environment, Library, NoEnvironment};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -155,6 +156,10 @@ fn stage(folder: &Path) -> Stage {
     project.modules.push(ProjectModule::standard("Orders", ORDERS));
     project.modules.push(ProjectModule::standard("Helpers", "Option Explicit\n"));
     project.modules.push(ProjectModule::class("Person", PERSON));
+    let root = DesignerNode::parse(FORM).0.expect("a form");
+    let mut form = ProjectModule::new(&root.name.clone(), ModuleKind::Form, "Option Explicit\n");
+    form.designer = Some(office::save(&Designer { root, ..Designer::default() }).expect("a form that can be saved"));
+    project.modules.push(form);
     macros.set_project(Some(project));
     macros.set_enabled(true);
     let desk = Desk::new();
@@ -172,6 +177,25 @@ fn stage(folder: &Path) -> Stage {
     runner.add_desk(editor.desk());
     Dispatcher::ui_thread().run_jobs(None);
     Stage { window, editor, macros, folder: folder.to_owned() }
+}
+
+/// The form for the designer.
+const FORM: &str = include_str!("../forms/order.txt");
+
+fn design(stage: &Stage) {
+    stage.editor.show_form(&stage.macros, "UserForm1");
+    Dispatcher::ui_thread().run_jobs(None);
+    stage.save("designer");
+    stage.key(Key::Tab, RawInputModifiers::NONE);
+    stage.key(Key::Tab, RawInputModifiers::NONE);
+    stage.save("control");
+    stage.run(C::SelectAll);
+    stage.run(C::AlignLefts);
+    stage.save("aligned");
+    stage.run(C::Undo);
+    stage.run(C::TabOrder);
+    stage.save("taborder");
+    stage.key(Key::Escape, RawInputModifiers::NONE);
 }
 
 fn draw(folder: &Path) {
@@ -224,6 +248,7 @@ fn draw(folder: &Path) {
         stage.save(name);
         stage.key(Key::Escape, RawInputModifiers::NONE);
     }
+    design(&stage);
     Application::current().expect("an application").set_requested_theme_variant(Some(ThemeVariant::dark()));
     stage.save("dark");
     stage.window.close();

@@ -6,7 +6,7 @@ use ferroui_base::input::{
     Cursor, InputElement, InputElementImpl, Key, KeyEventArgs, KeyModifiers, KeyboardNavigation, KeyboardNavigationMode,
     StandardCursorType,
 };
-use ferroui_base::interactivity::InteractiveImpl;
+use ferroui_base::interactivity::{Interactive, InteractiveImpl};
 use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, VerticalAlignment};
 use ferroui_base::media::{BoxShadows, FontWeight, TextTrimming, TextWrapping};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
@@ -32,6 +32,8 @@ pub struct Desk {
     windows: RefCell<Vec<Rc<DeskWindow>>>,
     /// What covers the application while it must not be used.
     shield: RefCell<Option<Shield>>,
+    /// What is told when windows open and close.
+    follower: RefCell<Option<Rc<dyn Fn()>>>,
 }
 
 /// Covers the application while a macro runs.
@@ -69,6 +71,10 @@ pub struct WindowOptions {
     pub accept: Option<Rc<dyn Fn()>>,
     /// Asked when the user closes the window.
     pub closing: Option<Closing>,
+    /// Told where the window is after the user moved it.
+    pub moved: Option<Rc<dyn Fn(Point)>>,
+    /// A window of a program: the user can use it while the program runs.
+    pub is_for_program: bool,
 }
 
 impl Default for WindowOptions {
@@ -84,6 +90,8 @@ impl Default for WindowOptions {
             first: None,
             accept: None,
             closing: None,
+            moved: None,
+            is_for_program: false,
         }
     }
 }
@@ -126,6 +134,8 @@ pub struct DeskWindow {
     title: Ref<TextBlock>,
     body: Ref<Border>,
     closing: Option<Closing>,
+    moved: Option<Rc<dyn Fn(Point)>>,
+    is_for_program: bool,
     /// What had the focus before.
     focused: Option<WeakRef<InputElement>>,
     is_open: Cell<bool>,
@@ -135,7 +145,7 @@ impl Desk {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     #[ferroui_base::constructor]
     pub fn construct() -> Self {
-        Self { base: Panel::construct(), windows: RefCell::default(), shield: RefCell::default() }
+        Self { base: Panel::construct(), windows: RefCell::default(), shield: RefCell::default(), follower: RefCell::default() }
     }
 
     pub fn new() -> Ref<Self> {
@@ -157,6 +167,19 @@ impl Desk {
     /// Whether a modal window is open.
     pub fn is_blocked(&self) -> bool {
         self.windows.borrow().iter().any(|window| window.cover.is_some())
+    }
+
+    /// Says what to do when windows open and close.
+    #[cfg(feature = "editor")]
+    pub(crate) fn follow(&self, changed: impl Fn() + 'static) {
+        *self.follower.borrow_mut() = Some(Rc::new(changed));
+    }
+
+    fn windows_changed(&self) {
+        let follower = self.follower.borrow().clone();
+        if let Some(follower) = follower {
+            follower();
+        }
     }
 
     fn focused(&self) -> Option<WeakRef<InputElement>> {
@@ -193,8 +216,19 @@ impl Desk {
             e.set_handled(true);
         });
         let focused = self.focused();
-        self.children().add(cover.clone());
-        cover.focus();
+        // The windows of the program stay above it.
+        let (windows, children) = (self.windows(), self.children());
+        let first = windows.iter().find(|window| window.is_for_program).and_then(|window| {
+            let lowest: Ref<Control> = window.cover.as_ref().unwrap_or(&window.frame).into_ref();
+            children.index_of(&lowest)
+        });
+        match first {
+            Some(at) => children.insert(at, cover.clone()),
+            None => children.add(cover.clone()),
+        }
+        if !windows.iter().any(|window| window.is_for_program && window.frame.is_keyboard_focus_within()) {
+            cover.focus();
+        }
         *self.shield.borrow_mut() = Some(Shield { cover, focused });
     }
 
@@ -212,7 +246,9 @@ impl Desk {
     /// Opens a window with a content.
     pub fn open(&self, options: WindowOptions, content: impl IntoRef<Control>) -> Rc<DeskWindow> {
         let content: Ref<Control> = content.into_ref();
-        let WindowOptions { title, is_modal, can_close, can_resize, position, size, padding, first, accept, closing } = options;
+        let WindowOptions { title, is_modal, can_close, can_resize, position, size, padding, first, accept, closing, .. } =
+            options;
+        let WindowOptions { moved, is_for_program, .. } = options;
         let focused = self.focused();
         let this = self.to_ref().downgrade();
         let heading = frame(Role::Raised, Thickness::new(0.0, 0.0, 0.0, 1.0));
@@ -289,7 +325,19 @@ impl Desk {
                 cover.set_background(Some(brush(0x2000_0000)));
                 cover
             });
-            DeskWindow { desk: this, cover, frame: card, heading, title: name, body, closing, focused, is_open: Cell::new(true) }
+            DeskWindow {
+                desk: this,
+                cover,
+                frame: card,
+                heading,
+                title: name,
+                body,
+                closing,
+                moved,
+                is_for_program,
+                focused,
+                is_open: Cell::new(true),
+            }
         });
 
         let own = Rc::downgrade(&window);
@@ -316,6 +364,19 @@ impl Desk {
             ferroui_base::interactivity::RoutingStrategies::TUNNEL,
             true,
         );
+        // A click beside the controls leaves the keys where they were.
+        let last: RefCell<Option<WeakRef<InputElement>>> = RefCell::default();
+        window.frame.add_handler(InputElement::got_focus_event(), move |frame, e| {
+            let source = e.source().and_then(|source| source.cast::<InputElement>());
+            if source.as_ref().is_some_and(|source| !std::ptr::addr_eq(&**source, frame)) {
+                *last.borrow_mut() = source.map(|source| source.downgrade());
+                return;
+            }
+            let last = last.borrow().as_ref().and_then(WeakRef::upgrade);
+            if let Some(last) = last {
+                last.focus();
+            }
+        });
         let target = first.unwrap_or_else(|| (&window.frame).into_ref());
         let (weak, frame) = (target.downgrade(), window.frame.downgrade());
         target
@@ -330,6 +391,7 @@ impl Desk {
             None => window.center(),
         }
         self.windows.borrow_mut().push(window.clone());
+        self.windows_changed();
         if let Some(cover) = &window.cover {
             self.children().add(cover.clone());
         }
@@ -374,7 +436,14 @@ fn let_move(window: &Weak<DeskWindow>, heading: &Ref<Border>) {
             window.place(place + (e.get_position(Some(&*desk)) - from));
         }
     });
-    heading.pointer_released(move |_, _| start.set(None));
+    let own = window.clone();
+    heading.pointer_released(move |_, _| {
+        if let Some(window) = own.upgrade().filter(|_| start.take().is_some()) {
+            if let Some(moved) = &window.moved {
+                moved(window.position());
+            }
+        }
+    });
 }
 
 /// Lets a window be sized by its corner.
@@ -497,6 +566,11 @@ impl DeskWindow {
         }
     }
 
+    /// Lets the box do something with keys that no control in it uses.
+    pub(crate) fn listen_keys(&self, run: impl Fn(&Interactive, &KeyEventArgs) + 'static) {
+        self.frame.add_handler(InputElement::key_down_event(), run);
+    }
+
     /// What the button for closing does.
     pub fn request_close(&self) {
         if self.closing.as_ref().is_none_or(|closing| closing()) {
@@ -516,6 +590,7 @@ impl DeskWindow {
         if let Some(cover) = &self.cover {
             desk.children().remove(cover);
         }
+        desk.windows_changed();
         self.body.set_child(None::<Ref<Control>>);
         if had_focus || self.cover.is_some() {
             if let Some(focused) = self.focused.as_ref().and_then(WeakRef::upgrade) {

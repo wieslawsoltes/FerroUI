@@ -9,6 +9,9 @@
 //! [`enumerations`] has the constants of the object models of Office, and [`office_library`] the
 //! objects that its applications share: file dialogs, command bars and the properties of documents.
 //!
+//! With the feature `forms` the forms of a project can be used without anything of the
+//! application: [`Macros`] gives their controls to the compiler, and makes their objects.
+//!
 //! ```
 //! use ferroui_visualbasic_host::{MacroApplication, Macros};
 //! use ferroui_visualbasic_project::{ProjectModule, VisualBasicProject};
@@ -38,6 +41,8 @@ pub mod charts;
 pub mod drawing;
 pub mod enumerations;
 mod files;
+#[cfg(feature = "forms")]
+mod forms;
 mod macros;
 mod office;
 #[cfg(feature = "packages")]
@@ -46,6 +51,8 @@ mod properties;
 mod questions;
 #[cfg(test)]
 mod tests;
+#[cfg(all(test, feature = "forms"))]
+mod tests_of_forms;
 
 pub use bars::{BarControl, BarControlKind, CommandBar, CommandBars};
 pub use ferroui_visualbasic_compiler::Scope;

@@ -62,6 +62,8 @@ pub struct Class {
     pub is_global: bool,
     /// Whether the members are functions that belong to no object.
     pub is_module: bool,
+    /// Whether an object can have more members, which are found when the program runs.
+    pub is_open: bool,
     /// Makes an object for `New`.
     pub create: Option<fn(&mut Machine) -> Outcome<Object>>,
     default: Option<usize>,
@@ -240,6 +242,7 @@ impl Class {
             events: Vec::new(),
             is_global: false,
             is_module: false,
+            is_open: false,
             create: None,
             default: None,
             items: None,
@@ -562,6 +565,12 @@ impl<T: HostObject> ClassBuilder<'_, T> {
         self.class.items = Some(Rc::new(move |machine: &mut Machine, this: &Object| {
             items(machine, this.downcast::<T>().ok_or_else(|| Fault::error(438))?)
         }));
+        self
+    }
+
+    /// An object can have other members as well, such as what only some controls have.
+    pub fn is_open(&mut self) -> &mut Self {
+        self.class.is_open = true;
         self
     }
 

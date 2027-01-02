@@ -564,7 +564,8 @@ impl Tools {
         }
     }
 
-    fn start(self: &Rc<Self>, macros: &Rc<Macros>, scope: Scope, level: usize, line: &str) -> Result<(), MacroError> {
+    /// Runs a line in a project, as if it was written here.
+    pub fn start(self: &Rc<Self>, macros: &Rc<Macros>, scope: Scope, level: usize, line: &str) -> Result<(), MacroError> {
         macros.start_statements(scope, level, line)?;
         let Some(editor) = self.owner.upgrade() else { return Ok(()) };
         let own = Rc::downgrade(self);

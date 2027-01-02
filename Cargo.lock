@@ -2791,6 +2791,7 @@ dependencies = [
  "ferroui-spreadsheet-rendering",
  "ferroui-spreadsheet-xlsx",
  "ferroui-themes-fluent",
+ "ferroui-visualbasic-forms",
  "ferroui-visualbasic-host",
  "ferroui-visualbasic-project",
  "ferroui-visualbasic-runtime",
@@ -2846,11 +2847,14 @@ dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
  "ferroui-controls",
+ "ferroui-drawingml",
  "ferroui-edit",
  "ferroui-headless",
+ "ferroui-metafile",
  "ferroui-platform-integration",
  "ferroui-themes-fluent",
  "ferroui-visualbasic-compiler",
+ "ferroui-visualbasic-forms",
  "ferroui-visualbasic-host",
  "ferroui-visualbasic-project",
  "ferroui-visualbasic-runtime",
@@ -5100,6 +5104,7 @@ dependencies = [
  "ferroui-rendering-contracts",
  "ferroui-spreadsheet-core",
  "ferroui-spreadsheet-xlsx",
+ "ferroui-visualbasic-forms",
  "ferroui-visualbasic-host",
  "ferroui-visualbasic-project",
  "ferroui-visualbasic-runtime",
@@ -5492,6 +5497,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-visualbasic-forms"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-visualbasic-project",
+ "ferroui-visualbasic-runtime",
+]
+
+[[package]]
 name = "ferroui-visualbasic-host"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -5501,6 +5514,7 @@ dependencies = [
  "ferroui-openxml-charts",
  "ferroui-spreadsheet-core",
  "ferroui-visualbasic-compiler",
+ "ferroui-visualbasic-forms",
  "ferroui-visualbasic-project",
  "ferroui-visualbasic-runtime",
  "ferroui-visualbasic-syntax",

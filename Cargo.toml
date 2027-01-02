@@ -173,6 +173,7 @@ members = [
     "src/Spreadsheet/FerroUI.Spreadsheet.Rendering",
     "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx",
     "src/VisualBasic/FerroUI.VisualBasic.Compiler",
+    "src/VisualBasic/FerroUI.VisualBasic.Forms",
     "src/VisualBasic/FerroUI.VisualBasic.Host",
     "src/VisualBasic/FerroUI.VisualBasic.Project",
     "src/VisualBasic/FerroUI.VisualBasic.Runtime",
@@ -576,6 +577,7 @@ ferroui-spreadsheet-core = { version = "=0.7.0-preview.1", path = "src/Spreadshe
 ferroui-spreadsheet-rendering = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Rendering" }
 ferroui-spreadsheet-xlsx = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx" }
 ferroui-visualbasic-compiler = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Compiler" }
+ferroui-visualbasic-forms = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Forms" }
 ferroui-visualbasic-host = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Host" }
 ferroui-visualbasic-project = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Project" }
 ferroui-visualbasic-runtime = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Runtime" }

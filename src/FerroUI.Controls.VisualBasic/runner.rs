@@ -12,8 +12,12 @@ use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::DateTime;
 use ferroui_base::{Ref, WeakRef};
 use ferroui_controls::{TextBox, TopLevel, Window};
+#[cfg(feature = "forms")]
+use ferroui_visualbasic_forms::FormItem;
 use ferroui_visualbasic_host::{FileFilter, FileRequest, FileRequestKind, MacroError, Macros, Prompt, Question};
-use ferroui_visualbasic_runtime::{DebugStep, ErrorInfo, Fault, Object, Outcome, Progress, Request, Value};
+#[cfg(feature = "forms")]
+use ferroui_visualbasic_runtime::Machine;
+use ferroui_visualbasic_runtime::{DebugStep, ErrorInfo, Fault, Outcome, Progress, Request, Value};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -140,6 +144,22 @@ pub struct MacroRunner {
     /// When the application had its last turn, in ticks.
     last: Cell<i64>,
     picking: RefCell<Option<Box<dyn Any>>>,
+    /// The forms that are shown.
+    #[cfg(feature = "forms")]
+    forms: crate::forms::Forms,
+    /// What the user did with forms while a program ran.
+    #[cfg(feature = "forms")]
+    actions: RefCell<std::collections::VecDeque<Action>>,
+}
+
+/// Something that the user did with a form, which the machine has to do.
+#[cfg(feature = "forms")]
+struct Action {
+    macros: Rc<Macros>,
+    /// The form and the name of an action that replaces an earlier one of its kind.
+    kind: Option<(usize, &'static str)>,
+    work: Box<dyn FnOnce(&mut Machine) -> Outcome>,
+    done: Done,
 }
 
 #[derive(Default)]
@@ -151,6 +171,9 @@ enum Waits {
     User,
     /// A time has to come.
     Time(f64),
+    /// The user works with a form.
+    #[cfg(feature = "forms")]
+    Form,
     /// The debugger says how it goes on.
     Debugger,
 }
@@ -182,6 +205,10 @@ impl MacroRunner {
             next: RefCell::default(),
             last: Cell::new(0),
             picking: RefCell::default(),
+            #[cfg(feature = "forms")]
+            forms: crate::forms::Forms::default(),
+            #[cfg(feature = "forms")]
+            actions: RefCell::default(),
         })
     }
 
@@ -337,10 +364,20 @@ impl MacroRunner {
         matches!(*self.waits.borrow(), Waits::Debugger)
     }
 
+    /// Whether the program runs, or waits for something that is no question of its own.
+    fn can_interrupt(&self) -> bool {
+        match &*self.waits.borrow() {
+            Waits::Nothing | Waits::Time(_) => true,
+            #[cfg(feature = "forms")]
+            Waits::Form => true,
+            _ => false,
+        }
+    }
+
     /// Lets the program that runs stand at its next statement.
     pub fn break_off(&self) {
         let Some((macros, debugger)) = self.current().zip(self.debugger()) else { return };
-        if !matches!(*self.waits.borrow(), Waits::Nothing | Waits::Time(_)) {
+        if !self.can_interrupt() {
             return;
         }
         if !debugger.can_show(&macros) {
@@ -362,8 +399,11 @@ impl MacroRunner {
         self.next.take();
         self.waits.take();
         self.picking.take();
+        #[cfg(feature = "forms")]
+        self.actions.take();
         for own in running.iter().rev() {
-            own.macros.stop();
+            // The variables of the modules are gone with it, and the forms.
+            own.macros.reset();
             if let Some(debugger) = self.debugger() {
                 debugger.resumed(&own.macros);
             }
@@ -385,7 +425,7 @@ impl MacroRunner {
     /// Stops the macros where they are, and asks what to do with them.
     pub fn interrupt(&self) {
         let (Some(macros), Some(desk)) = (self.current(), self.desk()) else { return };
-        if !matches!(*self.waits.borrow(), Waits::Nothing | Waits::Time(_)) {
+        if !self.can_interrupt() {
             return;
         }
         let time = match self.waits.replace(Waits::User) {
@@ -497,6 +537,10 @@ impl MacroRunner {
         self.last.set(DateTime::utc_now().ticks());
         while let Some(macros) = self.current() {
             let progress = macros.step(BUDGET);
+            #[cfg(feature = "forms")]
+            if self.use_forms(&macros, &progress) {
+                continue;
+            }
             if matches!(progress, Progress::Yielded) && !self.is_time_for_others() {
                 continue;
             }
@@ -514,9 +558,16 @@ impl MacroRunner {
             }
         }
         self.is_stepping.set(false);
-        if !self.is_running() {
-            self.finish();
+        if self.is_running() {
+            return;
         }
+        #[cfg(feature = "forms")]
+        if self.take_action() {
+            return self.turn();
+        }
+        self.finish();
+        #[cfg(feature = "forms")]
+        self.forms.read_data();
     }
 
     /// Whether the macros had their part of the time.
@@ -667,13 +718,13 @@ impl MacroRunner {
             }
             Request::Events => answer(Ok(Value::Integer(0))),
             Request::Wait(time) => self.wait_until(time),
-            Request::Form(form) => self.ask_form(&form, answer),
+            // The user works with it until the program answers that it is gone.
+            #[cfg(feature = "forms")]
+            Request::Form(_) => *self.waits.borrow_mut() = Waits::Form,
+            #[cfg(not(feature = "forms"))]
+            Request::Form(_) => answer(Err(Fault::described(373, "This form cannot be shown."))),
             Request::Host(request) => self.ask_host(macros, &request, answer),
         }
-    }
-
-    fn ask_form(&self, _form: &Object, answer: impl Fn(Outcome) + 'static) {
-        answer(Err(Fault::described(373, "This form cannot be shown.")));
     }
 
     fn ask_host(&self, macros: &Rc<Macros>, request: &Rc<dyn Any>, answer: impl Fn(Outcome) + Clone + 'static) {
@@ -696,9 +747,43 @@ impl MacroRunner {
             }
         } else if let Ok(files) = request.clone().downcast::<FileRequest>() {
             self.ask_files(files, answer);
+        } else if self.ask_clipboard(request, &answer) {
         } else if !self.surface.ask(&own, macros, request) {
             answer(Err(Fault::error(445)));
         }
+    }
+
+    /// Gives the clipboard to an object of the program, or the other way round. Says whether that was
+    /// asked for.
+    #[cfg(feature = "forms")]
+    fn ask_clipboard(&self, request: &Rc<dyn Any>, answer: &(impl Fn(Outcome) + Clone + 'static)) -> bool {
+        use ferroui_base::input::platform::ClipboardExtensions;
+        use ferroui_visualbasic_forms::ClipboardRequest;
+        let Ok(request) = request.clone().downcast::<ClipboardRequest>() else { return false };
+        let clipboard = self.desk().and_then(|desk| TopLevel::get_top_level(Some(&desk))).and_then(|top| top.clipboard());
+        let answer = answer.clone();
+        let Some(clipboard) = clipboard else {
+            answer(Err(Fault::described(-2_147_221_040, "OpenClipboard Failed")));
+            return true;
+        };
+        Dispatcher::ui_thread().spawn_local(async move {
+            match &*request {
+                ClipboardRequest::Write(object) => {
+                    let _ = clipboard.set_text_async(object.text().as_deref()).await;
+                }
+                ClipboardRequest::Read(object) => {
+                    let text = clipboard.try_get_text_async().await.ok().flatten();
+                    object.set_text(text.as_deref());
+                }
+            }
+            answer(Ok(Value::Empty));
+        });
+        true
+    }
+
+    #[cfg(not(feature = "forms"))]
+    fn ask_clipboard(&self, _request: &Rc<dyn Any>, _answer: &(impl Fn(Outcome) + Clone + 'static)) -> bool {
+        false
     }
 
     /// Lets the user choose files with the dialogs of the system.
@@ -769,4 +854,112 @@ async fn choose_files(storage: &dyn IStorageProvider, request: &FileRequest) -> 
         }
     };
     Some(paths).filter(|paths| !paths.is_empty())
+}
+
+#[cfg(feature = "forms")]
+impl MacroRunner {
+    /// Lets the machine do something that the user did with a form: at once if no macro runs or the
+    /// program waits for the form, and otherwise when the macro lets others work with `DoEvents` or
+    /// is done. Of those of one kind only the last one counts then. While the program stands still
+    /// or asks the user something else, forms do nothing.
+    pub(crate) fn act(
+        &self,
+        macros: &Rc<Macros>,
+        kind: Option<(usize, &'static str)>,
+        work: impl FnOnce(&mut Machine) -> Outcome + 'static,
+        done: impl FnOnce(Option<Value>) + 'static,
+    ) {
+        let is_free = matches!(*self.waits.borrow(), Waits::Form) || !self.is_running();
+        let is_busy = matches!(*self.waits.borrow(), Waits::Nothing | Waits::Time(_));
+        if !is_free && !is_busy {
+            return;
+        }
+        let done: Done = Box::new(move |result| done(result.ok()));
+        let action = Action { macros: macros.clone(), kind, work: Box::new(work), done };
+        {
+            let mut actions = self.actions.borrow_mut();
+            if let Some(at) = kind.and_then(|_| actions.iter().position(|own| own.kind == kind)) {
+                actions[at] = action;
+            } else {
+                actions.push_back(action);
+            }
+        }
+        if is_free && !self.is_stepping.get() && self.take_action() {
+            self.turn();
+        }
+    }
+
+    /// Begins with the next thing that the user did. Says whether there is one.
+    fn take_action(&self) -> bool {
+        loop {
+            let Some(action) = self.actions.borrow_mut().pop_front() else { return false };
+            let was_stepping = self.is_stepping.replace(true);
+            let started = action.macros.start_action(action.work);
+            if started.is_ok() {
+                self.follow(&action.macros, Some(action.done));
+            }
+            self.is_stepping.set(was_stepping);
+            match started {
+                Ok(()) => return true,
+                Err(error) => self.tell_start(&action.macros, &error),
+            }
+        }
+    }
+
+    /// Shows the form that a program asks for, and does what the user did with forms while the
+    /// program waits. Says whether the steps go on at once.
+    fn use_forms(&self, macros: &Rc<Macros>, progress: &Progress) -> bool {
+        use ferroui_visualbasic_forms::{FormItem, FormRequest};
+        let Progress::Waiting(request) = progress else { return false };
+        match request {
+            Request::Events => self.take_action(),
+            Request::Form(form) => {
+                if let Some(item) = form.downcast::<FormItem>() {
+                    self.show_form(macros, item, true);
+                }
+                if self.take_action() {
+                    return true;
+                }
+                // What the user did can have changed the cells that other controls are bound to.
+                self.surface.paused(macros);
+                self.forms.read_data();
+                false
+            }
+            Request::Host(request) => {
+                let Ok(request) = request.clone().downcast::<FormRequest>() else { return false };
+                let FormRequest::Show(item) = &*request;
+                self.show_form(macros, item, false);
+                if !self.take_action() {
+                    macros.answer(Ok(Value::Empty));
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn show_form(&self, macros: &Rc<Macros>, item: &FormItem, is_modal: bool) {
+        use ferroui_visualbasic_forms::Stage;
+        let host = self.forms.of(item, &self.own, macros);
+        if item.stage() == Stage::Shown && host.is_shown() {
+            return;
+        }
+        let Some(desk) = self.desk() else { return };
+        item.set_stage(Stage::Shown);
+        // What the program changed before is seen behind it.
+        self.surface.paused(macros);
+        self.show_running(false);
+        host.show(&desk, is_modal);
+    }
+
+    /// The forms that the user sees.
+    pub fn shown_forms(&self) -> Vec<FormItem> {
+        self.forms.shown()
+    }
+
+    /// The control of a form on the screen.
+    #[cfg(test)]
+    pub(crate) fn control_of(&self, item: &FormItem) -> Option<Ref<crate::forms::FormControl>> {
+        self.forms.find(&item.form())?.control_of(item)
+    }
 }

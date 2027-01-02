@@ -13,6 +13,8 @@ mod desk;
 #[cfg(feature = "editor")]
 mod editor;
 mod environment;
+#[cfg(feature = "forms")]
+mod forms;
 mod list;
 mod record;
 mod register_types;
@@ -31,6 +33,8 @@ pub use editor::{
     VisualBasicEditor, VisualBasicIcon,
 };
 pub use environment::RunnerEnvironment;
+#[cfg(feature = "forms")]
+pub use forms::{FormControl, FormList};
 pub use list::{MacroAction, MacroList, MacroListOptions};
 pub use record::{NameCheck, NewMacro, RecordOptions};
 pub use register_types::{register_types, ASSEMBLY};

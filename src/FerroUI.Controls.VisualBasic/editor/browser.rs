@@ -488,7 +488,7 @@ impl VisualBasicEditor {
         let Some(project) = self.current_project() else { return };
         let known = self.pages.borrow().iter().find_map(|page| match page {
             Page::Browser(own) => Some(own.clone()),
-            Page::Code(_) => None,
+            Page::Code(_) | Page::Form(_) => None,
         });
         let browser = known.unwrap_or_else(|| {
             let browser = ObjectBrowser::new(self);

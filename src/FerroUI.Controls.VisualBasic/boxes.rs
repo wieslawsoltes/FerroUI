@@ -2,6 +2,8 @@
 
 use crate::desk::{Desk, DeskWindow, WindowOptions};
 use crate::style::{brush, button, button_row, label, stack, themed, Role};
+use ferroui_base::input::{KeyEventArgs, KeyModifiers};
+use ferroui_base::interactivity::Interactive;
 use ferroui_base::layout::{HorizontalAlignment, Orientation, VerticalAlignment};
 use ferroui_base::media::FontWeight;
 use ferroui_base::{CornerRadius, IntoRef, Ref, Thickness};
@@ -187,6 +189,12 @@ impl Desk {
         let line = stack(Orientation::Horizontal, 16.0, line);
         let buttons: Vec<Ref<Button>> = names.iter().enumerate().map(|(at, name)| button(name, pressed(at))).collect();
         let first = buttons.get(usual).cloned();
+        // The first letter of a button presses it, as in the boxes of Windows.
+        let letters: Vec<(char, Box<dyn Fn()>)> = names
+            .iter()
+            .enumerate()
+            .filter_map(|(at, name)| Some((name.chars().next()?, Box::new(pressed(at)) as Box<dyn Fn()>)))
+            .collect();
         let row = button_row(buttons);
         row.set_margin(Thickness::new(0.0, 20.0, 0.0, 0.0));
         let content = stack(Orientation::Vertical, 0.0, vec![line.into_ref(), row.into_ref()]);
@@ -202,7 +210,18 @@ impl Desk {
                 false
             });
         }
+        let keys = move |_: &Interactive, e: &KeyEventArgs| {
+            if !matches!(e.key_modifiers, KeyModifiers::NONE | KeyModifiers::ALT) {
+                return;
+            }
+            let key = format!("{:?}", e.key);
+            if let Some((_, press)) = letters.iter().find(|(letter, _)| key.len() == 1 && key.starts_with(*letter)) {
+                e.set_handled(true);
+                press();
+            }
+        };
         let window = self.open(options, &content);
+        window.listen_keys(keys);
         own.set(&window);
         window
     }

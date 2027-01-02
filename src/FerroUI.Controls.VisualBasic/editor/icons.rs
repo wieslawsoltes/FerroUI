@@ -83,6 +83,25 @@ const ICONS: &[(&str, &str)] = &[
     ("Error", "r#c8,8,6|wM5.8,5.8L10.2,10.2 M10.2,5.8L5.8,10.2"),
     ("Warning", "y#M8,2L14.5,13.5H1.5Z|-M8,6V9.5 M8,11.2V11.4"),
     ("Close", "-M4,4L12,12 M12,4L4,12"),
+    ("DropDown", "-M4,6.3L8,10.3L12,6.3"),
+    ("More", "-M3.5,10V10.2 M8,10V10.2 M12.5,10V10.2"),
+    // The toolbox
+    ("InsertForm", "-M1.5,2.5H14.5V13.5H1.5Z|bM1.5,5H14.5|-M4,7.5H9 M9.5,10.3H12.5V11.8H9.5Z"),
+    ("SelectObjects", "-M4,2L12,9.5H8.3L10.3,13.8L8.4,14.6L6.5,10.4L4,12.7Z"),
+    ("ToolLabel", "-M2.5,13L7,2.5H8.5L13,13 M4.3,9.2H11.2"),
+    ("ToolTextBox", "-M1.5,4H14.5V12H1.5Z|bM4,6.2V9.8 M3.2,6.2H4.8 M3.2,9.8H4.8|-M7,8H12"),
+    ("ToolComboBox", "-M1.5,2.5H14.5V6.5H1.5Z M10.5,2.5V6.5 M1.5,6.5V13.5H10.5V6.5|bM11.6,4L12.5,5L13.4,4|-M3.5,9H8.5 M3.5,11.3H7"),
+    ("ToolListBox", "-M1.5,2.5H14.5V13.5H1.5Z M11,2.5V13.5 M3.5,5H9 M3.5,11H8|b#M3,7H9.5V9H3Z|-M12,5L12.8,4.2L13.6,5 M12,11L12.8,11.8L13.6,11"),
+    ("ToolCheckBox", "-M2.5,3.5H11.5V12.5H2.5Z|bM4.5,7.8L6.7,10.2L13.5,2.5"),
+    ("ToolOptionButton", "-c8,8,5.5|b#c8,8,2.6"),
+    ("ToolToggleButton", "-M1.5,4.5H14.5V11.5H1.5Z|b#M8,4.5H14.5V11.5H8Z|-M4.8,6.5V9.5"),
+    ("ToolFrame", "-M4,4H1.5V13.5H14.5V4H10.5|bM5.5,5.5L7.2,1.8L9,5.5 M6.1,4.3H8.4"),
+    ("ToolCommandButton", "-M2.5,4H13.5A1,1 0 0 1 14.5,5V11A1,1 0 0 1 13.5,12H2.5A1,1 0 0 1 1.5,11V5A1,1 0 0 1 2.5,4Z|bM5,8H11"),
+    ("ToolTabStrip", "-M1.5,6.5V13.5H14.5V6.5 M1.5,6.5V3.5H6V6.5 M10,6.5H14.5 M6,3.5H10V6.5|bM1.5,6.5H10"),
+    ("ToolMultiPage", "-M1.5,5.5V13.5H14.5V5.5H6.5V2.5H1.5Z M6.5,3.5H10.5V5.5|bM4,8.3H12 M4,10.8H10"),
+    ("ToolScrollBar", "-M5,1.5H11V14.5H5Z M5,5H11 M5,11H11|bM6.8,3.8L8,2.8L9.2,3.8 M6.8,12.2L8,13.2L9.2,12.2"),
+    ("ToolSpinButton", "-M4,1.5H12V14.5H4Z M4,8H12|b#M8,3.3L10.2,6H5.8Z|b#M8,12.7L10.2,10H5.8Z"),
+    ("ToolImage", "-M1.5,3H14.5V13H1.5Z|gM2,12L6,7.5L8.7,10.5L10.8,8.5L14,12|yc11,5.8,1.2"),
 ];
 
 /// The name of the picture for what a name stands for.

@@ -61,6 +61,10 @@ impl Fault {
         Self(Box::new(FaultKind::Run(continuation)))
     }
 
+    pub(crate) fn of_kind(kind: FaultKind) -> Self {
+        Self(Box::new(kind))
+    }
+
     pub(crate) fn into_kind(self) -> FaultKind {
         *self.0
     }

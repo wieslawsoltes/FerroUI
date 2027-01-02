@@ -22,6 +22,8 @@ path = "lib.rs"
 [features]
 # The looks and the texts of shapes, which the applications of Office share.
 drawing = ["dep:ferroui-drawingml"]
+# The forms of projects: their controls and the library MSForms.
+forms = ["dep:ferroui-visualbasic-forms"]
 # The properties of documents in the packages of Office.
 packages = ["dep:ferroui-openxml"]
 # The charts that Excel, Word and PowerPoint have.
@@ -40,6 +42,7 @@ ferroui-openxml = { workspace = true, optional = true }
 ferroui-openxml-charts = { workspace = true, optional = true }
 ferroui-spreadsheet-core = { workspace = true, optional = true }
 ferroui-visualbasic-compiler = { workspace = true }
+ferroui-visualbasic-forms = { workspace = true, optional = true }
 ferroui-visualbasic-project = { workspace = true }
 ferroui-visualbasic-runtime = { workspace = true }
 ferroui-visualbasic-syntax = { workspace = true }

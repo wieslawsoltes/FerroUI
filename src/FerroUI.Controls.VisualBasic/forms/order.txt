@@ -1,0 +1,183 @@
+Begin MSForms.UserForm UserForm1
+   Caption = "New order"
+   Width = 372
+   Height = 318
+   StartUpPosition = 1
+   Begin MSForms.Label NameLabel
+      Caption = "Customer:"
+      Accelerator = "u"
+      Left = 12
+      Top = 15
+      Width = 54
+      Height = 12
+      TabIndex = 0
+   End
+   Begin MSForms.TextBox Customer
+      Left = 72
+      Top = 12
+      Width = 132
+      Height = 18
+      TabIndex = 1
+   End
+   Begin MSForms.Label KindLabel
+      Caption = "Product:"
+      Left = 12
+      Top = 39
+      Width = 54
+      Height = 12
+      TabIndex = 2
+   End
+   Begin MSForms.ComboBox Product
+      MatchEntry = 1
+      ShowDropButtonWhen = 2
+      Left = 72
+      Top = 36
+      Width = 132
+      Height = 18
+      TabIndex = 3
+   End
+   Begin MSForms.ListBox Cities
+      MatchEntry = 0
+      Left = 216
+      Top = 12
+      Width = 138
+      Height = 66
+      ColumnCount = 2
+      ColumnWidths = "72 pt"
+      TabIndex = 4
+   End
+   Begin MSForms.Frame Payment
+      Caption = "Payment"
+      Left = 12
+      Top = 84
+      Width = 162
+      Height = 72
+      SpecialEffect = 3
+      TabIndex = 5
+      Begin MSForms.OptionButton Card
+         Value = "0"
+         BackColor = &H8000000F&
+         Caption = "Credit card"
+         Accelerator = "d"
+         Left = 6
+         Top = 6
+         Width = 72
+         Height = 16.5
+         TabIndex = 0
+      End
+      Begin MSForms.OptionButton Bill
+         Value = "0"
+         BackColor = &H8000000F&
+         Caption = "Invoice"
+         Left = 6
+         Top = 24
+         Width = 72
+         Height = 16.5
+         TabIndex = 1
+      End
+      Begin MSForms.CheckBox Paid
+         Value = "0"
+         BackColor = &H8000000F&
+         Caption = "Paid"
+         Left = 84
+         Top = 6
+         Width = 60
+         Height = 16.5
+         TabIndex = 2
+      End
+      Begin MSForms.ToggleButton Express
+         Value = "0"
+         BackColor = &H8000000F&
+         Caption = "Express"
+         TextAlign = 2
+         Left = 84
+         Top = 27
+         Width = 60
+         Height = 18
+         TabIndex = 3
+      End
+   End
+   Begin MSForms.ScrollBar Discount
+      Left = 186
+      Top = 90
+      Width = 168
+      Height = 13.5
+      Max = 100
+      LargeChange = 10
+      TabIndex = 6
+   End
+   Begin MSForms.TextBox Amount
+      Left = 186
+      Top = 114
+      Width = 48
+      Height = 18
+      TextAlign = 3
+      TabIndex = 7
+   End
+   Begin MSForms.SpinButton Count
+      Left = 234
+      Top = 114
+      Width = 12.75
+      Height = 18
+      TabIndex = 8
+   End
+   Begin MSForms.Image Logo
+      Left = 264
+      Top = 112
+      Width = 90
+      Height = 44
+      BorderStyle = 1
+   End
+   Begin MSForms.MultiPage Pages
+      Value = 0
+      Left = 12
+      Top = 166
+      Width = 342
+      Height = 90
+      TabIndex = 9
+      Begin MSForms.Page Page1
+         Caption = "Notes"
+         Begin MSForms.TextBox Notes
+            Left = 6
+            Top = 6
+            Width = 324
+            Height = 54
+            MultiLine = -1  'True
+            ScrollBars = 2
+            TabIndex = 0
+         End
+      End
+      Begin MSForms.Page Page2
+         Caption = "Delivery"
+         Begin MSForms.CheckBox Gift
+            Value = "0"
+            BackColor = &H8000000F&
+            Caption = "Gift wrapping"
+            Left = 6
+            Top = 6
+            Width = 90
+            Height = 16.5
+            TabIndex = 0
+         End
+      End
+   End
+   Begin MSForms.CommandButton Ok
+      Caption = "OK"
+      Default = -1  'True
+      Left = 210
+      Top = 264
+      Width = 66
+      Height = 21
+      TabIndex = 10
+   End
+   Begin MSForms.CommandButton Cancel
+      Caption = "Cancel"
+      Cancel = -1  'True
+      Accelerator = "C"
+      Left = 288
+      Top = 264
+      Width = 66
+      Height = 21
+      TabIndex = 11
+   End
+End

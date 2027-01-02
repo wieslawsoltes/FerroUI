@@ -26,6 +26,8 @@
 
 mod analysis;
 mod application;
+#[cfg(feature = "forms")]
+mod bound;
 mod calls;
 mod charts;
 mod comments;

@@ -7,6 +7,7 @@ mod code;
 mod commands;
 mod debug;
 mod demand;
+mod designer;
 mod dialogs;
 mod files;
 mod host;
@@ -39,12 +40,14 @@ use crate::style::{label, themed, Role};
 use browser::ObjectBrowser;
 use code::CodeWindow;
 use debug::Debugging;
+use designer::{FormWindow, Toolbox};
 use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
 use ferroui_base::input::{Key, KeyEventArgs, KeyGesture, KeyModifiers};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::{FerroLocator, IntoRef, LocatorExtensions, Ref};
 use ferroui_controls::{Application, Control, Panel, TopLevel, Window};
+use ferroui_visualbasic_forms::FormItem;
 use ferroui_visualbasic_host::Macros;
 use files::{CodeFile, Mark, OpenProject};
 use layout::Layout;
@@ -64,11 +67,14 @@ const SOON: Duration = Duration::from_millis(350);
 const LATER: Duration = Duration::from_millis(1500);
 /// How many places the command for the last one knows.
 const MOST_PLACES: usize = 50;
+/// The parts that are there at first. The toolbox is only there beside a form.
+const PANES: [EditorPane; 4] = [EditorPane::Projects, EditorPane::Properties, EditorPane::Toolbox, EditorPane::Immediate];
 
 /// A window in the middle of the editor.
 #[derive(Clone)]
 enum Page {
     Code(Rc<CodeWindow>),
+    Form(Rc<FormWindow>),
     Browser(Rc<ObjectBrowser>),
 }
 
@@ -76,6 +82,7 @@ impl Page {
     fn is_same(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::Code(one), Self::Code(other)) => Rc::ptr_eq(one, other),
+            (Self::Form(one), Self::Form(other)) => Rc::ptr_eq(one, other),
             (Self::Browser(one), Self::Browser(other)) => Rc::ptr_eq(one, other),
             _ => false,
         }
@@ -108,6 +115,9 @@ pub struct VisualBasicEditor {
     tree: RefCell<Option<Rc<ProjectTree>>>,
     properties: RefCell<Option<Rc<PropertyList>>>,
     tools: RefCell<Option<Rc<Tools>>>,
+    toolbox: RefCell<Option<Rc<Toolbox>>>,
+    /// The controls that were copied from a form.
+    clip: RefCell<Vec<FormItem>>,
     /// The windows that are open, in the order of their tabs.
     pages: RefCell<Vec<Page>>,
     front: RefCell<Option<Page>>,
@@ -157,6 +167,19 @@ fn text_of_gesture(keys: &KeyGesture) -> String {
     keys.to_platform_string(None::<Rc<KeyGestureFormatInfo>>)
 }
 
+/// Commands that each control with text has as well.
+fn is_of_text(command: VisualBasicCommand) -> bool {
+    use VisualBasicCommand as C;
+    matches!(command, C::Undo | C::Redo | C::Cut | C::Copy | C::Paste | C::SelectAll)
+}
+
+/// Commands that only forms have.
+fn is_of_forms(command: VisualBasicCommand) -> bool {
+    use VisualBasicCommand as C;
+    let is_first = |one: C, last: C| (one as usize..=last as usize).contains(&(command as usize));
+    command == C::TabOrder || is_first(C::BringToFront, C::MovePage)
+}
+
 impl VisualBasicEditor {
     /// An editor for the projects of an application. It is the debugger of the runner from now on.
     pub fn new(runner: &Rc<MacroRunner>, host: Rc<dyn EditorHost>) -> Rc<Self> {
@@ -171,10 +194,12 @@ impl VisualBasicEditor {
             tree: RefCell::default(),
             properties: RefCell::default(),
             tools: RefCell::default(),
+            toolbox: RefCell::default(),
+            clip: RefCell::default(),
             pages: RefCell::default(),
             front: RefCell::default(),
             is_filling: Cell::new(false),
-            panes: RefCell::new([EditorPane::Projects, EditorPane::Properties, EditorPane::Immediate].into_iter().collect()),
+            panes: RefCell::new(PANES.into_iter().collect()),
             options: RefCell::default(),
             search: Search::default(),
             debugging: Debugging::default(),
@@ -208,7 +233,9 @@ impl VisualBasicEditor {
         };
         let projects = pane(EditorPane::Projects, tree.buttons(self), tree.control());
         let values = pane(EditorPane::Properties, Vec::new(), properties.control());
-        let toolbox = pane(EditorPane::Toolbox, Vec::new(), Panel::new().into_ref());
+        let tools_of_forms = Toolbox::new(self);
+        let toolbox = pane(EditorPane::Toolbox, Vec::new(), tools_of_forms.control());
+        *self.toolbox.borrow_mut() = Some(tools_of_forms);
         let layout = Layout::new(self, projects, values, toolbox);
         let own = self.own.clone();
         layout.tabs.selection_changed(move |_, _| {
@@ -219,6 +246,12 @@ impl VisualBasicEditor {
         self.view.children().add(layout.root.clone());
         self.view.children().add(self.desk.clone());
         themed(&self.view, |view| view.set_background(Some(Role::Raised.of(view))));
+        let own = self.own.clone();
+        self.desk.follow(move || {
+            if let Some(this) = own.upgrade() {
+                this.commands_changed();
+            }
+        });
         *self.tree.borrow_mut() = Some(tree);
         *self.properties.borrow_mut() = Some(properties);
         tools.attach(&layout);
@@ -258,8 +291,10 @@ impl VisualBasicEditor {
         self.options.replace(options);
         let pages = self.pages.borrow().clone();
         for page in &pages {
-            if let Page::Code(window) = page {
-                window.take_options(&self.options());
+            match page {
+                Page::Code(window) => window.take_options(&self.options()),
+                Page::Form(window) => window.take_options(&self.options()),
+                Page::Browser(_) => {}
             }
         }
         if let Some(tools) = &*self.tools.borrow() {
@@ -376,6 +411,9 @@ impl VisualBasicEditor {
     fn title(&self) -> String {
         let name = match &*self.front.borrow() {
             Some(Page::Code(window)) => window.project.upgrade().map(|own| format!("{} - [{}]", own.title(), window.file.name())),
+            Some(Page::Form(window)) => {
+                window.project.upgrade().map(|own| format!("{} - [{} (UserForm)]", own.title(), window.file.name()))
+            }
             _ => self.current_project().map(|own| own.title()),
         };
         let state = match self.debugging.state(&self.runner) {
@@ -436,14 +474,22 @@ impl VisualBasicEditor {
             return;
         }
         // Windows of modules that are gone are closed.
+        let is_open = |project: &Weak<OpenProject>, own: &Rc<CodeFile>| {
+            let project = project.upgrade().filter(|own| projects.iter().any(|other| Rc::ptr_eq(own, other)));
+            project.is_some_and(|project| !project.is_locked() && project.files().iter().any(|file| Rc::ptr_eq(file, own)))
+        };
         let is_there = |page: &Page| match page {
-            Page::Code(window) => {
-                let project = window.project.upgrade().filter(|own| projects.iter().any(|other| Rc::ptr_eq(own, other)));
-                project.is_some_and(|own| !own.is_locked() && own.files().iter().any(|file| Rc::ptr_eq(file, &window.file)))
-            }
+            Page::Code(window) => is_open(&window.project, &window.file),
+            Page::Form(window) => is_open(&window.project, &window.file),
             Page::Browser(_) => true,
         };
         self.pages.borrow_mut().retain(is_there);
+        let pages = self.pages.borrow().clone();
+        for page in &pages {
+            if let Page::Form(window) = page {
+                window.follow();
+            }
+        }
         let front = self.front.borrow().clone().filter(is_there);
         let front = front.or_else(|| self.pages.borrow().last().cloned());
         *self.front.borrow_mut() = front;
@@ -468,6 +514,7 @@ impl VisualBasicEditor {
         let selected = self.tree.borrow().as_ref().and_then(|tree| tree.selected_project());
         let front = || match &*self.front.borrow() {
             Some(Page::Code(window)) => window.project.upgrade(),
+            Some(Page::Form(window)) => window.project.upgrade(),
             _ => None,
         };
         let usual = || {
@@ -480,9 +527,10 @@ impl VisualBasicEditor {
     /// The selected module.
     fn current_module(&self) -> Option<(Rc<OpenProject>, Rc<str>)> {
         let selected = self.tree.borrow().as_ref().and_then(|tree| tree.selected_module());
-        selected.or_else(|| {
-            let window = self.code()?;
-            Some((window.project.upgrade()?, window.file.name()))
+        selected.or_else(|| match &*self.front.borrow() {
+            Some(Page::Code(window)) => Some((window.project.upgrade()?, window.file.name())),
+            Some(Page::Form(window)) => Some((window.project.upgrade()?, window.file.name())),
+            _ => None,
         })
     }
 
@@ -609,14 +657,23 @@ impl VisualBasicEditor {
     }
 
     fn name_of_page(&self, page: &Page) -> (&'static str, String) {
+        let several = self.projects.borrow().len() > 1;
+        let named = |project: &Weak<OpenProject>, file: &Rc<CodeFile>| {
+            let title = project.upgrade().filter(|_| several).map(|own| format!("{} - ", own.title()));
+            format!("{}{}", title.unwrap_or_default(), file.name())
+        };
         match page {
             Page::Browser(_) => ("ObjectBrowser", "Object Browser".to_owned()),
             Page::Code(window) => {
-                let several = self.projects.borrow().len() > 1;
-                let title = window.project.upgrade().filter(|_| several).map(|own| format!("{} - ", own.title()));
-                let icon = projects::icon_of_module(window.file.kind());
-                (icon, format!("{}{}", title.unwrap_or_default(), window.file.name()))
+                let kind = window.file.kind();
+                let name = named(&window.project, &window.file);
+                // A form has two windows.
+                match kind {
+                    ferroui_visualbasic_project::ModuleKind::Form => ("Module", format!("{name} (Code)")),
+                    _ => (projects::icon_of_module(kind), name),
+                }
             }
+            Page::Form(window) => ("Form", named(&window.project, &window.file)),
         }
     }
 
@@ -658,6 +715,7 @@ impl VisualBasicEditor {
             layout.tabs.set_selected_index(at.map_or(-1, |at| at as i32));
             let control: Ref<Control> = match &front {
                 Some(Page::Code(window)) => window.control(),
+                Some(Page::Form(window)) => window.control(),
                 Some(Page::Browser(browser)) => browser.control(),
                 None => {
                     let hint = label("Open a module with a double click in the project explorer.");
@@ -671,6 +729,14 @@ impl VisualBasicEditor {
             }
         });
         self.is_filling.set(was_filling);
+        if let Some(Page::Form(window)) = &front {
+            window.follow();
+            window.surface.set_tool(self.tool());
+            if let Some(tree) = &*self.tree.borrow() {
+                tree.select(&window.file);
+            }
+        }
+        self.arrange_panes();
         if let Some(Page::Code(window)) = &front {
             window.editor.set_is_read_only(!self.host.can_change(&window.file.macros));
             window.refresh();
@@ -684,8 +750,10 @@ impl VisualBasicEditor {
     }
 
     fn focus_code(&self) {
-        if let Some(window) = self.code() {
-            window.focus();
+        match &*self.front.borrow() {
+            Some(Page::Code(window)) => window.focus(),
+            Some(Page::Form(window)) => window.focus(),
+            _ => {}
         }
     }
 
@@ -720,7 +788,10 @@ impl VisualBasicEditor {
     }
 
     fn arrange_panes(&self) {
-        let panes = self.panes.borrow().clone();
+        let mut panes = self.panes.borrow().clone();
+        if self.form_window().is_none() {
+            panes.remove(&EditorPane::Toolbox);
+        }
         self.with_layout(|layout| layout.arrange(|pane| panes.contains(&pane)));
     }
 
@@ -895,23 +966,6 @@ impl VisualBasicEditor {
         use VisualBasicCommand as C;
         match command {
             C::NewProject | C::OpenProject | C::SaveProjectAs | C::MakeProgram => self.host.has_command(command),
-            C::InsertForm | C::ViewObject | C::Toolbox | C::TabOrder => false,
-            C::AlignLefts
-            | C::AlignCenters
-            | C::AlignRights
-            | C::AlignTops
-            | C::AlignMiddles
-            | C::AlignBottoms
-            | C::AlignToGrid
-            | C::SameWidth
-            | C::SameHeight
-            | C::SameSize
-            | C::CenterHorizontally
-            | C::CenterVertically
-            | C::SpaceHorizontally
-            | C::SpaceVertically
-            | C::BringToFront
-            | C::SendToBack => false,
             _ => true,
         }
     }
@@ -931,6 +985,9 @@ impl VisualBasicEditor {
             || project().is_some_and(|own| !own.is_locked() && self.host.can_change(&own.macros) && !own.macros.is_running());
         let state = self.debugging.state(&self.runner);
         let (is_running, is_standing) = (state == debug::State::Running, state == debug::State::Standing);
+        if is_of_forms(command) || (is_of_text(command) || command == C::Delete) && !has_code {
+            return self.form_window().is_some_and(|window| self.is_enabled_on_form(&window, command));
+        }
         match command {
             C::Undo => can_write() && code.as_ref().is_some_and(|window| window.file.document.can_undo()),
             C::Redo => can_write() && code.as_ref().is_some_and(|window| window.file.document.can_redo()),
@@ -954,7 +1011,12 @@ impl VisualBasicEditor {
             C::ToggleBreakpoint => has_code,
             C::LastPosition => self.places.borrow().len() > 1,
             C::ViewCode => self.current_module().is_some(),
-            C::ImportFile | C::InsertModule | C::InsertClass => can_change(),
+            C::ViewObject => match self.current_module() {
+                Some((project, name)) => project.is_form(&name) || self.host.has_object(&project.macros, &name),
+                None => false,
+            },
+            C::Toolbox => self.form_window().is_some(),
+            C::ImportFile | C::InsertForm | C::InsertModule | C::InsertClass => can_change(),
             C::InsertFile => can_write(),
             C::ExportFile => self.current_module().is_some_and(|(project, _)| !project.is_locked()),
             C::RemoveModule => can_change() && self.can_remove_module(),
@@ -989,10 +1051,16 @@ impl VisualBasicEditor {
             keys.is_some_and(|keys| keys.matches(Some(e)))
         };
         // The pause key breaks as well, and Ctrl+Shift+F is no command of Office.
-        let command = C::ALL.iter().find(runs).copied().or((e.key == Key::Pause).then_some(C::Break));
+        let of_form = || match e.key {
+            Key::J => Some(C::BringToFront),
+            Key::K => Some(C::SendToBack),
+            _ => None,
+        };
+        let is_ordered = e.key_modifiers == platform_modifiers(e.key, KeyModifiers::CONTROL) && self.form_window().is_some();
+        let command = of_form().filter(|_| is_ordered).or_else(|| C::ALL.iter().find(runs).copied());
+        let command = command.or((e.key == Key::Pause).then_some(C::Break));
         let Some(command) = command else { return };
-        let is_of_text = matches!(command, C::Undo | C::Redo | C::Cut | C::Copy | C::Paste | C::SelectAll);
-        if is_of_text || !self.knows(command) {
+        if is_of_text(command) || !self.knows(command) {
             return;
         }
         if self.code().is_some_and(|window| window.takes_key(e.key)) && e.key_modifiers == KeyModifiers::NONE {
@@ -1030,6 +1098,11 @@ impl VisualBasicEditor {
                 | C::UncommentBlock
                 | C::InsertProcedure
         );
+        if let Some(window) = self.form_window() {
+            if self.use_on_form(&window, command) {
+                return self.commands_changed();
+            }
+        }
         if writes && code.as_ref().is_some_and(|window| !self.may_edit(&window.file.macros)) {
             return;
         }
@@ -1087,6 +1160,9 @@ impl VisualBasicEditor {
                     }
                 }
             }
+            C::ViewObject => self.show_object(),
+            C::Toolbox => self.show_pane(EditorPane::Toolbox, !self.is_pane_shown(EditorPane::Toolbox)),
+            C::InsertForm => self.insert_form(),
             C::Definition => self.show_definition(),
             C::LastPosition => self.show_last_place(),
             C::ObjectBrowser => self.show_browser(None),

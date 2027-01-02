@@ -65,6 +65,15 @@ pub trait EditorHost {
         Ok(())
     }
 
+    /// Whether a module has an object that the application can show, such as a sheet. Forms are
+    /// shown by the editor.
+    fn has_object(&self, _macros: &Rc<Macros>, _module: &str) -> bool {
+        false
+    }
+
+    /// Shows the object of a module.
+    fn show_object(&self, _macros: &Rc<Macros>, _module: &str) {}
+
     /// The user gave a module another name.
     fn module_renamed(&self, _macros: &Rc<Macros>, _old: &str, _new: &str) {}
 

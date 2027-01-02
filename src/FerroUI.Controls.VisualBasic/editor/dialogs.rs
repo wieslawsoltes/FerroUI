@@ -6,6 +6,7 @@ use crate::boxes::Own;
 use crate::desk::WindowOptions;
 use crate::list::is_name;
 use crate::style::{button, button_row, label, stack};
+use ferroui_base::input::InputElement;
 use ferroui_base::layout::{HorizontalAlignment, Orientation};
 use ferroui_base::{IntoRef, Ref, Thickness};
 use ferroui_controls::automation::AutomationProperties;
@@ -14,30 +15,30 @@ use ferroui_visualbasic_project::{ProjectKind, Reference, ReferenceKind};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-fn input(name: &str, value: &str) -> Ref<TextBox> {
+pub(super) fn input(name: &str, value: &str) -> Ref<TextBox> {
     let input = TextBox::new();
     input.set_text(Some(value));
     AutomationProperties::set_name(&input, Some(name));
     input
 }
 
-fn text_of(input: &TextBox) -> String {
+pub(super) fn text_of(input: &TextBox) -> String {
     input.text().map(|own| own.trim().to_owned()).unwrap_or_default()
 }
 
-fn check(name: &str, is_set: bool) -> Ref<CheckBox> {
+pub(super) fn check(name: &str, is_set: bool) -> Ref<CheckBox> {
     let check = CheckBox::new();
     check.set_content(Some(Rc::new(name.to_owned())));
     check.set_is_checked(Some(is_set));
     check
 }
 
-fn is_set(check: &CheckBox) -> bool {
+pub(super) fn is_set(check: &CheckBox) -> bool {
     check.is_checked() == Some(true)
 }
 
 /// A control below its name.
-fn named(name: &str, control: impl IntoRef<Control>) -> Ref<Control> {
+pub(super) fn named(name: &str, control: impl IntoRef<Control>) -> Ref<Control> {
     stack(Orientation::Vertical, 3.0, vec![label(name).into_ref(), control.into_ref()]).into_ref()
 }
 
@@ -60,11 +61,23 @@ fn heading(text: &str) -> Ref<Control> {
 
 impl VisualBasicEditor {
     /// Opens a dialog with the buttons OK and Cancel. `accept` says whether it closes.
-    fn ask(
+    pub(super) fn ask(
         &self,
         title: &str,
         content: impl IntoRef<Control>,
         first: &Ref<TextBox>,
+        accept: impl Fn(&Rc<Self>) -> bool + 'static,
+    ) {
+        self.ask_with(title, content, first, accept);
+        first.select_all();
+    }
+
+    /// Opens a dialog in which any control has the focus first.
+    pub(super) fn ask_with(
+        &self,
+        title: &str,
+        content: impl IntoRef<Control>,
+        first: impl IntoRef<InputElement>,
         accept: impl Fn(&Rc<Self>) -> bool + 'static,
     ) {
         let window = Own::default();
@@ -81,7 +94,6 @@ impl VisualBasicEditor {
         let rows: Vec<Ref<Control>> = vec![content.into_ref(), buttons.into_ref()];
         let options = WindowOptions::new(title).first(first).accept(move || accept());
         window.set(&self.desk.open(options, stack(Orientation::Vertical, 12.0, rows)));
-        first.select_all();
     }
 
     /// Asks for the name and the kind of a procedure, and writes it at the end of the module.

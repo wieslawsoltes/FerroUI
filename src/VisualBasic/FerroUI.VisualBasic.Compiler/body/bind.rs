@@ -336,7 +336,9 @@ impl<'a> Body<'a> {
         let (library, class) = host;
         let of = &self.world.libraries[library].classes[class];
         if of.named(&folded).is_empty() {
-            self.warn(span, format!("Method or data member not found: {}.{}", of.name, name.text));
+            if !of.is_open {
+                self.warn(span, format!("Method or data member not found: {}.{}", of.name, name.text));
+            }
             return used(What::Late, object);
         }
         used(What::Library { library, class, has_object: true }, object)
@@ -366,7 +368,18 @@ impl<'a> Body<'a> {
             found = name.map(|name| (What::Library { library, class, has_object: true }, fold(name).into()));
         }
         let (what, name) = found.unwrap_or((What::Late, "".into()));
-        Bound::Use(Box::new(Use { what, object: Some(object), name, arguments, span }))
+        let of = Use { what, object: Some(object), name, arguments, span };
+        if matches!(arguments, Arguments::None) || self.takes_arguments(&of) {
+            return Bound::Use(Box::new(of));
+        }
+        // The arguments are for what the member gives, as in `Form1!Text1` with its `Controls`.
+        let own = of.object.as_ref().map(|own| own.kind.clone());
+        let result = self.read(Bound::Use(Box::new(Use { arguments: Arguments::None, ..of })), &None);
+        if Some(&result.kind) == own.as_ref() {
+            let (what, name) = (What::Late, "".into());
+            return Bound::Use(Box::new(Use { what, object: Some(result), name, arguments, span }));
+        }
+        self.with_arguments(Bound::Value(result), arguments, span)
     }
 
     /// Whether what is called has parameters. Without them, arguments are for its result.

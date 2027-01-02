@@ -454,6 +454,12 @@ impl World {
             let place = self.add_field(at, Member { name: part.name.clone(), kind: kind.clone(), bounds: None });
             let name = Name { text: part.name.clone(), span: Span::default(), sign: None };
             self.add(at, &name, Entity::Variable(Declared { place, kind, new: None, has_events: true }), true);
+            if let Base::Field(field) = place {
+                // Others can use it as `Form1.Text1`, and nothing can replace it.
+                let name: Rc<str> = fold(&part.name).into();
+                let member = ClassMember { name, kind: CallKind::Get, target: Target::Field(field), is_public: true };
+                self.units[at].members.push(member);
+            }
         }
     }
 

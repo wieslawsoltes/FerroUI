@@ -3,14 +3,16 @@
 use super::{MacroOptions, SpreadsheetMacros};
 use crate::tests::{cell, range, run, session_with, settle, window_with, Stage, CONTROL, NONE, SHIFT};
 use crate::{EditorCommand as C, SpreadsheetEditor, SpreadsheetSession};
-use ferroui_base::input::Key;
+use ferroui_base::input::{Key, MouseButton, PhysicalKey, RawInputModifiers};
 use ferroui_base::interactivity::RoutedEventArgs;
-use ferroui_base::{ObjectType, Ref, Visual};
+use ferroui_base::{ObjectType, Point, Ref, Visual};
 use ferroui_controls::{Button, TextBlock, TextBox};
-use ferroui_controls_visualbasic::MacroSecurity;
+use ferroui_controls_visualbasic::{FormControl, FormList, MacroSecurity};
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_spreadsheet_xlsx::FileFormat;
+use ferroui_visualbasic_forms::office;
 use ferroui_visualbasic_host::Macros;
-use ferroui_visualbasic_project::ProjectModule;
+use ferroui_visualbasic_project::{Designer, DesignerNode, ModuleKind, ProjectModule};
 use std::rc::Rc;
 
 /// An editor whose workbook has macros.
@@ -619,4 +621,76 @@ mod visual_basic {
             made.close();
         });
     }
+}
+
+#[test]
+fn a_form_is_bound_to_cells() {
+    run(|| {
+        let form = "Begin MSForms.UserForm Order\n Caption = \"Order\"\n Width = 240\n Height = 160\n\
+            Begin MSForms.ListBox Names\n RowSource = \"Sheet1!A2:B4\"\n ControlSource = \"D1\"\n ColumnCount = 2\n ColumnHeads = True\n\
+            Left = 6\n Top = 6\n Width = 120\n Height = 72\n TabIndex = 0\nEnd\n\
+            Begin MSForms.TextBox Share\n ControlSource = \"D2\"\n Left = 6\n Top = 84\n Width = 120\n Height = 18\n TabIndex = 1\nEnd\n\
+            Begin MSForms.CommandButton Ok\n Caption = \"OK\"\n Left = 132\n Top = 6\n Width = 60\n Height = 20\n TabIndex = 2\nEnd\nEnd\n";
+        let code = "Private Sub Ok_Click()\nRange(\"B4\") = Range(\"B4\") + 1: Range(\"D2\") = 0.5: Debug.Assert Share = \"\"\nEnd Sub\n";
+        let made = with_macros(
+            &[
+                ("A1", "Name"),
+                ("B1", "Count"),
+                ("A2", "Bolt"),
+                ("B2", "3"),
+                ("A3", "Nail"),
+                ("B3", "7"),
+                ("A4", "Nut"),
+                ("B4", "9"),
+            ],
+            &[("Module1", "Sub Main()\nOrder.Show vbModeless\nEnd Sub\n")],
+        );
+        let root = DesignerNode::parse(form).0.unwrap();
+        let mut own = ProjectModule::new("Order", ModuleKind::Form, code);
+        own.designer = Some(office::save(&Designer { root, ..Designer::default() }).unwrap());
+        let macros = made.home.macros_of(&made.session()).unwrap();
+        macros.change_project(|project| project.modules.push(own));
+        made.run("Main");
+        let form = made.home.runner().shown_forms().pop().unwrap();
+        let item = |name: &str| form.find(name).unwrap();
+        let names = item("Names");
+        assert_eq!((names.rows().len(), names.rows().head(1), names.rows().text(2, 1)), (3, "Count", "9".to_owned()));
+
+        // The user chooses a row, and the cell gets it at once.
+        let list = all_of::<FormList>(made.home.desk()).pop().unwrap();
+        let place = list.translate_point(Point::new(20.0, 30.0), &made.stage.window).unwrap();
+        made.stage.window.mouse_down(place, MouseButton::Left, RawInputModifiers::NONE);
+        made.stage.window.mouse_up(place, MouseButton::Left, RawInputModifiers::NONE);
+        for key in [Key::Home, Key::Down] {
+            made.stage.window.key_press(key, RawInputModifiers::NONE, PhysicalKey::None, None);
+        }
+        settle();
+        assert_eq!((names.rows().current(), made.shown("D1")), (Some(1), "Nail".to_owned()));
+
+        // What a procedure writes into the cells is seen in the form.
+        let all = all_of::<FormControl>(made.home.desk());
+        let place = all.last().unwrap().translate_point(Point::new(20.0, 10.0), &made.stage.window).unwrap();
+        made.stage.window.mouse_down(place, MouseButton::Left, RawInputModifiers::NONE);
+        made.stage.window.mouse_up(place, MouseButton::Left, RawInputModifiers::NONE);
+        settle();
+        assert_eq!(
+            (made.shown("B4"), names.rows().text(2, 1), item("Share").shown_text()),
+            ("10".into(), "10".into(), "0.5".into())
+        );
+        assert_eq!(names.rows().current(), Some(1));
+
+        // A text goes into its cell when the focus leaves it, and its steps are undone like others.
+        let input = all_of::<TextBox>(made.home.desk()).pop().unwrap();
+        input.focus();
+        input.set_text(Some("12"));
+        settle();
+        assert_eq!(made.shown("D2"), "0.5");
+        made.stage.window.key_press(Key::Tab, RawInputModifiers::NONE, PhysicalKey::None, None);
+        settle();
+        assert_eq!(made.shown("D2"), "12");
+        made.session().undo();
+        settle();
+        assert_eq!(made.shown("D2"), "0.5");
+        made.close();
+    });
 }

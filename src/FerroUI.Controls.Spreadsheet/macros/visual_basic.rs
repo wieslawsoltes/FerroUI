@@ -106,6 +106,18 @@ impl EditorHost for Projects {
         }
     }
 
+    fn has_object(&self, macros: &Rc<Macros>, module: &str) -> bool {
+        self.with_sheet(macros, module, |sheet| sheet.visibility == Visibility::Visible).unwrap_or(false)
+    }
+
+    fn show_object(&self, macros: &Rc<Macros>, module: &str) {
+        let sheet = self.with_sheet(macros, module, |sheet| sheet.id);
+        let (Some(home), Some(session), Some(sheet)) = (self.0.upgrade(), self.session_of(macros), sheet) else { return };
+        home.show(&session);
+        session.activate(sheet);
+        self.show_application();
+    }
+
     fn module_renamed(&self, macros: &Rc<Macros>, old: &str, new: &str) {
         let Some(home) = self.0.upgrade() else { return };
         let book = home.books.borrow().iter().find(|book| Rc::ptr_eq(&book.macros, macros)).cloned();

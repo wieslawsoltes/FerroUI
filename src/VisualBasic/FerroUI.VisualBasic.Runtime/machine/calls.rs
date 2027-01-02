@@ -191,6 +191,20 @@ impl Fault {
     pub fn after(calls: Vec<Planned>, then: impl FnOnce(&mut Machine, Vec<Finished>) -> Outcome + 'static) -> Self {
         Self::run(Continuation { calls, then: Some(Box::new(then)) })
     }
+
+    /// Gives this value, and not that of the procedures, when what runs first is done. An error
+    /// stays as it is.
+    pub fn giving(self, value: Value) -> Self {
+        match self.into_kind() {
+            crate::fault::FaultKind::Run(Continuation { calls, then }) => {
+                Self::after(calls, move |machine, finished| match then.map_or(Ok(Value::Empty), |then| then(machine, finished)) {
+                    Ok(_) => Ok(value),
+                    Err(fault) => Err(fault.giving(value)),
+                })
+            }
+            other => Self::of_kind(other),
+        }
+    }
 }
 
 /// What is left of a continuation while one of its procedures runs.

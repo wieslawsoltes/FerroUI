@@ -198,7 +198,9 @@ impl Machine {
                 instance.fields.borrow_mut()[usize::from(*field)] = part.into();
             }
         }
-        if module.handlers.iter().any(|handlers| handlers.field == crate::object::OWN_MODULE) {
+        // The object of a form finds its module, whether it has procedures for events or not.
+        let has_events = module.handlers.iter().any(|handlers| handlers.field == crate::object::OWN_MODULE);
+        if has_events || module.kind == ModuleKind::Form {
             if let Some(connections) = object.host().and_then(|host| host.connections()) {
                 connections.connect_module(&object);
             }
@@ -213,6 +215,17 @@ impl Machine {
         match self.globals.get(usize::from(module.predeclared?))? {
             Value::Object(object) => object.clone(),
             _ => None,
+        }
+    }
+
+    /// Lets a module forget the object that it has of itself, such as a form that is gone. The next
+    /// use of its name makes another one.
+    pub fn release(&mut self, object: &Object) {
+        let Some(instance) = object.instance() else { return };
+        let Some(global) = self.program.modules[usize::from(instance.module)].predeclared else { return };
+        let own = &mut self.globals[usize::from(global)];
+        if matches!(own, Value::Object(Some(own)) if own.address() == object.address()) {
+            *own = Value::NOTHING;
         }
     }
 

@@ -45,6 +45,11 @@ impl MacroApplication for BookApplication {
         ))
     }
 
+    #[cfg(feature = "forms")]
+    fn form_data(&self) -> Option<Rc<dyn ferroui_visualbasic_forms::FormData>> {
+        Some(Rc::new(crate::bound::BoundCells { excel: self.excel.clone(), book: self.book }))
+    }
+
     fn changed(&self) {
         self.excel.host().macros_changed(self.book);
     }

@@ -160,7 +160,13 @@ impl ProjectTree {
                 }
             }
         });
-        vec![code.into_ref(), folders.into_ref()]
+        let own = Rc::downgrade(editor);
+        let object = icon_button("Form", "View Object", move || {
+            if let Some(editor) = own.upgrade() {
+                editor.execute(VisualBasicCommand::ViewObject);
+            }
+        });
+        vec![code.into_ref(), object.into_ref(), folders.into_ref()]
     }
 
     pub fn focus(&self) {
@@ -172,7 +178,8 @@ impl ProjectTree {
         if let Some(project) = self.selected_project().filter(|own| own.is_locked()) {
             return editor.ask_password(&project);
         }
-        editor.execute(VisualBasicCommand::ViewCode);
+        let is_form = self.selected_module().is_some_and(|(project, name)| project.is_form(&name));
+        editor.execute(if is_form { VisualBasicCommand::ViewObject } else { VisualBasicCommand::ViewCode });
     }
 
     fn is_locked(&self) -> bool {
@@ -180,7 +187,10 @@ impl ProjectTree {
     }
 
     fn with_selected<T>(&self, work: impl FnOnce(&Node) -> T) -> Option<T> {
-        self.nodes.borrow().iter().find(|node| node.item.is_selected()).map(work)
+        // An entry does not know that it is selected before it is laid out.
+        let selected = self.tree.selected_item()?;
+        let selected = selected.downcast_ref::<Ref<TreeViewItem>>()?;
+        self.nodes.borrow().iter().find(|node| node.item == *selected).map(work)
     }
 
     pub fn selected_project(&self) -> Option<Rc<OpenProject>> {
@@ -318,7 +328,7 @@ fn picker_kinds() -> Vec<Rc<FilePickerFileType>> {
     ]
 }
 
-async fn read(file: &Rc<dyn IStorageFile>) -> Option<Vec<u8>> {
+pub(super) async fn read(file: &Rc<dyn IStorageFile>) -> Option<Vec<u8>> {
     let mut data = Vec::new();
     file.open_read_async().await.ok()?.read_to_end(&mut data).ok()?;
     Some(data)

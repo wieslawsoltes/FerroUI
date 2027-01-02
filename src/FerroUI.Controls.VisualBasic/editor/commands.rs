@@ -127,7 +127,7 @@ commands! {
     ProjectProperties, "Project Properties…";
     CloseWindow, "Close", CONTROL F4;
     NextWindow, "Next Window", CONTROL Tab;
-    BringToFront, "Bring to Front", CONTROL K;
+    BringToFront, "Bring to Front";
     SendToBack, "Send to Back";
     AlignLefts, "Lefts";
     AlignCenters, "Centers";
@@ -143,6 +143,13 @@ commands! {
     CenterVertically, "Vertically";
     SpaceHorizontally, "Make Horizontal Spacing Equal";
     SpaceVertically, "Make Vertical Spacing Equal";
+    SizeToFit, "Size to Fit";
+    BringForward, "Bring Forward";
+    SendBackward, "Send Backward";
+    NewPage, "New Page";
+    DeletePage, "Delete Page";
+    RenamePage, "Rename…";
+    MovePage, "Move…";
     About, "About Visual Basic";
 }
 
@@ -157,6 +164,45 @@ pub(super) enum Entry {
 
 use Entry::{Command as C, Line, Menu as M, Windows};
 use VisualBasicCommand as V;
+
+/// The commands for what covers what on a form.
+const ORDER: &[Entry] = &[C(V::BringToFront), C(V::SendToBack), C(V::BringForward), C(V::SendBackward)];
+
+/// The menu of a form that is designed.
+pub(super) const FORM_MENU: &[Entry] = &[
+    C(V::ViewCode),
+    Line,
+    C(V::Cut),
+    C(V::Copy),
+    C(V::Paste),
+    C(V::Delete),
+    Line,
+    C(V::NewPage),
+    C(V::DeletePage),
+    C(V::RenamePage),
+    C(V::MovePage),
+    Line,
+    M("Align", ALIGN),
+    M("Make Same Size", &[C(V::SameWidth), C(V::SameHeight), C(V::SameSize)]),
+    M("Order", ORDER),
+    Line,
+    C(V::TabOrder),
+    C(V::Toolbox),
+    C(V::PropertiesWindow),
+];
+
+/// The commands that put controls beside each other.
+const ALIGN: &[Entry] = &[
+    C(V::AlignLefts),
+    C(V::AlignCenters),
+    C(V::AlignRights),
+    Line,
+    C(V::AlignTops),
+    C(V::AlignMiddles),
+    C(V::AlignBottoms),
+    Line,
+    C(V::AlignToGrid),
+];
 
 /// The menu bar.
 pub(super) const MENUS: &[(&str, &[Entry])] = &[
@@ -236,27 +282,15 @@ pub(super) const MENUS: &[(&str, &[Entry])] = &[
     (
         "F_ormat",
         &[
-            M(
-                "Align",
-                &[
-                    C(V::AlignLefts),
-                    C(V::AlignCenters),
-                    C(V::AlignRights),
-                    Line,
-                    C(V::AlignTops),
-                    C(V::AlignMiddles),
-                    C(V::AlignBottoms),
-                    Line,
-                    C(V::AlignToGrid),
-                ],
-            ),
+            M("Align", ALIGN),
             M("Make Same Size", &[C(V::SameWidth), C(V::SameHeight), C(V::SameSize)]),
+            C(V::SizeToFit),
             Line,
             C(V::SpaceHorizontally),
             C(V::SpaceVertically),
             M("Center in Form", &[C(V::CenterHorizontally), C(V::CenterVertically)]),
             Line,
-            M("Order", &[C(V::BringToFront), C(V::SendToBack)]),
+            M("Order", ORDER),
         ],
     ),
     (

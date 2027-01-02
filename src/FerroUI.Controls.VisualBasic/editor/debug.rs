@@ -337,7 +337,7 @@ impl VisualBasicEditor {
     }
 
     /// A project has a mistake, for which its program cannot start.
-    fn show_problem(self: &Rc<Self>, macros: &Rc<Macros>, error: &MacroError) {
+    pub(super) fn show_problem(self: &Rc<Self>, macros: &Rc<Macros>, error: &MacroError) {
         let MacroError::Problem(problem) = error else { return self.runner.tell(&error.to_string()) };
         self.debugging.begins_with_step.set(false);
         self.debugging.cursor.set(None);
@@ -453,6 +453,9 @@ impl VisualBasicEditor {
     pub(super) fn run(self: &Rc<Self>) {
         if self.standing().is_some() {
             return self.go_on(DebugStep::Run);
+        }
+        if let Some(window) = self.form_window() {
+            return self.run_form(&window.file.macros, &window.file.name());
         }
         self.start_here(false);
     }

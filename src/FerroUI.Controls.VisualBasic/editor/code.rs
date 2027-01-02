@@ -6,13 +6,13 @@ use super::paint::{Flaw, MarkMargin, Paint, Palette};
 use super::projects::fill_menu;
 use super::{CodeOptions, VisualBasicEditor};
 use crate::style::{themed, Role};
-use ferroui_base::input::Key;
+use ferroui_base::input::{InputElement, Key};
 use ferroui_base::layout::HorizontalAlignment;
 use ferroui_base::media::FontFamily;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{AnyValue, IntoRef, Ref, Thickness};
+use ferroui_base::{AnyValue, IntoRef, ObjectType, Ref, Thickness, Upcast};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{ComboBox, ContextMenu, Control, Dock, DockPanel, Grid};
 use ferroui_edit::core::folding::NewFolding;
@@ -54,8 +54,8 @@ pub(super) struct CodeWindow {
     /// What the lists show.
     entries: RefCell<Vec<Entry>>,
     sources: RefCell<Vec<EventSource>>,
-    /// The revision of the text that the lists and the mistakes are from.
-    seen: Cell<Option<u64>>,
+    /// The revisions of the text and of the project that the lists and the mistakes are from.
+    seen: Cell<Option<(u64, u64)>>,
     /// The lists are filled, and do not say what the user wants.
     is_filling: Cell<bool>,
     pub(super) completion: RefCell<Option<Ref<CompletionWindow>>>,
@@ -394,7 +394,8 @@ impl CodeWindow {
         if !is_same {
             self.area().redraw();
         }
-        if self.seen.replace(Some(self.file.revision())) != Some(self.file.revision()) {
+        let now = Some((self.file.revision(), self.file.macros.revision()));
+        if self.seen.replace(now) != now {
             let entry = |(name, kind, span)| Entry { name, kind, span };
             *self.entries.borrow_mut() = compilation.procedures_of(index).into_iter().map(entry).collect();
             *self.sources.borrow_mut() = compilation.event_sources(index);
@@ -531,6 +532,20 @@ impl CodeWindow {
             there.unwrap_or_else(|| usual_event(source))
         };
         self.show_handler(object - 1, usual);
+    }
+
+    /// Shows the procedure for an event of an object, or for the usual one if it has no such event.
+    pub fn show_event(self: &Rc<Self>, object: &str, event: &str) {
+        let found = {
+            let sources = self.sources.borrow();
+            sources.iter().position(|own| own.name.eq_ignore_ascii_case(object)).map(|at| {
+                let handler = sources[at].handlers.iter().position(|own| own.name.eq_ignore_ascii_case(event));
+                (at, handler.unwrap_or_else(|| usual_event(&sources[at])))
+            })
+        };
+        if let Some((source, handler)) = found {
+            self.show_handler(source, handler);
+        }
     }
 
     fn choose_procedure(self: &Rc<Self>) {
@@ -735,8 +750,9 @@ fn usual_event(source: &EventSource) -> usize {
     source.handlers.iter().position(|handler| &*handler.name == usual).unwrap_or(0)
 }
 
-/// Gives a text the focus, also where its window was just opened.
-pub(super) fn focus(area: &Ref<TextArea>) {
+/// Gives a control the focus, also where its window was just opened.
+pub(super) fn focus<T: ObjectType + Upcast<InputElement>>(control: &Ref<T>) {
+    let area: Ref<InputElement> = control.clone().upcast();
     if area.focus() {
         return;
     }

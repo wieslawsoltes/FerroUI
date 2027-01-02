@@ -21,14 +21,25 @@ path = "lib.rs"
 
 [features]
 default = []
+# The windows of user forms.
+forms = [
+    "ferroui-visualbasic-host/forms",
+    "dep:ferroui-drawingml",
+    "dep:ferroui-metafile",
+    "dep:ferroui-visualbasic-forms",
+    "dep:rustc-hash",
+]
 # The editor for Visual Basic: projects, code with help while writing, and the debugger.
-editor = ["dep:ferroui-edit", "dep:rustc-hash"]
+editor = ["forms", "dep:ferroui-edit"]
 
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
+ferroui-drawingml = { workspace = true, optional = true }
 ferroui-edit = { workspace = true, optional = true }
+ferroui-metafile = { workspace = true, optional = true }
 ferroui-visualbasic-compiler.workspace = true
+ferroui-visualbasic-forms = { workspace = true, optional = true }
 ferroui-visualbasic-host.workspace = true
 ferroui-visualbasic-project.workspace = true
 ferroui-visualbasic-runtime.workspace = true
@@ -54,3 +65,8 @@ group = "controls"
 name = "render_editor"
 path = "examples/render_editor.rs"
 required-features = ["editor"]
+
+[[example]]
+name = "render_forms"
+path = "examples/render_forms.rs"
+required-features = ["forms"]

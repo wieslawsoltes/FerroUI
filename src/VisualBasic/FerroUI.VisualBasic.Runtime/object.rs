@@ -220,6 +220,11 @@ impl Connections {
         self.connect(module, OWN_MODULE);
     }
 
+    /// The module that belongs to the object, which gets its events.
+    pub fn module(&self) -> Option<Object> {
+        self.0.borrow().iter().find(|own| own.field == OWN_MODULE)?.receiver.object()
+    }
+
     pub fn is_empty(&self) -> bool {
         self.0.borrow().is_empty()
     }

@@ -3,8 +3,8 @@
 use ferroui_visualbasic_compiler::{compile, macros_of, Compilation, Problem, Scope};
 use ferroui_visualbasic_project::{ModuleKind, ProjectModule, VisualBasicProject};
 use ferroui_visualbasic_runtime::{
-    standard_library, Connections, Environment, ErrorInfo, Fault, Finished, Library, Machine, NoEnvironment, Outcome, Planned,
-    Procedure, Program, Progress, Value,
+    standard_library, Connections, Continuation, Environment, ErrorInfo, Fault, Finished, Library, Machine, NoEnvironment,
+    Outcome, Planned, Procedure, Program, Progress, Value,
 };
 use ferroui_visualbasic_syntax::{fold, Access, Item, Literal, ProcedureKind};
 use rustc_hash::FxHashMap;
@@ -30,6 +30,12 @@ pub trait MacroApplication {
     /// The controls of a form, with the library and the class of each.
     fn parts_of(&self, _module: &ProjectModule) -> Vec<(String, &'static str, &'static str)> {
         Vec::new()
+    }
+
+    /// What the controls of forms can be bound to, such as the cells of the document.
+    #[cfg(feature = "forms")]
+    fn form_data(&self) -> Option<Rc<dyn ferroui_visualbasic_forms::FormData>> {
+        None
     }
 
     /// The project has another program than before. Functions of formulas can be other ones.
@@ -141,6 +147,9 @@ fn arguments_of(text: &str) -> Vec<Value> {
 /// How many compiled expressions are kept.
 const MOST_EXPRESSIONS: usize = 200;
 
+/// A library and a class in it.
+type Class = (&'static str, &'static str);
+
 /// The functions of a project that formulas can call, by their folded names.
 type Functions = FxHashMap<String, Rc<str>>;
 
@@ -148,7 +157,7 @@ type Functions = FxHashMap<String, Rc<str>>;
 pub struct Macros {
     application: Rc<dyn MacroApplication>,
     libraries: Vec<Rc<Library>>,
-    project: RefCell<Option<VisualBasicProject>>,
+    project: Rc<RefCell<Option<VisualBasicProject>>>,
     /// Another number after each change of the project.
     revision: Cell<u64>,
     is_enabled: Cell<bool>,
@@ -173,11 +182,14 @@ fn idle_machine() -> Machine {
 impl Macros {
     /// The macros of a document that has none yet.
     pub fn new(application: Rc<dyn MacroApplication>) -> Rc<Self> {
-        let libraries = application.libraries();
+        #[cfg_attr(not(feature = "forms"), expect(unused_mut))]
+        let mut libraries = application.libraries();
+        #[cfg(feature = "forms")]
+        libraries.extend([ferroui_visualbasic_forms::forms_library(), ferroui_visualbasic_forms::standard_objects()]);
         Rc::new(Self {
             application,
             libraries,
-            project: RefCell::default(),
+            project: Rc::default(),
             revision: Cell::new(0),
             is_enabled: Cell::new(false),
             compilation: RefCell::default(),
@@ -246,8 +258,7 @@ impl Macros {
         self.compilation.take();
         self.functions.take();
         self.expressions.take();
-        self.is_ready.set(false);
-        self.stop();
+        self.reset();
         self.application.changed();
     }
 
@@ -286,7 +297,7 @@ impl Macros {
     fn compile(&self, project: &VisualBasicProject) -> Compilation {
         let mut source = project.to_compiler(&self.libraries);
         for (module, own) in source.modules.iter_mut().zip(&project.modules) {
-            let (host, parts) = (self.application.class_of(own), self.application.parts_of(own));
+            let (host, parts) = self.objects_of(own);
             if host.is_none() && parts.is_empty() {
                 continue;
             }
@@ -302,6 +313,24 @@ impl Macros {
         compile(&source)
     }
 
+    /// The class of the object that a module belongs to, and the objects in it by their names.
+    fn objects_of(&self, module: &ProjectModule) -> (Option<Class>, Vec<(String, &'static str, &'static str)>) {
+        #[cfg(feature = "forms")]
+        if let Some(parts) = crate::forms::parts_of(module) {
+            return (Some(("MSForms", "UserForm")), parts);
+        }
+        (self.application.class_of(module), self.application.parts_of(module))
+    }
+
+    /// What the macros can use of the world.
+    fn environment(&self) -> Rc<dyn Environment> {
+        let own = self.application.environment();
+        #[cfg(feature = "forms")]
+        let own =
+            Rc::new(crate::forms::FormsEnvironment { own, application: self.application.clone(), project: self.project.clone() });
+        own
+    }
+
     /// Uses the machine, with the program of the project as it is now. `None` while it is in use.
     pub fn with_machine<T>(&self, work: impl FnOnce(&mut Machine) -> T) -> Option<T> {
         if self.is_running.get() && self.machine.borrow().is_none() {
@@ -313,7 +342,7 @@ impl Macros {
             None => {
                 let program = self.compilation().program.clone();
                 self.is_ready.set(true);
-                Machine::new(program, self.libraries(), self.application.environment())
+                Machine::new(program, self.libraries(), self.environment())
             }
         };
         let was_running = self.is_running.replace(true);
@@ -422,6 +451,17 @@ impl Macros {
         machine.start_call(planned).map_err(|fault| MacroError::Failed(fault.as_error().cloned().unwrap_or_default()))
     }
 
+    /// Starts something that needs the machine and can raise events, such as what the user does with
+    /// a form. [`Self::step`] runs what it leaves to do.
+    pub fn start_action(&self, work: impl FnOnce(&mut Machine) -> Outcome + 'static) -> Result<(), MacroError> {
+        if !self.is_enabled.get() {
+            return Err(MacroError::Disabled);
+        }
+        let action = Continuation { calls: Vec::new(), then: Some(Box::new(move |machine, _| work(machine))) };
+        let failed = |fault: Fault| MacroError::Failed(fault.as_error().cloned().unwrap_or_default());
+        self.with_machine(|machine| machine.start(action).map_err(failed)).unwrap_or(Err(MacroError::Disabled))
+    }
+
     /// Starts statements of the window for immediate results, in the scope of a module or, while
     /// the program stands still, of one of its [calls](Machine::calls): the last one is 0.
     pub fn start_statements(&self, scope: Scope, level: usize, text: &str) -> Result<(), MacroError> {
@@ -525,9 +565,12 @@ impl Macros {
         }
     }
 
-    /// Ends what runs, and gives the variables of the modules their first values.
+    /// Ends what runs, and gives the variables of the modules their first values. The forms of the
+    /// program are gone.
     pub fn reset(&self) {
         self.stop();
         self.is_ready.set(false);
+        let old = self.machine.take();
+        drop(old);
     }
 }
