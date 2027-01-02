@@ -6,7 +6,7 @@ use crate::flyouts::WordFlyout;
 use crate::panes::{Pane, WordPane};
 use crate::print::WordPrintOptions;
 use crate::ruler::WordRuler;
-use crate::session::{SessionChange, WordSession};
+use crate::session::{SessionChange, WordSession, WordView};
 use ferroui_base::input::gesture_recognizers::{GestureRecognizer, PinchGestureRecognizer};
 use ferroui_base::input::{
     InputElement, InputElementImpl, KeyModifiers, PinchEventArgs, PointerDeltaEventArgs,
@@ -23,7 +23,7 @@ use ferroui_base::{
 use ferroui_controls::primitives::{
     TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt,
 };
-use ferroui_controls::{Border, ControlImpl, ScrollViewer};
+use ferroui_controls::{Border, Button, ControlImpl, ScrollViewer};
 use ferroui_controls_office::PaletteColor;
 use ferroui_controls_spreadsheet::SpreadsheetEditor;
 use std::cell::{Cell, RefCell};
@@ -56,6 +56,8 @@ struct Parts {
     scroll_viewer: Option<Ref<ScrollViewer>>,
     horizontal: Option<Ref<WordRuler>>,
     vertical: Option<Ref<WordRuler>>,
+    /// Go to the screen before and to the next one.
+    turns: [Option<Ref<Button>>; 2],
 }
 
 /// Edits the document of a [`WordSession`]. Control and the wheel zoom at the pointer.
@@ -72,6 +74,10 @@ pub struct WordEditor {
     pane_sizes: [Rc<Cell<f64>>; 3],
     changes: RefCell<Option<Subscription>>,
     mode: Cell<ZoomMode>,
+    /// The view that is shown, and the zoom from before the screens for reading, which have one of
+    /// their own.
+    view: Cell<WordView>,
+    zoom_before: Cell<(ZoomMode, f64)>,
     is_fitting: Cell<bool>,
     /// The zoom is changed by a gesture, so the pages are recorded again only after it.
     is_zooming: Cell<bool>,
@@ -94,6 +100,8 @@ ferroui_base::ferro_class_info!(WordEditor {
             TemplatePart("PART_VerticalRuler", type(Ref<WordRuler>)),
             TemplatePart("PART_LeftPane", type(Ref<Border>)),
             TemplatePart("PART_RightPane", type(Ref<Border>)),
+            TemplatePart("PART_PreviousScreen", type(Ref<Button>)),
+            TemplatePart("PART_NextScreen", type(Ref<Button>)),
         ],
     },
 });
@@ -155,7 +163,19 @@ impl TemplatedControlImpl for WordEditor {
             scroll_viewer: e.name_scope().find_as::<ScrollViewer>("PART_ScrollViewer"),
             horizontal: e.name_scope().find_as::<WordRuler>("PART_HorizontalRuler"),
             vertical: e.name_scope().find_as::<WordRuler>("PART_VerticalRuler"),
+            turns: ["PART_PreviousScreen", "PART_NextScreen"]
+                .map(|name| e.name_scope().find_as::<Button>(name)),
         };
+        for (button, forward) in parts.turns.iter().zip([false, true]) {
+            let Some(button) = button else { continue };
+            button.set_is_visible(this.view.get() == WordView::Read);
+            let canvas = this.canvas.downgrade();
+            button.click(move |_, _| {
+                if let Some(canvas) = canvas.upgrade() {
+                    canvas.turn_screen(forward);
+                }
+            });
+        }
         if let Some(viewer) = &parts.scroll_viewer {
             viewer.set_content(Some(Rc::new(this.canvas.clone())));
             let weak = this.to_ref().downgrade();
@@ -250,6 +270,8 @@ impl WordEditor {
             mode: Cell::default(),
             is_fitting: Cell::new(false),
             is_zooming: Cell::new(false),
+            view: Cell::default(),
+            zoom_before: Cell::new((ZoomMode::Fixed, 1.0)),
             last_colors: RefCell::default(),
             status_handlers: Rc::new(HandlerList::new()),
             print_options: RefCell::default(),
@@ -473,6 +495,7 @@ impl WordEditor {
 
     fn on_changed(&self, change: SessionChange) {
         if change.options || change.reset {
+            self.update_view();
             self.update_rulers();
             self.update_panes(change.reset);
         }
@@ -591,9 +614,35 @@ impl WordEditor {
         self.zoom_at(factor, middle);
     }
 
+    /// Another view begins, and may need another zoom and other parts of the control.
+    fn update_view(&self) {
+        let view = self.canvas.view();
+        let old = self.view.replace(view);
+        let is_reading = view == WordView::Read;
+        if view == old {
+            return;
+        }
+        if is_reading {
+            self.zoom_before.set((self.mode.get(), self.zoom_factor()));
+            self.mode.set(ZoomMode::Fixed);
+            if let Some(zoom) = self.canvas.reading_zoom() {
+                self.set_zoom_factor(zoom);
+            }
+        } else if old == WordView::Read {
+            let (mode, zoom) = self.zoom_before.get();
+            self.set_zoom_factor(zoom);
+            self.set_zoom_mode(mode);
+        }
+        let parts = self.parts.borrow();
+        for button in parts.turns.iter().flatten() {
+            button.set_is_visible(is_reading);
+        }
+    }
+
     fn fit(&self) {
         let mode = self.mode.get();
-        if mode == ZoomMode::Fixed || self.is_fitting.get() {
+        let is_paper = self.canvas.view() == WordView::Print;
+        if mode == ZoomMode::Fixed || self.is_fitting.get() || !is_paper {
             return;
         }
         let Some((viewer, session)) = self.scroll_viewer().zip(self.session()) else {
@@ -628,12 +677,24 @@ impl WordEditor {
     }
 
     fn update_rulers(&self) {
-        let is_shown = self
-            .session()
-            .is_some_and(|session| session.view_options().shows_rulers);
+        let options = self.session().map(|session| session.view_options());
+        let is_shown = |ruler: Orientation| {
+            options.is_some_and(|options| {
+                let has_ruler = match options.view {
+                    WordView::Print => true,
+                    // Only paper has a height.
+                    WordView::Web | WordView::Draft => ruler == Orientation::Horizontal,
+                    WordView::Read => false,
+                };
+                options.shows_rulers && has_ruler
+            })
+        };
         let parts = self.parts.borrow();
-        for ruler in parts.horizontal.iter().chain(&parts.vertical) {
-            ruler.set_is_visible(is_shown);
+        if let Some(ruler) = &parts.horizontal {
+            ruler.set_is_visible(is_shown(Orientation::Horizontal));
+        }
+        if let Some(ruler) = &parts.vertical {
+            ruler.set_is_visible(is_shown(Orientation::Vertical));
         }
     }
 }

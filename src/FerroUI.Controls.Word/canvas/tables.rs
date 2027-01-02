@@ -56,7 +56,7 @@ impl WordCanvas {
     }
 
     fn hovered_at(&self, at: Point) -> Option<Hovered> {
-        if self.is_read_only.get() {
+        if self.is_read_only() {
             return None;
         }
         let page = self.page_at(at)?;

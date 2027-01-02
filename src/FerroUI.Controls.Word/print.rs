@@ -16,7 +16,7 @@ use ferroui_printing::{
     print_to_pdf, IPrintDocumentSource, PageCount, PageMediaSize, PageMediaSizeName,
     PageOrientation, PageResolution, PrintError, PrintPage, PrintPageRoot, PrintTicket,
 };
-use ferroui_word_layout::{Layout, Markup, PagePainter, PaintOptions};
+use ferroui_word_layout::{Arrangement, Layout, Markup, PagePainter, PaintOptions};
 use std::cell::RefCell;
 use std::ops::ControlFlow;
 use std::rc::Rc;
@@ -249,6 +249,7 @@ impl WordSession {
             markup: options.markup.unwrap_or(shown.markup),
             hidden_text: false,
             field_codes: false,
+            arrangement: Arrangement::Print,
             ..shown
         };
         let own = (wanted != shown)

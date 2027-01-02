@@ -2,6 +2,7 @@
 
 use super::{ControlHandler, WordCanvas};
 use crate::commands::WordCommand;
+use crate::session::WordView;
 use ferroui_base::{Point, Rect};
 use ferroui_word_model::edit::{Editor, Format};
 use ferroui_word_model::{ControlAppearance, ControlKind, NumberFormat, PageKind, Position};
@@ -20,7 +21,7 @@ pub(super) struct ControlFrame {
 
 impl WordCanvas {
     pub(super) fn control_frame(&self) -> Option<ControlFrame> {
-        if self.is_read_only.get() {
+        if self.is_read_only() {
             return None;
         }
         let session = self.session()?;
@@ -93,7 +94,7 @@ impl WordCanvas {
             .read(|editor| editor.document().control_at(at))
             .flatten();
         let Some(placed) = placed else { return false };
-        if !matches!(placed.control.kind, ControlKind::CheckBox(_)) || self.is_read_only.get() {
+        if !matches!(placed.control.kind, ControlKind::CheckBox(_)) || self.is_read_only() {
             return false;
         }
         self.edit(|editor| editor.toggle_check(&placed))
@@ -107,6 +108,13 @@ impl WordCanvas {
         let Some(session) = self.session() else {
             return false;
         };
+        let mut page = page;
+        if !self.arrangement().has_edges() {
+            // Only the printed pages have them.
+            self.set_view(WordView::Print);
+            let focus = session.read(|editor| editor.selection().focus.clone());
+            page = session.page_of(&focus, 0).unwrap_or(0);
+        }
         session.layout(|layout, _| layout.ensure_page(page));
         let Some(edge) = session.layout(|layout, _| layout.page_edge(page, footer)) else {
             return false;

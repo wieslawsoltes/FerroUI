@@ -24,7 +24,7 @@ mod turn;
 mod units;
 mod vml;
 
-pub use context::{Markup, Options};
+pub use context::{Arrangement, Markup, Options};
 pub use diagrams::{DocumentDiagram, EmptyPlace};
 pub use ferroui_drawingml::drawing::{DrawTarget, Scene};
 pub use ferroui_openxml_math as equations;

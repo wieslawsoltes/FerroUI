@@ -58,7 +58,7 @@ pub use panes::{PaneSide, WordPane};
 pub use print::{PaperFit, WordPrintOptions};
 pub use register_types::{register_classes, register_types, ASSEMBLY};
 pub use ruler::WordRuler;
-pub use session::{CopiedFormat, PageFlow, SessionChange, ViewOptions, WordSession};
+pub use session::{CopiedFormat, PageFlow, SessionChange, ViewOptions, WordSession, WordView};
 pub use spelling::{Misspelling, NextMisspelling};
 pub use themes::{
     WordFluentTheme, WordMacOSTheme, WordMaterialTheme, WordSimpleTheme, WordWinUITheme,

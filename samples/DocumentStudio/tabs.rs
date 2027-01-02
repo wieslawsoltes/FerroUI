@@ -333,6 +333,17 @@ const REVIEW: Groups = &[
 
 const VIEW: Groups = &[
     group(
+        "Views",
+        "PrintLayout",
+        40,
+        &[
+            Command(C::ReadView, Large),
+            Command(C::PrintView, Large),
+            Command(C::WebView, Large),
+            Command(C::DraftView, Medium),
+        ],
+    ),
+    group(
         "Show",
         "Rulers",
         30,

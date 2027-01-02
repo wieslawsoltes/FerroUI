@@ -50,7 +50,9 @@ pub(super) fn fill(pane: &Rc<Pane>) {
             return;
         }
         let session = &pane.form.session;
-        let is_read_only = pane.editor().is_none_or(|editor| editor.is_read_only());
+        let is_read_only = pane
+            .editor()
+            .is_none_or(|editor| editor.canvas().is_read_only());
         let files = session.read(charts::chart_files).filter(|_| !is_read_only);
         if known.is_some_and(|known| known.follow(files.clone(), || session.chart_workbook())) {
             return;

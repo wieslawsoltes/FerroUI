@@ -125,7 +125,7 @@ impl WordCanvas {
             // The page is new, and has no place in the scrolled area yet.
             self.update_layout();
         }
-        let is_seen = self.is_focused() && !self.is_read_only.get() && is_caret;
+        let is_seen = self.is_focused() && !self.is_read_only() && is_caret;
         let line = self.caret_line();
         let scale = self.render_scale();
         let width = (self.zoom.get() * scale).round().clamp(1.0, 3.0) / scale;

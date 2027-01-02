@@ -2,7 +2,7 @@
 
 use super::pointer::Keys;
 use super::WordCanvas;
-use crate::session::CopiedFormat;
+use crate::session::{CopiedFormat, WordView};
 use ferroui_base::input::StandardCursorType;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::{Point, Rect};
@@ -49,6 +49,11 @@ impl WordCanvas {
             return;
         }
         self.cancel_drag();
+        let draws = matches!(tool, WordTool::Shape(_) | WordTool::TextBox);
+        if draws && self.view() == WordView::Draft {
+            // What floats beside the text is not seen there.
+            self.set_view(WordView::Print);
+        }
         *self.tool.borrow_mut() = tool;
         for (_, handler) in self.tool_handlers.snapshot().iter() {
             handler();

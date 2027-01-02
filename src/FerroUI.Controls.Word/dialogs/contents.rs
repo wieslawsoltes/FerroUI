@@ -91,7 +91,7 @@ pub(super) fn open(form: &Rc<Form>, for_captions: bool) -> bool {
     };
     form.show(title, view, DialogButtons::default(), move || {
         let options = options();
-        session.layout(|layout, _| layout.finish());
+        session.printed(|layout, _| layout.finish());
         session.edit(|editor| {
             let source = Source { session: &session };
             editor.insert_contents(&options, &source)

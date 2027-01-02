@@ -498,6 +498,7 @@ pub(crate) struct Area {
 /// What floating objects are placed by.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Place {
+    /// An endless page has neither a top nor a bottom: what is placed by them goes to its text.
     pub page: Area,
     /// The page without its margins.
     pub margins: Area,
@@ -557,6 +558,9 @@ impl Place {
             VerticalAnchor::Margin => (self.margins.top, self.margins.bottom),
             VerticalAnchor::Page => (self.page.top, self.page.bottom),
         };
+        if !from.is_finite() {
+            return (left, text_top);
+        }
         let bounded = to.is_finite();
         let top = match align_y {
             Some(AnchorAlign::Center) if bounded => (from + to - height) / 2.0,

@@ -114,6 +114,17 @@ fn pictures(folder: &Path, path: Option<&Path>) {
         ribbon.select_tab_id(tab);
         save(&window, &folder.join(format!("{tab}.png")));
     }
+    ribbon.select_tab_id("view");
+    for (name, view) in [
+        ("web", WordCommand::WebView),
+        ("read", WordCommand::ReadView),
+        ("draft", WordCommand::DraftView),
+        ("print", WordCommand::PrintView),
+    ] {
+        studio.editor().run(view);
+        run(300);
+        save(&window, &folder.join(format!("view-{name}.png")));
+    }
     ribbon.set_is_backstage_open(true);
     run(200);
     for page in shell.backstage().pages() {

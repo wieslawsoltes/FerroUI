@@ -59,6 +59,18 @@ else, and the one of Document Studio is a table of them
 
 `WordEditor::status_changed` tells when a bar around the editor should look again.
 
+The document is shown in one of four views (`WordView`):
+
+- **Print** has the pages as they are printed.
+- **Web** has one page as wide as the window, which is laid out again when the window or the zoom
+  changes. The notes are at its end.
+- **Draft** has the text of the printed pages in one column, with a line where a page or a section
+  ends. What floats beside the text is not shown.
+- **Read** has screens with one or two columns, which are turned with the arrow keys, and nothing
+  can be changed. Escape leads back.
+
+Fields, tables of contents and the printer have the numbers of the printed pages in every view.
+
 A finger scrolls the pages and taps as a mouse clicks. Holding it selects the word and opens the
 menu, the grips at the ends of a selection move them, and two fingers zoom. A pen selects text.
 
@@ -202,6 +214,8 @@ section. `WordSession::pdf` writes a PDF document with text that can be searched
 - A page is a scene that is made once and drawn by the compositor. Scrolling and zooming do not lay
   out or record anything again. The caret, the selection and the handles of objects are in a layer
   of their own.
+- The page of the web view is made in parts of about a screen. They end at the same paragraphs after
+  an edit, so that only one of them is made again.
 - Text is shaped once for each run and kept for as long as the run is the same.
 
 ## What is not there yet

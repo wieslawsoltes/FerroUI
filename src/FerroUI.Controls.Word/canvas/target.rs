@@ -61,7 +61,7 @@ impl WordCanvas {
 
     /// The handles of the selected object in the control.
     pub(super) fn handles(&self) -> Vec<(Handle, Point)> {
-        if self.is_read_only.get() {
+        if self.is_read_only() {
             return Vec::new();
         }
         let Some(object) = self.selected_object() else {
@@ -192,7 +192,7 @@ impl WordCanvas {
             }
         }
         let reach = self.reach();
-        let can_edit = !self.is_read_only.get();
+        let can_edit = !self.is_read_only();
         session.locate(|_, locator| {
             let Some(hit) = locator.hit(page, (point.x, point.y), reach) else {
                 return Target::Nothing;
@@ -265,7 +265,7 @@ impl WordCanvas {
     /// document that is only read.
     fn is_on_link(&self, hit: &TextHit) -> bool {
         hit.inside
-            && (self.is_read_only.get() || self.follows_links.get())
+            && (self.is_read_only() || self.follows_links.get())
             && self
                 .read(|editor| editor.document().link_at(&hit.position).is_some())
                 .unwrap_or(false)

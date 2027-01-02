@@ -121,7 +121,7 @@ impl WordCanvas {
 
     /// Shows what the input method has until now, in place of what it had before.
     fn compose(&self, text: Option<&str>) {
-        if self.is_read_only.get() {
+        if self.is_read_only() {
             return;
         }
         let Some(text) = text else {

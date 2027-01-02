@@ -8,7 +8,7 @@ use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::{CorrectOptions, TextContext};
 use ferroui_word_layout::{
-    DocumentChart, DocumentDiagram, Layout, Locator, Markup, Options, PagePainter,
+    Arrangement, DocumentChart, DocumentDiagram, Layout, Locator, Markup, Options, PagePainter,
 };
 use ferroui_word_model::edit::{Action, Editor, FieldSource, Fragment, Search};
 use ferroui_word_model::{
@@ -75,6 +75,20 @@ impl SessionChange {
     }
 }
 
+/// What is shown of a document.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WordView {
+    /// The pages as they are printed.
+    #[default]
+    Print,
+    /// One page as wide as the window.
+    Web,
+    /// The text alone, with lines where the pages end.
+    Draft,
+    /// Screens with large text, which cannot be changed.
+    Read,
+}
+
 /// How pages are placed beside each other.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PageFlow {
@@ -99,6 +113,7 @@ pub struct ViewOptions {
     pub shows_comments: bool,
     /// Wrong words are looked for and marked, where the application has a spell checker.
     pub checks_spelling: bool,
+    pub view: WordView,
     pub flow: PageFlow,
     /// The pane on the left of the pages.
     pub left_pane: Option<WordPane>,
@@ -142,6 +157,7 @@ impl Default for ViewOptions {
             shows_rulers: false,
             shows_comments: true,
             checks_spelling: true,
+            view: WordView::Print,
             flow: PageFlow::Column,
             left_pane: None,
             right_pane: None,
@@ -172,6 +188,8 @@ type DrawnDiagram = (Arc<Object>, Rc<DocumentDiagram>);
 pub struct WordSession {
     editor: RefCell<Editor>,
     layout: RefCell<Layout>,
+    /// The printed pages, for what needs them while the view shows others.
+    printed: RefCell<Option<Layout>>,
     painter: PagePainter,
     text: Rc<TextContext>,
     handlers: Rc<HandlerList<dyn Fn(SessionChange)>>,
@@ -212,6 +230,7 @@ impl WordSession {
         let session = Rc::new_cyclic(|own| Self {
             editor: RefCell::new(edit(document)),
             layout: RefCell::new(layout),
+            printed: RefCell::default(),
             painter,
             text,
             handlers: Rc::new(HandlerList::new()),
@@ -419,6 +438,35 @@ impl WordSession {
         })
     }
 
+    /// Reads the pages as they are printed, also where the view shows others. Within an edit they
+    /// are those from before it.
+    pub fn printed<T>(&self, read: impl FnOnce(&mut Layout, &PagePainter) -> T) -> T {
+        let options = self.view.get().layout;
+        if options.arrangement == Arrangement::Print {
+            return self.layout(read);
+        }
+        let options = Options {
+            arrangement: Arrangement::Print,
+            ..options
+        };
+        let mut printed = self.printed.borrow_mut();
+        if let Ok(editor) = self.editor.try_borrow() {
+            match &mut *printed {
+                Some(layout) => layout.update(editor.document(), options),
+                None => {
+                    *printed = Some(Layout::new(self.text(), editor.document(), options));
+                }
+            }
+        }
+        match &mut *printed {
+            Some(layout) => read(layout, &self.painter),
+            None => {
+                drop(printed);
+                self.layout(read)
+            }
+        }
+    }
+
     /// The page of a position; pages up to it are made.
     pub fn page_of(&self, position: &Position, near: usize) -> Option<usize> {
         self.layout
@@ -498,6 +546,9 @@ impl WordSession {
         if old == options {
             return;
         }
+        if options.layout.arrangement == Arrangement::Print {
+            *self.printed.borrow_mut() = None;
+        }
         if old.layout != options.layout {
             self.layout
                 .borrow_mut()
@@ -544,7 +595,7 @@ impl WordSession {
     /// Updates the fields that a range touches, or all of them.
     pub fn update_fields(&self, range: Option<&TextRange>) -> bool {
         // The numbers of pages are only known when all of them are made.
-        self.layout.borrow_mut().finish();
+        self.printed(|layout, _| layout.finish());
         self.edit(|editor| {
             let source = Source { session: self };
             editor.update_fields(range, Default::default(), &source)
@@ -577,12 +628,14 @@ impl DateNames for Source<'_> {}
 
 impl FieldSource for Source<'_> {
     fn page(&self, position: &Position) -> Option<(i32, NumberFormat)> {
-        let page = self.session.page_of(position, 0)?;
-        self.session.layout(|layout, _| layout.page_number(page))
+        self.session.printed(|layout, painter| {
+            let page = layout.find_page(painter, position, 0)?;
+            layout.page_number(page)
+        })
     }
 
     fn page_count(&self) -> Option<i32> {
-        self.session.layout(|layout, _| {
+        self.session.printed(|layout, _| {
             layout.finish();
             i32::try_from(layout.page_count()).ok()
         })

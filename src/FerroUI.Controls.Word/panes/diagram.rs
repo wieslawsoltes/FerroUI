@@ -10,7 +10,9 @@ pub(super) fn fill(pane: &Rc<Pane>) {
     let (outline, scroll) = (DiagramOutline::new(), ScrollViewer::new());
     scroll.set_content(Some(Rc::new(outline.clone())));
     pane.fill(scroll.upcast());
-    let is_read_only = pane.editor().is_none_or(|editor| editor.is_read_only());
+    let is_read_only = pane
+        .editor()
+        .is_none_or(|editor| editor.canvas().is_read_only());
     outline.set_is_enabled(!is_read_only);
     outline.set_source(Some(Rc::new(SelectedDiagram(pane.form.session.clone()))));
     let weak = Rc::downgrade(pane);

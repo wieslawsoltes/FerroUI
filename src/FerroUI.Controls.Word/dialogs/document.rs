@@ -47,8 +47,10 @@ pub(super) fn open_properties(form: &Rc<Form>) -> bool {
             document.custom.clone(),
         )
     });
-    session.layout(|layout, _| layout.finish());
-    let pages = session.layout(|layout, _| layout.page_count());
+    let pages = session.printed(|layout, _| {
+        layout.finish();
+        layout.page_count()
+    });
     let counts = session.read(|editor| editor.document().statistics(true));
     let line = |value: &Option<String>| form.line(value.as_deref());
     let title = line(&core.title);
@@ -185,8 +187,10 @@ pub(super) fn open_properties(form: &Rc<Form>) -> bool {
 
 pub(super) fn open_count(form: &Rc<Form>) -> bool {
     let session = form.session.clone();
-    session.layout(|layout, _| layout.finish());
-    let pages = session.layout(|layout, _| layout.page_count());
+    let pages = session.printed(|layout, _| {
+        layout.finish();
+        layout.page_count()
+    });
     let selected = session.read(|editor| {
         let ranges = editor.selection().ranges(editor.document());
         (!editor.selection().is_caret()).then(|| editor.document().statistics_of(&ranges))
@@ -219,7 +223,7 @@ pub(super) fn open_count(form: &Rc<Form>) -> bool {
             .unwrap_or_else(|| known.read(|editor| editor.document().statistics(own.is_on())));
         let lines = match selected {
             Some(_) => "\u{2014}".to_owned(),
-            None => known.layout(|layout, _| layout.line_count()).to_string(),
+            None => known.printed(|layout, _| layout.line_count()).to_string(),
         };
         let shown = [
             counts.words.to_string(),

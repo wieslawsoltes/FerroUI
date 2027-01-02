@@ -306,7 +306,7 @@ impl WordCanvas {
     }
 
     pub(crate) fn can_crop(&self) -> bool {
-        !self.is_read_only.get()
+        !self.is_read_only()
             && self
                 .selected_object()
                 .as_ref()

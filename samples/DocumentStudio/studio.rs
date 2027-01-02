@@ -4,7 +4,7 @@ use crate::backstage;
 use crate::host::Word;
 use crate::tabs::RIBBON;
 use ferroui_controls::Window;
-use ferroui_controls_word::{WordCommand as C, WordEditor, WordSession};
+use ferroui_controls_word::{WordCommand as C, WordEditor, WordSession, WordView};
 use ferroui_word_model::Document;
 use std::rc::Rc;
 use studio_support::ribbon::StudioRibbon;
@@ -15,7 +15,18 @@ pub struct Studio(Rc<Shell<Word>>);
 
 fn page(word: &Word) -> String {
     let (page, count) = word.page();
-    format!("Page {page} of {count}")
+    let canvas = word.editor().canvas();
+    match canvas.view() {
+        WordView::Print | WordView::Draft => format!("Page {page} of {count}"),
+        WordView::Web => String::new(),
+        WordView::Read => {
+            let (first, columns) = canvas.screen();
+            match count.min(first + columns) {
+                last if last > first + 1 => format!("Screens {}-{last} of {count}", first + 1),
+                last => format!("Screen {last} of {count}"),
+            }
+        }
+    }
 }
 
 fn words(word: &Word) -> String {
@@ -72,12 +83,21 @@ impl Studio {
         let commands = [
             (C::NavigationPane, false),
             (C::CommentsPane, false),
-            (C::ZoomWholePage, false),
-            (C::ZoomPageWidth, false),
+            (C::ReadView, false),
+            (C::PrintView, false),
+            (C::WebView, false),
         ];
         let status_bar = StatusBar::new(&word, &texts, &commands, (10.0, 500.0));
         let window = Window::new();
         let backstage = backstage::build(&word, &ribbon, &window);
+        // Only the text is seen while one reads.
+        let (bar, editor) = (ribbon.ribbon().clone(), word.editor().downgrade());
+        let hide = move || {
+            if let Some(editor) = editor.upgrade() {
+                bar.set_is_visible(editor.canvas().view() != WordView::Read);
+            }
+        };
+        word.editor().status_changed(hide).detach();
         Self(Shell::new(
             &word, "Page", window, ribbon, status_bar, backstage,
         ))

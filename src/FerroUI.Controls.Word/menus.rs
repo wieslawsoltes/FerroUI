@@ -342,7 +342,7 @@ impl WordEditor {
 
     fn add_chart_entries(&self, session: &WordSession, menu: &mut Vec<Entry>) {
         use crate::flyouts::charts;
-        if !self.is_read_only() {
+        if !self.canvas().is_read_only() {
             if session.chart_part().is_some() {
                 let delete: Rc<dyn Fn(&Self)> = Rc::new(|this| {
                     if let Some(session) = this.session() {
@@ -365,7 +365,7 @@ impl WordEditor {
     }
 
     fn add_diagram_entries(&self, session: &WordSession, menu: &mut Vec<Entry>) {
-        if !self.is_read_only() {
+        if !self.canvas().is_read_only() {
             menu.extend(crate::flyouts::diagrams::menu(session));
         }
     }

@@ -6,6 +6,7 @@ mod compare;
 mod diagrams;
 mod exchange;
 mod touch;
+mod views;
 
 use crate::{NextMisspelling, WordCommand, WordEditor, WordFluentTheme, WordPane, WordSession};
 use ferroui_base::input::{

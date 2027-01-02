@@ -101,7 +101,7 @@ impl WordCanvas {
 
     /// Puts the caret into the equation behind a position.
     pub fn enter_equation(&self, at: &Position, part: Part) -> bool {
-        if self.is_read_only.get() {
+        if self.is_read_only() {
             return false;
         }
         let element = self.read(|editor| {
@@ -271,7 +271,7 @@ impl WordCanvas {
         let Some(session) = self.session() else {
             return false;
         };
-        if self.is_read_only.get() {
+        if self.is_read_only() {
             return false;
         }
         if self.is_in_equation() {
@@ -863,7 +863,7 @@ impl WordCanvas {
 
     /// A press with the pointer on an equation.
     pub(super) fn press_equation(&self, hit: &EquationHit, clicks: i32, keys: Keys) -> bool {
-        if self.is_read_only.get() {
+        if self.is_read_only() {
             return false;
         }
         let known = self.equation.borrow().clone();

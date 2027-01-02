@@ -1,6 +1,6 @@
 use crate::flow::{Content, FragmentKind};
 use crate::objects::FloatContent;
-use crate::{Layout, Options, PagePainter, PaintOptions};
+use crate::{Arrangement, Layout, Options, PagePainter, PaintOptions};
 use ferroui_document_text::TextContext;
 use ferroui_openxml::{ct, rel, Package};
 use ferroui_platform_core::FerroLocator;
@@ -843,4 +843,142 @@ fn text_is_read_as_it_is_seen() {
         locator.page_start(0),
         Some(reading.position(0, false).unwrap())
     );
+}
+
+fn arranged(document: &Document, arrangement: Arrangement) -> Layout {
+    platform();
+    let options = Options {
+        arrangement,
+        ..Options::default()
+    };
+    let mut layout = Layout::new(Rc::new(TextContext::new()), document, options);
+    layout.finish();
+    layout
+}
+
+/// The blocks of the body on each page.
+fn blocks(layout: &Layout) -> Vec<Vec<usize>> {
+    let of_page = |page: usize| {
+        let parts = layout.parts(page).iter();
+        let body = parts.filter(|part| part.story == StoryId::BODY);
+        let moved = layout.pages[page].moved;
+        body.flat_map(|part| &part.content.blocks)
+            .map(|fragment| fragment.block.saturating_add_signed(moved))
+            .collect()
+    };
+    (0..layout.page_count()).map(of_page).collect()
+}
+
+/// A hundred and fifty lines with a page break and an object that floats on the page.
+fn long() -> String {
+    let mut body = String::new();
+    for index in 0..150 {
+        let break_ = if index == 20 {
+            r#"<w:r><w:br w:type="page"/></w:r>"#
+        } else {
+            ""
+        };
+        let _ = write!(
+            body,
+            "<w:p><w:r><w:t>Line {index}</w:t></w:r>{break_}</w:p>"
+        );
+    }
+    body
+}
+
+#[test]
+fn a_web_page_has_no_end() {
+    let document = document(&long());
+    let web = Arrangement::Web { width: 500.0 };
+    let mut layout = arranged(&document, web);
+    // The page break at the end of a line makes no other one.
+    let height: f64 = (0..layout.page_count())
+        .map(|page| layout.page_size(page).1)
+        .sum();
+    assert_eq!(height, 24.0 + 150.0 * 20.0 + 24.0);
+    assert_eq!(layout.page_size(0).0, 500.0);
+    let whole: Vec<usize> = blocks(&layout).concat();
+    assert_eq!(whole, (0..150).collect::<Vec<_>>());
+    assert_eq!(layout.page_count(), 3);
+
+    // An edit at the start leaves the parts behind it as they are.
+    let before = layout.places();
+    let mut story = (**document.body()).clone();
+    story.blocks.insert(3, story.blocks[2].clone());
+    let mut longer = document.clone();
+    longer.set_story(StoryId::BODY, std::sync::Arc::new(story));
+    let options = layout.options();
+    layout.update(&longer, options);
+    layout.finish();
+    let after = layout.places();
+    assert_eq!(before[1..], after[1..]);
+    assert_ne!(before[0], after[0]);
+    assert_eq!(blocks(&layout).concat(), (0..151).collect::<Vec<_>>());
+
+    // Another width, and then the printed pages.
+    let options = Options {
+        arrangement: Arrangement::Web { width: 300.0 },
+        ..options
+    };
+    layout.update(&longer, options);
+    layout.finish();
+    assert_eq!(layout.page_size(0).0, 300.0);
+    layout.update(&longer, Options::default());
+    layout.finish();
+    assert_eq!(blocks(&layout), blocks(&laid_out(&longer)));
+}
+
+#[test]
+fn the_draft_has_the_printed_pages_without_their_edges() {
+    let document = document(&long());
+    let print = laid_out(&document);
+    let draft = arranged(&document, Arrangement::Draft);
+    assert_eq!(blocks(&print), blocks(&draft));
+    // Ten lines and the room for the ends of two pages.
+    assert_eq!(draft.page_size(1), (448.0, 200.0 + 3.0 * 9.0));
+    assert!(draft.page_edge(1, false).is_none());
+    let names = |page: usize| -> Vec<&str> {
+        let page = &draft.pages[page].page;
+        page.breaks.iter().map(|(_, name)| *name).collect()
+    };
+    assert_eq!(names(0), [""]);
+    assert_eq!(names(2), ["Page Break"]);
+    assert_eq!(names(draft.page_count() - 1), [""; 0]);
+}
+
+#[test]
+fn notes_are_shown_in_every_view() {
+    let body = format!(
+        r#"{}<w:p><w:r><w:t>With a note</w:t></w:r><w:r><w:footnoteReference w:id="2"/></w:r></w:p>{}"#,
+        paragraph("", "First"),
+        long()
+    );
+    let notes = r#"<w:footnotes><w:footnote w:id="2"><w:p><w:r><w:t>The note</w:t></w:r></w:p></w:footnote></w:footnotes>"#;
+    let document = with_parts(
+        &format!("{body}<w:sectPr>{PAGE}</w:sectPr>"),
+        "",
+        &[(
+            ferroui_openxml::rel::FOOTNOTES,
+            ferroui_openxml::ct::FOOTNOTES,
+            "/word/footnotes.xml",
+            notes,
+        )],
+    );
+    let (width, height) = (300.0, 400.0);
+    for (view, on) in [
+        (Arrangement::Print, 0),
+        (Arrangement::Draft, 0),
+        (Arrangement::Read { width, height }, 0),
+        (Arrangement::Web { width }, 2),
+    ] {
+        let layout = arranged(&document, view);
+        let pages = 0..layout.page_count();
+        let is_note = |page: &usize| {
+            let parts = layout.parts(*page).iter();
+            parts
+                .clone()
+                .any(|part| part.story != StoryId::BODY && !part.content.blocks.is_empty())
+        };
+        assert_eq!(pages.filter(is_note).collect::<Vec<_>>(), [on], "{view:?}");
+    }
 }

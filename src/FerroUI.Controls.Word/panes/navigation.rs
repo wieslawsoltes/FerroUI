@@ -550,7 +550,10 @@ impl Navigation {
     // ----- Pages -----
 
     fn show_pages(self: &Rc<Self>, session: &Rc<WordSession>) {
+        // There are no pages to go to where they are not seen.
+        let has_pages = session.view_options().layout.arrangement.has_edges();
         let count = session.layout(|layout, _| layout.page_count());
+        let count = if has_pages { count } else { 0 };
         if self.page_count.replace(count) != count {
             let weak = Rc::downgrade(self);
             let chosen = self.pages.chosen().filter(|page| *page < count);
@@ -673,7 +676,7 @@ fn show_page(view: &PageView, session: &Rc<WordSession>, page: usize) {
         background: true,
         ..PaintOptions::default()
     };
-    view.show(session, page, options);
+    view.show(session, page, options, true);
     view.set_scale(scale);
 }
 

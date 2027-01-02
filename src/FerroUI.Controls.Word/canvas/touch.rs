@@ -31,7 +31,7 @@ impl WordCanvas {
     /// The grips, while the last press was one of a finger.
     pub(super) fn grips(&self) -> Vec<Grip> {
         let has_none = !self.is_touched.get()
-            || self.is_read_only.get()
+            || self.is_read_only()
             || self.selected_object().is_some()
             || self.equation().is_some();
         let Some(session) = self.session().filter(|_| !has_none) else {

@@ -1,6 +1,6 @@
 //! Blocks one below the other in a column, a cell or a note, up to the end of the room.
 
-use crate::context::Context;
+use crate::context::{Arrangement, Context};
 use crate::exclusion::{Exclusion, Exclusions, FloatKey};
 use crate::lines::{lines, Lines, Room};
 use crate::node::{Node, ParagraphNode};
@@ -177,8 +177,23 @@ pub(crate) struct Flow<'a> {
     pub in_table: bool,
     /// The room has frames, which cells and text boxes cannot have.
     pub frames: bool,
+    /// Where a room without an end is divided.
+    pub ends: Option<Ends<'a>>,
     content: Content,
     marks: Vec<Mark>,
+}
+
+/// Where a part of an endless page may end: between two blocks.
+pub(crate) struct Ends<'a> {
+    /// The height from which on the part ends where another one began before, so that the parts
+    /// behind it can stay.
+    pub least: f64,
+    /// The height from which on it ends where no other one began before.
+    pub usual: f64,
+    /// The height from which on it ends in any case.
+    pub most: f64,
+    /// Whether a part began with a block before; nothing when none began behind it either.
+    pub began: &'a dyn Fn(usize) -> Option<bool>,
 }
 
 /// What became of a block.
@@ -194,6 +209,11 @@ enum Placed {
 }
 
 const NEAR: f64 = 0.02;
+
+/// Whether only the text is shown, and nothing that floats beside it.
+fn is_plain(context: &Context) -> bool {
+    context.options.arrangement == Arrangement::Draft
+}
 
 impl<'a> Flow<'a> {
     pub fn new(
@@ -220,7 +240,8 @@ impl<'a> Flow<'a> {
             soft: false,
             page_top: true,
             in_table: false,
-            frames: true,
+            frames: !is_plain(context),
+            ends: None,
             content: Content::default(),
             marks: Vec::new(),
         }
@@ -235,11 +256,22 @@ impl<'a> Flow<'a> {
             mut inner,
         } = start;
         let mut result = None;
+        // The height up to which a part of an endless page reaches.
+        let mut divided = None;
+        // What floats beside the next block is placed.
+        let mut beside = false;
         while block < end {
             let from = std::mem::take(&mut inner);
             let empty = self.content.blocks.is_empty();
             let mark = self.mark();
             let node = &nodes[block];
+            if !std::mem::take(&mut beside) && !empty {
+                if let Some(gap) = self.divides(node, block, y, above) {
+                    divided = Some(y + gap);
+                    result = Some((Stop::Full, Token::at(block)));
+                    break;
+                }
+            }
             let (placed, next_above) = match node {
                 Node::Hidden(_) => {
                     block += 1;
@@ -262,10 +294,12 @@ impl<'a> Flow<'a> {
                             .count();
                         self.frame(nodes, block..block + count, &frame, y)?;
                         block += count;
+                        beside = true;
                         continue;
                     }
-                    let breaks =
-                        node.props().page_break_before == Some(true) && from == Inner::Start;
+                    let breaks = node.props().page_break_before == Some(true)
+                        && from == Inner::Start
+                        && self.ends.is_none();
                     if breaks && !(empty && self.page_top) {
                         result = Some((Stop::Page, Token::at(block)));
                         break;
@@ -284,11 +318,12 @@ impl<'a> Flow<'a> {
                     )
                 }
                 Node::Table(node) => {
-                    if let Some(position) =
-                        node.props.position.clone().filter(|_| from == Inner::Start)
-                    {
+                    let position = node.props.position.clone();
+                    let position = position.filter(|_| from == Inner::Start);
+                    if let Some(position) = position.filter(|_| !is_plain(self.context)) {
                         self.floating_table(nodes, block, &position, y)?;
                         block += 1;
+                        beside = true;
                         continue;
                     }
                     let gap = above.map_or(0.0, |above| above.metrics(self.context).space_after());
@@ -327,7 +362,7 @@ impl<'a> Flow<'a> {
         self.content.height = y + after;
         let (stop, next) = result.unwrap_or((Stop::End, Token::at(end)));
         if stop != Stop::End {
-            self.content.height = self.bottom_of_blocks();
+            self.content.height = divided.unwrap_or_else(|| self.bottom_of_blocks());
         }
         // The last block may join the one behind it.
         Ok(Flowed {
@@ -336,6 +371,45 @@ impl<'a> Flow<'a> {
             next,
             looked: (block + 2).min(nodes.len() + 1),
         })
+    }
+
+    /// Whether a part of an endless page ends in front of a block; then the distance to it.
+    fn divides(
+        &self,
+        node: &Node,
+        block: usize,
+        y: f64,
+        above: Option<&Rc<ParagraphNode>>,
+    ) -> Option<f64> {
+        let ends = self.ends.as_ref()?;
+        if y < ends.least {
+            return None;
+        }
+        let is_end = match (ends.began)(block) {
+            Some(is_here) => is_here || y >= ends.most,
+            None => y >= ends.usual,
+        };
+        if !is_end {
+            return None;
+        }
+        let hangs = self.content.floats.iter();
+        let hangs = hangs
+            .map(|float| float.top + float.height)
+            .any(|bottom| bottom > y + NEAR);
+        let (left, right) = (self.left, self.left + self.width);
+        if hangs || self.exclusions.reach_below(y, left, right) {
+            return None;
+        }
+        match node {
+            Node::Paragraph(node) if !node.hidden => {
+                let joined = above.is_some_and(|above| joins(above, node));
+                (!joined).then(|| self.gap(above, node))
+            }
+            Node::Table(_) => {
+                Some(above.map_or(0.0, |above| above.metrics(self.context).space_after()))
+            }
+            _ => None,
+        }
     }
 
     fn mark(&self) -> Mark {
@@ -541,6 +615,7 @@ impl<'a> Flow<'a> {
             }
             last = end;
             stop = match boxes[end - 1].line.ends {
+                _ if self.ends.is_some() => None,
                 LineEnd::Break(BreakKind::Page) => Some(Stop::Page),
                 LineEnd::Break(BreakKind::Column) => Some(Stop::Column),
                 _ => None,
@@ -752,6 +827,9 @@ impl<'a> Flow<'a> {
         let Some(anchor) = drawing.anchor.as_deref() else {
             return Ok(());
         };
+        if is_plain(self.context) {
+            return Ok(());
+        }
         let key = (Rc::as_ptr(node) as usize, float.at);
         // The line of the anchor matters only to objects that are placed by it.
         let (mut line_top, mut x) = (text_top, self.left);

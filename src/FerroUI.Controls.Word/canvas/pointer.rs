@@ -302,7 +302,7 @@ impl WordCanvas {
                     .position
                     .with_offset(object.position.offset as usize + 1);
                 self.edit(|editor| editor.select(Selection::new(object.position.clone(), end)));
-                if self.is_read_only.get() {
+                if self.is_read_only() {
                     return;
                 }
                 if !object.floating {
@@ -352,7 +352,7 @@ impl WordCanvas {
                 return;
             }
         }
-        let follows = keys.control || self.is_read_only.get();
+        let follows = keys.control || self.is_read_only();
         if clicks <= 1 && follows && hit.inside && self.follow_link(&hit.position) {
             return;
         }
@@ -388,7 +388,7 @@ impl WordCanvas {
                     .iter()
                     .any(|range| range.start <= hit.position && hit.position < range.end)
         };
-        let can_move = grain == Grain::Character && !keys.shift && !self.is_read_only.get();
+        let can_move = grain == Grain::Character && !keys.shift && !self.is_read_only();
         if can_move && hit.inside && self.read(is_selected) == Some(true) {
             let caret = Some((hit.position.clone(), hit.trailing));
             self.start_drag(Drag::Press { start: at, caret });

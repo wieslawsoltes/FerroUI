@@ -20,9 +20,10 @@ mod target;
 mod text_client;
 mod tools;
 mod touch;
+mod view;
 
 use crate::commands::WordCommand;
-use crate::session::{PageFlow, SessionChange, WordSession};
+use crate::session::{PageFlow, SessionChange, WordSession, WordView};
 use caret::CaretView;
 use ferroui_base::input::text_input::TextInputMethodClient;
 use ferroui_base::input::{Cursor, InputElement, StandardCursorType};
@@ -129,6 +130,8 @@ pub struct WordCanvas {
     /// Opens the dialog or the pane of a command.
     request_handler: RefCell<Option<RequestHandler>>,
     repeated: RefCell<keyboard::Repeated>,
+    /// What stays where it is while the pages are laid out for another view or another width.
+    anchor: RefCell<Option<view::Anchor>>,
     /// The equation with the caret, and the one it was before an input method began.
     equation: RefCell<Option<equation::EquationEdit>>,
     composed: RefCell<Option<equation::EquationEdit>>,
@@ -151,7 +154,7 @@ impl ControlImpl for WordCanvas {
 impl VisualImpl for WordCanvas {
     fn render(this: &Self, context: &mut DrawingContext) {
         // All of it can be clicked.
-        let clear: Rc<dyn IBrush> = overlay::brush(0x00FF_FFFF);
+        let clear: Rc<dyn IBrush> = overlay::brush(this.ground().unwrap_or(0x00FF_FFFF));
         let bounds = Rect::from_size(this.bounds().size());
         context.draw_rectangle(Some(&clear), None, bounds, 0.0, 0.0, &Default::default());
     }
@@ -217,7 +220,7 @@ impl WordCanvas {
         Visual::clip_to_bounds_property().override_default_value::<WordCanvas>(false);
         InputElement::text_input_method_client_requested_event()
             .add_class_handler::<WordCanvas>(|canvas, e| {
-                if !canvas.is_read_only.get() && canvas.session.borrow().is_some() {
+                if !canvas.is_read_only() && canvas.session.borrow().is_some() {
                     let client = canvas.client.borrow().clone();
                     e.set_client(client.map(|client| client as Rc<dyn TextInputMethodClient>));
                 }
@@ -268,6 +271,7 @@ impl WordCanvas {
             control_handler: RefCell::default(),
             request_handler: RefCell::default(),
             repeated: RefCell::default(),
+            anchor: RefCell::default(),
             equation: RefCell::default(),
             composed: RefCell::default(),
         }
@@ -318,6 +322,11 @@ impl WordCanvas {
             self.extends.set(false);
             self.focus_page.set(0);
             self.column.set(None);
+        }
+        if change.options || change.reset {
+            let is_read_only = self.is_read_only();
+            session.ask(|editor| editor.read_only = is_read_only);
+            self.rearrange();
         }
         if change.document || change.selection {
             self.check_equation(&session);
@@ -399,6 +408,9 @@ impl WordCanvas {
         if old == viewport {
             return;
         }
+        if old.size() != viewport.size() {
+            self.rearrange();
+        }
         if old.width != viewport.width {
             self.invalidate_measure();
         } else {
@@ -429,7 +441,7 @@ impl WordCanvas {
                         .collect::<Vec<_>>(),
                 )
             });
-            size = self.place(&pages, width, session.view_options().flow);
+            size = self.place(&session, &pages, width);
             self.show_pages();
             if session.layout(|layout, _| layout.page_count()) == count {
                 break;
@@ -438,22 +450,42 @@ impl WordCanvas {
         size
     }
 
-    fn place(&self, pages: &[(f64, f64)], width: f64, flow: PageFlow) -> Size {
+    fn place(&self, session: &WordSession, pages: &[(f64, f64)], width: f64) -> Size {
         let (zoom, scale) = (self.zoom.get(), self.render_scale());
         let whole = |value: f64| (value * scale).round() / scale;
-        let most = match flow {
+        let options = session.view_options();
+        let arrangement = options.layout.arrangement;
+        if arrangement.is_seamless() {
+            let widest = pages.iter().map(|page| page.0 * zoom).fold(0.0, f64::max);
+            let left = whole(-width.max(widest) / 2.0);
+            let mut top = 0.0;
+            let places = pages.iter().map(|(wide, tall)| {
+                let place = Rect::new(left, whole(top), wide * zoom, tall * zoom);
+                top += tall * zoom;
+                place
+            });
+            *self.places.borrow_mut() = places.collect();
+            return Size::new((widest - 0.01).ceil(), top.ceil());
+        }
+        let most = match options.flow {
+            _ if !arrangement.has_edges() => self.reading_columns(session),
             PageFlow::Column => 1,
             PageFlow::Side(count) => usize::from(count.max(1)),
             PageFlow::Rows => usize::MAX,
         };
-        let room = (width - 2.0 * MARGIN).max(0.0);
+        let (edge, gap) = if arrangement.has_edges() {
+            (MARGIN, GAP)
+        } else {
+            (0.0, 0.0)
+        };
+        let room = (width - 2.0 * edge).max(0.0);
         let mut places = Vec::with_capacity(pages.len());
-        let (mut top, mut widest, mut next) = (MARGIN, 0.0_f64, 0);
+        let (mut top, mut widest, mut next) = (edge, 0.0_f64, 0);
         while next < pages.len() {
             let (mut across, mut high, mut count) = (0.0, 0.0_f64, 0);
             while count < most && next + count < pages.len() {
                 let (wide, tall) = pages[next + count];
-                let end = across + wide * zoom + if count > 0 { GAP } else { 0.0 };
+                let end = across + wide * zoom + if count > 0 { gap } else { 0.0 };
                 if count > 0 && most == usize::MAX && end > room {
                     break;
                 }
@@ -462,14 +494,17 @@ impl WordCanvas {
             let mut left = -across / 2.0;
             for (wide, tall) in &pages[next..next + count] {
                 places.push(Rect::new(whole(left), whole(top), wide * zoom, tall * zoom));
-                left += wide * zoom + GAP;
+                left += wide * zoom + gap;
             }
             widest = widest.max(across);
-            top += high + GAP;
+            top += high + gap;
             next += count;
         }
         *self.places.borrow_mut() = places;
-        Size::new((widest + 2.0 * MARGIN).ceil(), (top - GAP + MARGIN).ceil())
+        Size::new(
+            (widest + 2.0 * edge - 0.01).ceil(),
+            (top - gap + edge - 0.01).ceil(),
+        )
     }
 
     /// The pages that are in a part of the canvas.
@@ -502,6 +537,7 @@ impl WordCanvas {
             }
         });
         let options = self.paint_options(&session);
+        let has_edges = self.arrangement().has_edges();
         let mut views = self.views.borrow_mut();
         let mut free: Vec<Ref<PageView>> = Vec::new();
         views.retain(|view| {
@@ -524,7 +560,7 @@ impl WordCanvas {
                 view
             });
             view.set_scale(self.zoom.get());
-            view.show(&session, page, options);
+            view.show(&session, page, options, has_edges);
         }
         for view in free {
             self.children().remove(view);
@@ -609,6 +645,7 @@ impl WordCanvas {
         for view in self.views.borrow().iter() {
             view.set_scale(zoom);
         }
+        self.rearrange();
         self.invalidate_measure();
         self.view_changed();
     }
@@ -657,7 +694,12 @@ impl WordCanvas {
     pub fn page_at(&self, point: Point) -> Option<usize> {
         let places = self.places.borrow();
         // Of pages side by side only the row at the height of the point counts.
-        let first = places.partition_point(|place| place.bottom() + GAP / 2.0 < point.y);
+        let gap = if self.arrangement().has_edges() {
+            GAP
+        } else {
+            0.0
+        };
+        let first = places.partition_point(|place| place.bottom() + gap / 2.0 < point.y);
         let first = first.min(places.len().checked_sub(1)?);
         let x = point.x - self.middle.get();
         let top = places[first].y;
@@ -710,7 +752,11 @@ impl WordCanvas {
             let seen = self.viewport.get();
             self.bring_into_view_rect(Rect::new(
                 place.x,
-                place.y - GAP,
+                if self.arrangement().has_edges() {
+                    place.y - GAP
+                } else {
+                    place.y
+                },
                 place.width.min(seen.width.max(1.0)),
                 seen.height.max(1.0),
             ));
@@ -756,11 +802,12 @@ impl WordCanvas {
 
     /// Whether the document is only shown.
     pub fn is_read_only(&self) -> bool {
-        self.is_read_only.get()
+        self.is_read_only.get() || self.view() == WordView::Read
     }
 
     pub fn set_is_read_only(&self, value: bool) {
         self.is_read_only.set(value);
+        let value = self.is_read_only();
         self.edit(|editor| editor.read_only = value);
         self.overlay.invalidate_visual();
         self.update_caret(false);

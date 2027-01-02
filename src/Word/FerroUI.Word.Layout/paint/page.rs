@@ -2,6 +2,7 @@
 
 use super::ink::{Ground, Side};
 use super::{PagePainter, PaintOptions, Pale, Sheet};
+use crate::context::Arrangement;
 use crate::flow::FragmentKind;
 use crate::node::is_upright;
 use crate::objects::Area;
@@ -34,7 +35,7 @@ impl Layout {
             right: page.width,
             bottom: page.height,
         };
-        let color = options.background.then(|| self.page_color()).flatten();
+        let color = options.background.then(|| self.ground()).flatten();
         let ground = Ground::default().with(color);
         if let Some(color) = color {
             sheet.ink.fill(&mut scene, whole, color);
@@ -49,7 +50,8 @@ impl Layout {
                 BorderDisplay::FirstPage => page.start.first,
                 BorderDisplay::NotFirstPage => !page.start.first,
             });
-        let borders = borders.filter(|_| !page.start.blank);
+        let arrangement = self.context.options.arrangement;
+        let borders = borders.filter(|_| !page.start.blank && arrangement.has_edges());
         if let Some(borders) = borders.filter(|borders| !borders.in_front) {
             sheet.page_borders(&mut scene, borders, whole, &page.place.margins);
         }
@@ -67,7 +69,7 @@ impl Layout {
 
         sheet
             .upright
-            .set(is_upright(section.props.text_direction, true));
+            .set(arrangement.has_edges() && is_upright(section.props.text_direction, true));
         let mut body = Scene::new();
         let text: Vec<&Part> = page.parts.iter().filter(|part| !is_edge(part)).collect();
         for part in &text {
@@ -89,6 +91,7 @@ impl Layout {
                 .line(&mut body, from, to, sheet.ink.pen(ink, 0.9, None, false));
         }
         self.line_numbers(&sheet, &mut body, index);
+        self.breaks(&sheet, &mut body, index);
         for part in &text {
             sheet.floats(
                 &mut body,
@@ -143,6 +146,12 @@ impl Layout {
         }
     }
 
+    /// The colour behind the text as it is shown now.
+    pub fn ground(&self) -> Option<[u8; 3]> {
+        let is_shown = self.context.options.arrangement != Arrangement::Draft;
+        is_shown.then(|| self.page_color()).flatten()
+    }
+
     /// The colour of the pages, which is for the screen only.
     fn page_color(&self) -> Option<[u8; 3]> {
         let background = self.context.document.background.as_ref()?;
@@ -159,6 +168,52 @@ impl Layout {
             .iter()
             .find(|attribute| &*attribute.local == "color")
             .and_then(|color| hex_color(&color.value))
+    }
+
+    /// The lines between pages and sections in the draft, with their names.
+    fn breaks(&self, sheet: &Sheet<'_>, scene: &mut Scene, index: usize) {
+        let page = &self.pages[index].page;
+        let color = sheet.options.mark_color;
+        for &(y, name) in &page.breaks {
+            let (left, right) = (page.place.margins.left, page.place.margins.right);
+            let mut line = |from: f64, to: f64| {
+                // A section ends with two lines.
+                let apart = if name.starts_with("Section") {
+                    1.5
+                } else {
+                    0.0
+                };
+                for y in [y - apart, y + apart] {
+                    let pen = sheet.ink.pen(color, 0.8, Some(&[2.0, 2.0]), false);
+                    sheet.ink.line(scene, (from, y), (to, y), pen);
+                    if apart == 0.0 {
+                        break;
+                    }
+                }
+            };
+            let props = Arc::new(RunProps {
+                size: Some(16),
+                ..RunProps::default()
+            });
+            let format = sheet.context.resolver.paragraph(&Arc::default(), None);
+            let look = sheet.context.look(&props, &format);
+            let sign = (!name.is_empty()).then(|| sheet.context.sign(name, &look));
+            let Some(sign) = sign.flatten() else {
+                line(left, right);
+                continue;
+            };
+            let x = (left + right - sign.line.width) / 2.0;
+            line(left, x - 6.0);
+            line(x + sign.line.width + 6.0, right);
+            for run in sign.shape.visual_runs(&sign.line) {
+                let Some(glyphs) = run.glyph_run(y + 3.5) else {
+                    continue;
+                };
+                let at = glyphs.baseline_origin();
+                glyphs.set_baseline_origin(Point::new(at.x + x, at.y));
+                sheet.ink.letters(scene, &glyphs, color);
+            }
+        }
     }
 
     /// The numbers of the lines in the margin.

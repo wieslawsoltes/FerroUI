@@ -1,8 +1,8 @@
 //! Pages: sections with their columns, headers, notes, and what of them can stay after an edit.
 
-use crate::context::{Context, Options};
+use crate::context::{Arrangement, Context, Options};
 use crate::exclusion::{Exclusion, Exclusions};
-use crate::flow::{Again, Content, Flow, Flowed, Fragment, FragmentKind, Inner, Stop, Token};
+use crate::flow::{Again, Content, Ends, Flow, Flowed, Fragment, FragmentKind, Inner, Stop, Token};
 use crate::node::{Kept, Node, Outline, Section};
 use crate::objects::{Area, FloatContent, Place};
 use crate::paint::PagePainter;
@@ -364,6 +364,9 @@ pub(crate) struct Page {
     pub parts: Vec<Part>,
     /// The lines between columns and over notes: from, to.
     pub rules: Vec<((f64, f64), (f64, f64))>,
+    /// The ends of pages and sections where the pages are not seen: how high they are, and what
+    /// they are called.
+    pub breaks: Vec<(f64, &'static str)>,
     uses: Uses,
     pub live: Live,
     pub stories: Vec<StoryId>,
@@ -380,6 +383,15 @@ pub(crate) struct PageAt {
     pub page: Rc<Page>,
     pub moved: isize,
 }
+
+/// The room beside the text where the pages have no margins.
+const EDGE: f64 = 24.0;
+
+/// The room around a line between two pages in the draft.
+const BREAK: f64 = 9.0;
+
+/// How high the parts of an endless page are at least, and as a rule.
+const PARTS: (f64, f64) = (300.0, 1200.0);
 
 impl PageAt {
     fn start(&self) -> PageStart {
@@ -409,6 +421,23 @@ struct Old {
     kept: Kept,
     /// The pages from here on have nothing that changed.
     clean: usize,
+}
+
+impl Old {
+    /// Whether a page began with a block that did not change; nothing when none began behind it
+    /// either.
+    fn began(&self, block: usize) -> Option<bool> {
+        let first = |page: &PageAt| {
+            let first = page.page.start.token.block;
+            first.saturating_add_signed(page.moved + self.kept.moved)
+        };
+        let at = self.pages.partition_point(|page| first(page) < block);
+        let is_here = |page: &&PageAt| first(page) == block;
+        let mut here = self.pages[at..].iter().take_while(is_here);
+        (at < self.pages.len()).then(|| {
+            block >= self.kept.after && here.any(|page| page.page.start.token.inner == Inner::Start)
+        })
+    }
 }
 
 /// The pages of a document. They are made one after the other when they are needed; after an
@@ -448,6 +477,7 @@ struct Fill<'p> {
     notes: Notes,
     parts: Vec<Part>,
     rules: Vec<((f64, f64), (f64, f64))>,
+    breaks: Vec<(f64, &'static str)>,
     reach: usize,
     uses: Uses,
     line: i32,
@@ -473,6 +503,11 @@ impl Layout {
     fn start_over(&mut self) {
         let body = self.context.document.body().clone();
         self.outline.update(&self.context, &body, None, true);
+        self.start_pages();
+    }
+
+    /// Makes all pages anew from what is known of the text.
+    fn start_pages(&mut self) {
         self.pages.clear();
         self.old = None;
         self.headers.borrow_mut().clear();
@@ -508,6 +543,13 @@ impl Layout {
     pub fn update(&mut self, document: &Document, options: Options) {
         self.version += 1;
         let is_other_ground = self.context.document.background != document.background;
+        // Another width of the pages changes nothing else. In the draft the cells are others too.
+        let arrangement = self.context.options.arrangement;
+        let is_rearranged = arrangement != options.arrangement
+            && ![arrangement, options.arrangement].contains(&Arrangement::Draft);
+        if is_rearranged {
+            self.context.options.arrangement = options.arrangement;
+        }
         if is_other_ground
             || options != self.context.options
             || !self.context.resolver.is_for(document)
@@ -527,6 +569,10 @@ impl Layout {
         let mut kept = self
             .outline
             .update(&self.context, document.body(), None, false);
+        if is_rearranged {
+            self.start_pages();
+            return;
+        }
         let sections = &self.outline.sections;
         let same = |one: &Section, other: &Section| {
             (Arc::ptr_eq(&one.props, &other.props) || one.props == other.props)
@@ -703,6 +749,9 @@ impl Layout {
     /// The header or the footer of a page, which can be one that is not there yet.
     pub fn page_edge(&self, index: usize, footer: bool) -> Option<PageEdge> {
         let page = &self.pages.get(index)?.page;
+        if !self.arrangement().has_edges() {
+            return None;
+        }
         let kind = if footer {
             StoryKind::Footer
         } else {
@@ -770,12 +819,31 @@ impl Layout {
         if let Some(page) = self.pages.get(index) {
             return (page.page.width, page.page.height);
         }
+        match (self.arrangement(), self.pages.last()) {
+            (Arrangement::Read { width, height }, _) => return (width, height),
+            (Arrangement::Web { width }, None) => return (width, PARTS.1),
+            (Arrangement::Web { .. } | Arrangement::Draft, Some(last)) => {
+                // As high as those before are.
+                let heights = self.pages.iter().map(|at| at.page.height).sum::<f64>();
+                return (last.page.width, heights / self.pages.len() as f64);
+            }
+            (Arrangement::Print | Arrangement::Draft, _) => {}
+        }
         let section = self
             .next
             .as_ref()
             .map_or(self.outline.sections.len() - 1, |next| next.section);
         let size = self.outline.sections[section].props.size();
         (twips(size.width), twips(size.height))
+    }
+
+    /// The widest text of the printed pages.
+    pub fn text_width(&self) -> f64 {
+        let widths = self.outline.sections.iter().map(|section| {
+            let (size, margins) = (section.props.size(), section.props.page_margins());
+            twips(size.width - margins.left - margins.right - margins.gutter)
+        });
+        widths.fold(96.0, f64::max)
     }
 
     /// Makes a page again that shows the count of pages, when the count changed.
@@ -867,8 +935,21 @@ impl Layout {
         true
     }
 
+    fn arrangement(&self) -> Arrangement {
+        self.context.options.arrangement
+    }
+
     fn live(&self, start: &PageStart, index: usize) -> Live {
         let section = &self.outline.sections[start.section];
+        if self.arrangement().is_endless() {
+            return Live {
+                page: 1,
+                pages: 1,
+                section: start.section as i32 + 1,
+                section_pages: 1,
+                ..Live::default()
+            };
+        }
         let first = self
             .pages
             .iter()
@@ -896,7 +977,38 @@ impl Layout {
         }
     }
 
-    fn geometry(&self, section: &SectionProps, number: i32) -> Geometry {
+    fn geometry(&self, section: &SectionProps, start: &PageStart) -> Geometry {
+        let bare = |width: f64, height: f64, edges: (f64, f64, f64)| Geometry {
+            page: Area {
+                left: 0.0,
+                top: 0.0,
+                right: width,
+                bottom: height,
+            },
+            margins: Area {
+                left: edges.0,
+                top: edges.1,
+                right: (width - edges.0).max(edges.0 + 1.0),
+                bottom: height - edges.2,
+            },
+            header: 0.0,
+            footer: 0.0,
+            fixed_top: true,
+            fixed_bottom: true,
+        };
+        match self.arrangement() {
+            Arrangement::Web { width } => {
+                let is_first = start.section == 0 && start.token == Token::default();
+                let top = if is_first { EDGE } else { 0.0 };
+                return bare(width, f64::INFINITY, (EDGE, top, 0.0));
+            }
+            Arrangement::Read { width, height } => {
+                let edge = (width * 0.08).clamp(8.0, 48.0);
+                return bare(width, height, (edge, edge, edge));
+            }
+            Arrangement::Print | Arrangement::Draft => {}
+        }
+        let number = start.number;
         let size = section.size();
         let margins = section.page_margins();
         let (width, height) = (twips(size.width), twips(size.height));
@@ -1029,10 +1141,11 @@ impl Layout {
 
     fn build(&self, start: &PageStart, index: usize) -> Page {
         let section = &self.outline.sections[start.section];
-        let geometry = self.geometry(&section.props, start.number);
+        let arrangement = self.arrangement();
+        let geometry = self.geometry(&section.props, start);
         let mut live = self.live(start, index);
         let odd = start.number % 2 != 0;
-        let (width, height) = (geometry.page.right, geometry.page.bottom);
+        let (mut width, mut height) = (geometry.page.right, geometry.page.bottom);
         if start.blank {
             let next = PageStart {
                 blank: false,
@@ -1057,12 +1170,16 @@ impl Layout {
                 turn: None,
                 parts: Vec::new(),
                 rules: Vec::new(),
+                breaks: Vec::new(),
                 uses: Uses::default(),
                 live,
                 stories: Vec::new(),
             };
         }
-        let stories = [false, true].map(|footer| self.header_of(start, footer));
+        // The draft has the same pages as the print, so it needs the room of the headers.
+        let has_edges = matches!(arrangement, Arrangement::Print | Arrangement::Draft);
+        let stories =
+            [false, true].map(|footer| self.header_of(start, footer).filter(|_| has_edges));
         let titles: Vec<String> = stories
             .iter()
             .flatten()
@@ -1087,7 +1204,7 @@ impl Layout {
                 body.bottom = body.bottom.min(top.max(body.top + 48.0));
             }
         }
-        let place = Place {
+        let mut place = Place {
             page: geometry.page,
             margins: Area {
                 top: body.top,
@@ -1099,8 +1216,14 @@ impl Layout {
             above: true,
             turn: None,
         };
+        if arrangement.is_endless() {
+            place.page.top = f64::NEG_INFINITY;
+            place.margins.top = f64::NEG_INFINITY;
+        }
         let direction = section.props.text_direction.unwrap_or(TextDirection::LrTb);
-        let turn = Turn::new(direction, width, height);
+        let turn = has_edges
+            .then(|| Turn::new(direction, width, height))
+            .flatten();
         let turned = turn.map(|turn| Place {
             page: turn.area_inward(place.page),
             margins: turn.area_inward(place.margins),
@@ -1112,10 +1235,38 @@ impl Layout {
         let Fill {
             parts: mut filled,
             rules,
+            mut breaks,
             reach,
             mut uses,
             ..
         } = fill;
+        let turn = turn.filter(|_| arrangement.has_edges());
+        if arrangement.is_seamless() {
+            (width, height) = extent(&filled, if next.is_some() { 0.0 } else { EDGE });
+            if let Arrangement::Web { width: least } = arrangement {
+                // A table can be wider than the window.
+                width = if width > least + 0.5 {
+                    width.ceil()
+                } else {
+                    least
+                };
+            } else if let Some(next) = &next {
+                breaks.push((height + BREAK, self.break_name(start, next)));
+                height += 2.0 * BREAK;
+            }
+            place.page = Area {
+                left: 0.0,
+                top: 0.0,
+                right: width,
+                bottom: height,
+            };
+            place.margins = Area {
+                left: EDGE,
+                top: 0.0,
+                right: width - EDGE,
+                bottom: height,
+            };
+        }
 
         // The running titles show what the page has come to hold.
         if !titles.is_empty() {
@@ -1129,6 +1280,9 @@ impl Layout {
         let mut parts = Vec::new();
         for (story, footer) in stories.into_iter().zip([false, true]) {
             let Some(story) = story else { continue };
+            if !arrangement.has_edges() {
+                continue;
+            }
             let (content, height) = self.header(story, footer, &geometry, &live, odd);
             uses.join(content.uses);
             let (top, bottom) = if footer {
@@ -1164,6 +1318,9 @@ impl Layout {
             .map(|part| part.story)
             .filter(|story| *story != StoryId::BODY)
             .collect();
+        if !arrangement.has_edges() {
+            used.extend(stories.into_iter().flatten());
+        }
         for part in &parts {
             collect_stories(&part.content, &mut used);
         }
@@ -1178,9 +1335,24 @@ impl Layout {
             turn,
             parts,
             rules,
+            breaks,
             uses,
             live,
             stories: used,
+        }
+    }
+
+    /// What the end of a page is called in the draft.
+    fn break_name(&self, start: &PageStart, next: &PageStart) -> &'static str {
+        if next.section == start.section {
+            return if next.soft { "" } else { "Page Break" };
+        }
+        match self.outline.sections[next.section].props.start {
+            Some(SectionStart::OddPage) => "Section Break (Odd Page)",
+            Some(SectionStart::EvenPage) => "Section Break (Even Page)",
+            Some(SectionStart::Continuous) => "Section Break (Continuous)",
+            Some(SectionStart::NextColumn) => "Section Break (Next Column)",
+            _ => "Section Break (Next Page)",
         }
     }
 
@@ -1232,6 +1404,7 @@ impl Layout {
                 notes: Notes::new(&self.context, body.right - body.left),
                 parts: Vec::new(),
                 rules: Vec::new(),
+                breaks: Vec::new(),
                 reach: start.token.block,
                 uses: Uses::default(),
                 line: start.line,
@@ -1295,8 +1468,12 @@ impl Layout {
                 next => break next,
             }
         };
+        if self.arrangement() == Arrangement::Draft {
+            self.stack(fill, start);
+        }
         self.place_notes(fill, &self.outline.sections[at.section]);
         let align = self.outline.sections[start.section].props.vertical_align;
+        let align = align.filter(|_| self.arrangement().has_edges());
         if matches!(align, Some(VerticalAlign::Center | VerticalAlign::Bottom)) {
             let used = fill
                 .parts
@@ -1351,8 +1528,57 @@ impl Layout {
             }))
     }
 
+    /// Puts the columns and the sections of a page below each other.
+    fn stack(&self, fill: &mut Fill<'_>, start: &PageStart) {
+        let is_first = start.section == 0 && start.token == Token::default();
+        let mut y = if is_first { EDGE } else { BREAK };
+        fill.rules.clear();
+        let mut before: Option<(StoryKind, usize)> = None;
+        for part in &mut fill.parts {
+            let is_body = part.kind == StoryKind::Body;
+            let top = if is_body { part.area.top } else { 0.0 };
+            match before {
+                Some((StoryKind::Body, section)) if is_body && section != part.section => {
+                    fill.breaks.push((y + BREAK, "Section Break (Continuous)"));
+                    y += 2.0 * BREAK;
+                }
+                Some((StoryKind::Body, _)) | None if part.kind == StoryKind::Endnote => {
+                    // A document without a separator has a plain line there.
+                    fill.rules.push(((EDGE, y + 7.0), (EDGE + 192.0, y + 7.0)));
+                    y += 14.0;
+                }
+                _ => {}
+            }
+            before = Some((part.kind, part.section));
+            let height = (part.content.height - top).max(0.0);
+            part.left += EDGE - part.area.left;
+            part.top = y - top;
+            part.area = Area {
+                left: EDGE,
+                top: y,
+                right: EDGE + part.area.right - part.area.left,
+                bottom: y + height,
+            };
+            y += height;
+        }
+        fill.body = Area {
+            left: EDGE,
+            top: 0.0,
+            right: EDGE + fill.notes.width,
+            bottom: y + fill.notes.height(),
+        };
+    }
+
     /// Whether a section starts on the page where the one before it ends.
     fn continues(&self, next: &PageStart) -> bool {
+        match self.arrangement() {
+            Arrangement::Web { .. } => return true,
+            Arrangement::Read { .. } => {
+                return self.outline.sections[next.section].props.start
+                    == Some(SectionStart::Continuous)
+            }
+            Arrangement::Print | Arrangement::Draft => {}
+        }
         let (new, old) = (
             &self.outline.sections[next.section].props,
             &self.outline.sections[next.section - 1].props,
@@ -1396,7 +1622,12 @@ impl Layout {
         below: bool,
     ) -> Result<(f64, Option<PageStart>), Again> {
         let section = &self.outline.sections[start.section];
-        let columns = Self::columns(&section.props, fill.body);
+        let arrangement = self.arrangement();
+        let columns = if matches!(arrangement, Arrangement::Print | Arrangement::Draft) {
+            Self::columns(&section.props, fill.body)
+        } else {
+            vec![(fill.body.left, fill.body.right - fill.body.left)]
+        };
         let marks = (fill.exclusions.0.len(), fill.notes.count(), fill.reach);
         let mut filled = self.fill_columns(fill, start, &columns, top, fill.body.bottom, below)?;
         let balances = columns.len() > 1
@@ -1478,9 +1709,10 @@ impl Layout {
                 line,
             });
         }
+        let is_endless = arrangement.is_endless();
         let going_on = |token: Token, soft: bool| PageStart {
             first: false,
-            number: start.number + 1,
+            number: start.number + i32::from(!is_endless),
             token,
             soft,
             endnotes: None,
@@ -1501,7 +1733,7 @@ impl Layout {
         }
         // All of the section is placed; its endnotes come next.
         let last = start.section + 1 == self.outline.sections.len();
-        let at_section = section.notes[1].position == Some(NotePosition::SectionEnd);
+        let at_section = section.notes[1].position == Some(NotePosition::SectionEnd) && !is_endless;
         if at_section || last {
             let range = if at_section {
                 section.nodes.clone()
@@ -1538,7 +1770,13 @@ impl Layout {
         let props = &self.outline.sections[section].props;
         let numbers = props.page_numbers.clone().unwrap_or_default();
         let number = numbers.start.unwrap_or(start.number + 1);
+        let number = if self.arrangement().is_endless() {
+            1
+        } else {
+            number
+        };
         let blank = match props.start {
+            _ if self.arrangement() != Arrangement::Print => false,
             Some(SectionStart::OddPage) => number % 2 == 0,
             Some(SectionStart::EvenPage) => number % 2 != 0,
             _ => false,
@@ -1582,6 +1820,8 @@ impl Layout {
             bottom: top,
         };
         let mut soft = start.soft;
+        let is_endless = self.arrangement().is_endless();
+        let began = |block: usize| self.old.as_ref().and_then(|old| old.began(block));
         for (index, (left, width)) in columns.iter().enumerate() {
             let mut flow = Flow::new(
                 &self.context,
@@ -1592,7 +1832,16 @@ impl Layout {
                 (top, bottom),
             );
             flow.pitch = pitch;
-            flow.notes = Some(&mut fill.notes);
+            if is_endless {
+                flow.ends = Some(Ends {
+                    least: PARTS.0,
+                    usual: PARTS.1,
+                    most: PARTS.1 * 2.0,
+                    began: &began,
+                });
+            } else {
+                flow.notes = Some(&mut fill.notes);
+            }
             flow.settled = fill.settled;
             flow.soft = soft;
             flow.page_top = index == 0 && !below;
@@ -1618,18 +1867,16 @@ impl Layout {
 
     /// The endnotes that blocks refer to.
     fn endnotes(&self, range: std::ops::Range<usize>) -> Vec<NoteAt> {
-        if self
-            .context
-            .document
-            .endnotes
-            .iter()
-            .all(|note| note.separator.is_some())
-        {
-            return Vec::new();
-        }
         let mut notes = Vec::new();
-        let range = range.start..range.end.min(self.outline.nodes.len());
-        collect_endnotes(&self.outline.nodes[range], &mut notes);
+        let nodes = &self.outline.nodes[range.start..range.end.min(self.outline.nodes.len())];
+        // An endless page has no foot, so the footnotes are at its end too.
+        for endnotes in [false, true] {
+            let mut known = self.context.document.notes(endnotes).iter();
+            let is_wanted = endnotes || self.arrangement().is_endless();
+            if is_wanted && known.any(|note| note.separator.is_none()) {
+                collect_notes(nodes, endnotes, &mut notes);
+            }
+        }
         notes
     }
 
@@ -1735,7 +1982,7 @@ impl Layout {
             .fold(fill.body.top, f64::max);
         let height = fill.notes.height();
         let mut y = fill.body.bottom - height;
-        if position == Some(NotePosition::BeneathText) {
+        if position == Some(NotePosition::BeneathText) && self.arrangement().has_edges() {
             y = y.min(used);
         }
         let goes_on = fill.notes.items[0].goes_on;
@@ -1816,7 +2063,26 @@ struct Filled {
     bottom: f64,
 }
 
-fn collect_endnotes(nodes: &[Node], notes: &mut Vec<NoteAt>) {
+/// The size of what is on a page, with some room beside and below it.
+fn extent(parts: &[Part], below: f64) -> (f64, f64) {
+    let (mut right, mut bottom) = (0.0_f64, 0.0_f64);
+    for part in parts {
+        right = right.max(part.area.right);
+        bottom = bottom.max(part.top + part.content.height);
+        for fragment in &part.content.blocks {
+            if let FragmentKind::Table(table) = &fragment.kind {
+                right = right.max(part.left + table.left + table.width);
+            }
+        }
+        for float in &part.content.floats {
+            right = right.max(part.left + float.left + float.width);
+            bottom = bottom.max(part.top + float.top + float.height);
+        }
+    }
+    (right + EDGE, (bottom + below).ceil().max(1.0))
+}
+
+fn collect_notes(nodes: &[Node], endnotes: bool, notes: &mut Vec<NoteAt>) {
     for node in nodes {
         match node {
             Node::Paragraph(node) if !node.notes.is_empty() => {
@@ -1829,24 +2095,21 @@ fn collect_endnotes(nodes: &[Node], notes: &mut Vec<NoteAt>) {
                     matches!(***object, Object::Note { .. } | Object::NoteNumber { .. })
                 });
                 for (object, number) in marks.zip(&node.notes) {
-                    if let Object::Note {
-                        endnote: true,
-                        story,
-                        ..
-                    } = &**object
-                    {
-                        notes.push(NoteAt {
-                            at: 0,
-                            endnote: true,
-                            story: *story,
-                            number: number.clone(),
-                        });
+                    if let Object::Note { endnote, story, .. } = &**object {
+                        if *endnote == endnotes {
+                            notes.push(NoteAt {
+                                at: 0,
+                                endnote: endnotes,
+                                story: *story,
+                                number: number.clone(),
+                            });
+                        }
                     }
                 }
             }
             Node::Table(table) => {
                 for cell in table.rows.iter().flat_map(|row| &row.cells) {
-                    collect_endnotes(&cell.nodes, notes);
+                    collect_notes(&cell.nodes, endnotes, notes);
                 }
             }
             _ => {}

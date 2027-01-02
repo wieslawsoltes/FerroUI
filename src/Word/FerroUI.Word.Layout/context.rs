@@ -23,9 +23,43 @@ pub enum Markup {
     Original,
 }
 
+/// How the text is put on pages.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Arrangement {
+    /// As it is printed.
+    #[default]
+    Print,
+    /// One page without an end that is this wide. It is made in parts that lie below each other
+    /// without a gap, so that an edit changes only one of them. Notes are at the end of the
+    /// document.
+    Web { width: f64 },
+    /// The text of each printed page in one column, without headers and footers and without what
+    /// floats beside the text.
+    Draft,
+    /// Pages of another size in one column, without headers and footers.
+    Read { width: f64, height: f64 },
+}
+
+impl Arrangement {
+    /// Whether headers, footers and the edges of the paper are shown.
+    pub fn has_edges(self) -> bool {
+        self == Self::Print
+    }
+
+    /// Whether the pages lie below each other without a gap.
+    pub fn is_seamless(self) -> bool {
+        matches!(self, Self::Web { .. } | Self::Draft)
+    }
+
+    pub(crate) fn is_endless(self) -> bool {
+        matches!(self, Self::Web { .. })
+    }
+}
+
 /// What of a document is shown.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Options {
+    pub arrangement: Arrangement,
     pub markup: Markup,
     /// Shows hidden text.
     pub hidden_text: bool,

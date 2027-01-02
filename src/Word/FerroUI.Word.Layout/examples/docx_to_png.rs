@@ -1,5 +1,6 @@
 //! Draws the pages of a document into PNG files, without a window:
-//! `cargo run --release -p ferroui-word-layout --example docx_to_png -- file.docx out/page [scale] [pages]`.
+//! `cargo run --release -p ferroui-word-layout --example docx_to_png -- file.docx out/page [scale] [pages] [view]`.
+//! The view is `print`, `web`, `draft` or `read`.
 
 use ferroui_document_text::TextContext;
 use ferroui_platform_core::FerroLocator;
@@ -7,7 +8,7 @@ use ferroui_render::{Color, Matrix, Renderer};
 use ferroui_rendering_contracts::platform::{
     IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl,
 };
-use ferroui_word_layout::{Layout, Options, PagePainter, PaintOptions};
+use ferroui_word_layout::{Arrangement, Layout, Options, PagePainter, PaintOptions};
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -20,6 +21,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let most: usize = arguments
         .next()
         .map_or(Ok(usize::MAX), |pages| pages.parse())?;
+    let options = Options {
+        arrangement: match arguments.next().as_deref() {
+            Some("web") => Arrangement::Web { width: 900.0 },
+            Some("draft") => Arrangement::Draft,
+            Some("read") => Arrangement::Read {
+                width: 560.0,
+                height: 700.0,
+            },
+            _ => Arrangement::Print,
+        },
+        ..Options::default()
+    };
     let renderer = Renderer::new()?;
     FerroLocator::current_mutable()
         .bind::<dyn IFontManagerImpl>()
@@ -33,7 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let document = ferroui_word_model::docx::read_bytes(std::fs::read(&input)?)?;
     let opened = start.elapsed();
     let start = Instant::now();
-    let mut layout = Layout::new(Rc::new(TextContext::new()), &document, Options::default());
+    let mut layout = Layout::new(Rc::new(TextContext::new()), &document, options);
     layout.finish();
     let laid_out = start.elapsed();
     let painter = PagePainter::new(renderer.render_interface().clone());

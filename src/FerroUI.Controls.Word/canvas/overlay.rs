@@ -227,7 +227,7 @@ impl WordCanvas {
         if self.is_in_edge() {
             self.draw_edges(context);
         }
-        if self.is_read_only.get() {
+        if self.is_read_only() {
             return;
         }
         self.draw_composed(context);

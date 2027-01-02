@@ -76,16 +76,16 @@ impl WordCanvas {
         if self.equation_key(e, keys.whole_word_text_action_modifiers) {
             return true;
         }
-        if !self.is_read_only.get() && self.move_by_key(e, &keys) {
+        if !self.is_read_only() && self.move_by_key(e, &keys) {
             return true;
         }
         let command = WordCommand::of_key(e.key, e.key_modifiers, keys.command_modifiers);
         if let Some(command) = command {
             // A key for something that cannot be done now does not do anything else.
-            return self.run(command) || !self.is_read_only.get();
+            return self.run(command) || !self.is_read_only();
         }
-        if self.is_read_only.get() {
-            return false;
+        if self.is_read_only() {
+            return self.read_by_key(e);
         }
         self.edit_by_key(e, &keys)
     }
@@ -433,7 +433,7 @@ impl WordCanvas {
     /// Types text that is not from an input method any more.
     pub fn type_text(&self, text: &str) -> bool {
         let text: String = text.chars().filter(|char| !char.is_control()).collect();
-        if text.is_empty() || self.is_read_only.get() {
+        if text.is_empty() || self.is_read_only() {
             return false;
         }
         self.end_composition();
@@ -461,7 +461,7 @@ impl WordCanvas {
 
     /// Changes the document in a way that the key for it can repeat for another selection.
     pub fn apply(&self, change: impl Fn(&mut Editor) -> bool + 'static) -> bool {
-        if self.is_read_only.get() {
+        if self.is_read_only() {
             return false;
         }
         let is_done = self.on_whole_equation(|| self.edit(&change) == Some(true));

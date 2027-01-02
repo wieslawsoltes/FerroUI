@@ -29,6 +29,8 @@ pub struct PageLayer {
     /// The number of the page as it was recorded; nothing for a page that is not made yet.
     stamp: Cell<Option<u64>>,
     options: Cell<PaintOptions>,
+    /// The page is a sheet of paper, and not a part of a larger ground.
+    has_edges: Cell<bool>,
     recorded: Cell<usize>,
 }
 
@@ -46,22 +48,24 @@ impl VisualImpl for PageLayer {
         // The edge is as thin as a line of the screen can be.
         let line = 1.0 / this.options.get().scale.max(0.1);
         let edge = paper.inflate(line / 2.0);
-        context.draw_rectangle(
-            None,
-            Some(&pen(0x5080_8080, line)),
-            edge,
-            0.0,
-            0.0,
-            &Default::default(),
-        );
-        context.draw_rectangle(
-            Some(&brush(0xFFFF_FFFF)),
-            None,
-            paper,
-            0.0,
-            0.0,
-            &Default::default(),
-        );
+        if this.has_edges.get() {
+            context.draw_rectangle(
+                None,
+                Some(&pen(0x5080_8080, line)),
+                edge,
+                0.0,
+                0.0,
+                &Default::default(),
+            );
+            context.draw_rectangle(
+                Some(&brush(0xFFFF_FFFF)),
+                None,
+                paper,
+                0.0,
+                0.0,
+                &Default::default(),
+            );
+        }
         let (Some(session), Some(_)) = (this.session.borrow().clone(), this.stamp.get()) else {
             return;
         };
@@ -87,6 +91,7 @@ impl PageLayer {
                 background: true,
                 ..PaintOptions::default()
             }),
+            has_edges: Cell::new(true),
             recorded: Cell::new(0),
         }
     }
@@ -295,8 +300,15 @@ impl PageView {
         }
     }
 
-    /// Shows a page of a session, and records it only when it looks different.
-    pub fn show(&self, session: &Rc<WordSession>, page: usize, options: PaintOptions) {
+    /// Shows a page of a session, and records it only when it looks different. Without edges it is
+    /// seen as a part of what is around it.
+    pub fn show(
+        &self,
+        session: &Rc<WordSession>,
+        page: usize,
+        options: PaintOptions,
+        has_edges: bool,
+    ) {
         let (stamp, size) =
             session.layout(|layout, _| (layout.page_stamp(page), layout.page_size(page)));
         let size = Size::new(size.0, size.1);
@@ -314,10 +326,12 @@ impl PageView {
             *layer.session.borrow_mut() = Some(Rc::clone(session));
         }
         layer.page.set(page);
-        let is_same =
-            layer.stamp.replace(stamp) == stamp && layer.options.replace(options) == options;
+        let is_same = layer.stamp.replace(stamp) == stamp
+            && layer.options.replace(options) == options
+            && layer.has_edges.replace(has_edges) == has_edges;
         if is_other || !is_same {
             layer.options.set(options);
+            layer.has_edges.set(has_edges);
             layer.invalidate_visual();
         }
         if self.marks.scale.replace(options.scale.max(0.01)) != options.scale.max(0.01) {

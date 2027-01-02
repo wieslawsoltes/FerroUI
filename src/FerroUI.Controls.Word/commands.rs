@@ -7,6 +7,7 @@ use crate::clipboard::PasteOption;
 use crate::diagrams;
 use crate::dialogs::WrapStyle;
 use crate::panes::WordPane;
+use crate::session::WordView;
 use crate::word_editor::ZoomMode;
 use ferroui_base::input::{Key, KeyEventArgs, KeyGesture, KeyModifiers};
 use ferroui_openxml_diagram::NodePlace;
@@ -218,6 +219,10 @@ commands! {
     Zoom100 = "100%";
     ZoomPageWidth = "Page Width";
     ZoomWholePage = "Whole Page";
+    PrintView = "Print Layout";
+    WebView = "Web Layout";
+    DraftView = "Draft";
+    ReadView = "Read Mode";
 
     BringForward = "Bring Forward";
     BringToFront = "Bring to Front";
@@ -438,6 +443,10 @@ impl WordCommand {
             Is::Zoom100 => "ZoomTo100",
             Is::ZoomPageWidth => "PageWidth",
             Is::ZoomWholePage => "OnePage",
+            Is::PrintView => "PrintLayout",
+            Is::WebView => "WebLayout",
+            Is::ReadView => "ReadMode",
+            Is::DraftView => "DraftView",
             Is::FindNext | Is::FindPrevious => "Find",
             Is::GoTo => "CrossReference",
             Is::FontDialog => "Font",
@@ -581,6 +590,10 @@ impl WordCommand {
                 | Zoom100
                 | ZoomPageWidth
                 | ZoomWholePage
+                | PrintView
+                | WebView
+                | DraftView
+                | ReadView
                 | OptionsDialog
                 | ProtectDialog
                 | CompareDialog
@@ -657,6 +670,10 @@ impl WordCommand {
                     | DrawTable
                     | ZoomPageWidth
                     | ZoomWholePage
+                    | PrintView
+                    | WebView
+                    | DraftView
+                    | ReadView
             )
     }
 
@@ -1138,6 +1155,10 @@ impl WordCanvas {
             Is::EditHeader => self.open_edge(self.current_page(), false),
             Is::EditFooter => self.open_edge(self.current_page(), true),
             Is::CloseHeader => self.leave_edge(),
+            Is::PrintView => self.set_view(WordView::Print),
+            Is::WebView => self.set_view(WordView::Web),
+            Is::DraftView => self.set_view(WordView::Draft),
+            Is::ReadView => self.set_view(WordView::Read),
             Is::DifferentFirstPage => edit(&mut |editor| {
                 let is_on = editor.section_format().title_page == Some(true);
                 editor.set_title_page(!is_on)
@@ -1282,6 +1303,10 @@ impl WordCanvas {
             }),
             Is::ToggleFieldCodes => view.layout.field_codes,
             Is::ShowMarks => view.shows_marks,
+            Is::PrintView => view.view == WordView::Print,
+            Is::WebView => view.view == WordView::Web,
+            Is::DraftView => view.view == WordView::Draft,
+            Is::ReadView => view.view == WordView::Read,
             Is::ShowGridlines => view.shows_gridlines,
             Is::ShowRulers => view.shows_rulers,
             Is::ShowComments => view.shows_comments,
@@ -1307,6 +1332,8 @@ impl WordCanvas {
         let in_table = || session.read(|editor| editor.selected_cells().is_some());
         let is_enabled = match command {
             _ if self.is_read_only() && !command.is_harmless() => false,
+            // Only paper has a width and a height that the window can be filled with.
+            Is::ZoomPageWidth | Is::ZoomWholePage => view.view == WordView::Print,
             Is::Undo => session.read(|editor| editor.undo_actions().next().is_some()),
             Is::Redo => session.read(|editor| editor.redo_actions().next().is_some()),
             Is::Cut | Is::Copy => match &equation {
