@@ -69,12 +69,54 @@ impl BrowserPlatform {
 #[derive(Clone, Default)]
 pub struct BrowserWindowingPlatform {
     options: Option<BrowserPlatformOptions>,
+    screens: RefCell<Option<Rc<dyn IScreenImpl>>>,
+    cursor_factory: RefCell<Option<Rc<dyn ICursorFactory>>>,
+    platform_settings: RefCell<Option<Rc<dyn IPlatformSettings>>>,
+    icon_loader: RefCell<Option<Rc<dyn IPlatformIconLoader>>>,
 }
 
 impl BrowserWindowingPlatform {
     /// Creates a browser windowing platform configured with explicit `options`.
     pub fn with_options(options: BrowserPlatformOptions) -> Self {
-        Self { options: Some(options) }
+        Self {
+            options: Some(options),
+            screens: RefCell::new(None),
+            cursor_factory: RefCell::new(None),
+            platform_settings: RefCell::new(None),
+            icon_loader: RefCell::new(None),
+        }
+    }
+
+    /// Returns the browser screens service owned by this platform instance.
+    pub fn screens(&self) -> Rc<dyn IScreenImpl> {
+        self.screens
+            .borrow_mut()
+            .get_or_insert_with(|| BrowserScreens::instance() as Rc<dyn IScreenImpl>)
+            .clone()
+    }
+
+    /// Returns the CSS cursor factory owned by this platform instance.
+    pub fn cursor_factory(&self) -> Rc<dyn ICursorFactory> {
+        self.cursor_factory
+            .borrow_mut()
+            .get_or_insert_with(|| Rc::new(CssCursorFactory::default()) as Rc<dyn ICursorFactory>)
+            .clone()
+    }
+
+    /// Returns the browser platform settings owned by this platform instance.
+    pub fn platform_settings(&self) -> Rc<dyn IPlatformSettings> {
+        self.platform_settings
+            .borrow_mut()
+            .get_or_insert_with(|| BrowserPlatformSettings::new() as Rc<dyn IPlatformSettings>)
+            .clone()
+    }
+
+    /// Returns the browser icon loader owned by this platform instance.
+    pub fn icon_loader(&self) -> Rc<dyn IPlatformIconLoader> {
+        self.icon_loader
+            .borrow_mut()
+            .get_or_insert_with(|| Rc::new(BrowserIconLoader::default()) as Rc<dyn IPlatformIconLoader>)
+            .clone()
     }
 
     /// The global object of the page.
@@ -108,6 +150,11 @@ impl BrowserWindowingPlatform {
         let instance: Rc<dyn IWindowingPlatform> = platform.clone();
 
         let platform_settings = BrowserPlatformSettings::new();
+        let cursor_factory: Rc<dyn ICursorFactory> = Rc::new(CssCursorFactory::default());
+        let icon_loader: Rc<dyn IPlatformIconLoader> = Rc::new(BrowserIconLoader::default());
+        *platform.platform_settings.borrow_mut() = Some(platform_settings.clone());
+        *platform.cursor_factory.borrow_mut() = Some(cursor_factory.clone());
+        *platform.icon_loader.borrow_mut() = Some(icon_loader.clone());
         let activatable_lifetime = BrowserActivatableLifetime::new();
         let lifetime_events = BrowserPlatformLifetimeEvents::new();
         let app_state = BrowserAppState::new();
@@ -117,7 +164,7 @@ impl BrowserWindowingPlatform {
             .bind::<dyn IRuntimePlatform>()
             .to_singleton::<BrowserRuntimePlatform>(|instance| instance)
             .bind::<dyn ICursorFactory>()
-            .to_singleton::<CssCursorFactory>(|instance| instance)
+            .to_constant(cursor_factory)
             .bind::<dyn IPlatformSettings>()
             .to_constant(platform_settings.clone())
             .bind_to_self(platform_settings)
@@ -131,7 +178,7 @@ impl BrowserWindowingPlatform {
             .bind::<dyn IWindowingPlatform>()
             .to_constant(instance)
             .bind::<dyn IPlatformIconLoader>()
-            .to_singleton::<BrowserIconLoader>(|instance| instance)
+            .to_constant(icon_loader)
             .bind::<dyn IActivatableLifetime>()
             .to_constant(activatable_lifetime.clone())
             .bind_to_self(activatable_lifetime)

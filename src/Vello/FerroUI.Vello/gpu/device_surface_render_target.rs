@@ -71,6 +71,7 @@ pub struct DeviceSurfaceRenderTarget {
     pixel_size: PixelSize,
     version: Rc<Cell<i32>>,
     use_scaled_drawing: bool,
+    use_opacity_save_layer: Option<bool>,
 }
 
 impl DeviceSurfaceRenderTarget {
@@ -126,7 +127,14 @@ impl DeviceSurfaceRenderTarget {
             pixel_size,
             version: Rc::new(Cell::new(1)),
             use_scaled_drawing,
+            use_opacity_save_layer: None,
         }
+    }
+
+    /// Explicitly configures `use_opacity_save_layer` for drawing contexts created by this target.
+    pub fn with_use_opacity_save_layer(mut self, use_opacity_save_layer: bool) -> Self {
+        self.use_opacity_save_layer = Some(use_opacity_save_layer);
+        self
     }
 
     /// The texture of the surface, or `None` once it is disposed.
@@ -369,7 +377,8 @@ impl DeviceSurfaceRenderTarget {
         let version = self.version.clone();
         let mut all: Vec<Box<dyn FnOnce()>> = vec![Box::new(move || version.set(version.get() + 1))];
         all.extend(disposables);
-        DrawingContextImpl::new(create_info, all).with_sink_recycler(Box::new(move |sink| {
+        DrawingContextImpl::new_with_opacity_save_layer(create_info, all, self.use_opacity_save_layer)
+            .with_sink_recycler(Box::new(move |sink| {
             let mut surface = recycle_surface.borrow_mut();
             if surface.texture.is_some() {
                 surface.sink = Some(sink);

@@ -3,7 +3,9 @@
 use ferroui_platform_core::utilities::SharedSort;
 use crate::helpers::*;
 use crate::interop::*;
-use crate::top_level_impl::{callback_property, MacOSTopLevelHandle, TopLevelEvents, TopLevelImpl, TopLevelParent};
+use crate::top_level_impl::{
+    callback_property, MacOSTopLevelHandle, TopLevelEvents, TopLevelImpl, TopLevelParent, TopLevelServices,
+};
 use ferroui_windowing_contracts::platform::IPlatformSettings;
 use ferroui_geometry::{PixelPoint, Size};
 use ferroui_platform_core::{FerroLocator, LocatorExtensions};
@@ -41,9 +43,9 @@ pub struct WindowBaseImpl {
 }
 
 impl WindowBaseImpl {
-    pub(crate) fn new(factory: ComPtr<IFerroNativeFactory>) -> WindowBaseImpl {
+    pub(crate) fn new(factory: ComPtr<IFerroNativeFactory>, services: TopLevelServices) -> WindowBaseImpl {
         WindowBaseImpl {
-            base: TopLevelImpl::new(factory),
+            base: TopLevelImpl::with_services(factory, services),
             deactivated: RefCell::new(None),
             activated: RefCell::new(None),
             position_changed: RefCell::new(None),

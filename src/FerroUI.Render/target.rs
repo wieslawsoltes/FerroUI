@@ -131,13 +131,14 @@ pub struct Frame<'a> {
     ctx: Box<dyn IDrawingContextImpl>,
     properties: RenderTargetDrawingContextProperties,
     renderer: &'a Renderer,
+    scale_factor: f64,
     presented: bool,
 }
 
 impl<'a> Frame<'a> {
-    /// Returns an ergonomic [`Canvas`] bound to this frame's drawing context.
+    /// Returns an ergonomic [`Canvas`] bound to this frame's drawing context in logical DIP coordinates.
     pub fn canvas(&mut self) -> Canvas<'_> {
-        Canvas::new(&mut *self.ctx, self.renderer)
+        Canvas::new_scaled(&mut *self.ctx, self.renderer, self.scale_factor)
     }
 
     /// Render target properties reported when this frame began (e.g. whether previous frame is retained).
@@ -210,7 +211,7 @@ impl Surface {
             ferroui_graphics_contracts::platform::CompositionTransparencyLevel::default(),
         );
         let (ctx, properties) = self.render_target.try_create_drawing_context(&scene_info)?;
-        Ok(Frame { ctx, properties, renderer: &self.renderer, presented: false })
+        Ok(Frame { ctx, properties, renderer: &self.renderer, scale_factor: self.scale_factor, presented: false })
     }
 
     /// Convenience helper that begins a frame, runs `draw`, and presents it.
