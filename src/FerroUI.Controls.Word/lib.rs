@@ -34,6 +34,7 @@ mod languages;
 mod look;
 mod mailing;
 mod menus;
+mod mini_bar;
 mod numbers;
 mod panes;
 mod pdf;

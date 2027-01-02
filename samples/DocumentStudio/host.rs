@@ -12,7 +12,7 @@ use ferroui_controls_word::{
 };
 use ferroui_openxml::properties::CoreProperties;
 use ferroui_word_model::edit::{Action, Counter, Format, Statistics};
-use ferroui_word_model::{FontRef, RunProps, StyleKind};
+use ferroui_word_model::StyleKind;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -353,25 +353,11 @@ impl Host for Word {
     }
 
     fn set_font(&self, name: &str) {
-        let name = name.trim();
-        if name.is_empty() {
-            return;
-        }
-        let font = || Some(FontRef::Name(name.into()));
-        self.editor.canvas().format_text(&RunProps {
-            font_ascii: font(),
-            font_high_ansi: font(),
-            font_complex: font(),
-            ..RunProps::default()
-        });
+        self.editor.set_font(name);
     }
 
     fn set_font_size(&self, size: f64) {
-        // Word knows sizes in steps of half a point.
-        let half = (size * 2.0).round().clamp(2.0, 3_276.0) as i32;
-        let mut props = RunProps::default();
-        props.set_size(half);
-        self.editor.canvas().format_text(&props);
+        self.editor.set_font_size(size);
     }
 
     fn theme_fonts(&self) -> Vec<String> {

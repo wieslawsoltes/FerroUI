@@ -13,13 +13,13 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 impl Stage {
-    fn start(&self) -> Position {
+    pub(super) fn start(&self) -> Position {
         let read = self.session.read(|editor| editor.document().clone());
         read.start_of(StoryId::BODY)
     }
 
     /// The middle of a character or of an object in the window.
-    fn middle(&self, at: &Position) -> Point {
+    pub(super) fn middle(&self, at: &Position) -> Point {
         let end = at.with_offset(at.offset as usize + 1);
         let range = TextRange {
             start: at.clone(),

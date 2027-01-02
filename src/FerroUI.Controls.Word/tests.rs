@@ -12,6 +12,7 @@ mod frames;
 mod links;
 mod mailings;
 mod mapping;
+mod mini_bar;
 mod objects;
 mod outline;
 mod references;

@@ -8,6 +8,13 @@
 
 namespace FerroLean.Src.FerroUIControlsWord.PublicItemsPart02
 
+/-- `canvas/page.rs`: its 13 public items have different names. -/
+theorem canvas_page_public_items : ([
+    "PageLayer", "PageLayer::construct", "PageLayer::new", "MarkLayer", "MarkLayer::construct",
+    "MarkLayer::new", "PageView", "PageView::construct", "PageView::new", "PageView::page",
+    "PageView::recorded", "PageView::set_scale", "PageView::show"] : List String).Nodup := by
+  decide
+
 /-- `canvas/pointer.rs`: its 16 items for its own crate have different names. -/
 theorem canvas_pointer_public_items : ([
     "Grain", "Drag", "Keys", "far", "WordCanvas::start_drag", "WordCanvas::cancel_drag",
@@ -267,13 +274,6 @@ theorem flyouts_sample_public_items : ([
 /-- `flyouts/tables.rs`: its 4 items for its own crate have different names. -/
 theorem flyouts_tables_public_items : ([
     "style_gallery", "set_shading", "shading_palette", "picker"] : List String).Nodup := by
-  decide
-
-/-- `flyouts/text.rs`: its 17 items for its own crate have different names. -/
-theorem flyouts_text_public_items : ([
-    "style_gallery", "set_color", "color_palette", "highlight_of", "set_highlight", "highlight_gallery",
-    "effect_gallery", "underline_gallery", "bullet_gallery", "number_gallery", "outline_gallery",
-    "symbol_gallery", "word_art_gallery", "select_story", "equation_gallery", "equation_tiles", "part"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsWord.PublicItemsPart02

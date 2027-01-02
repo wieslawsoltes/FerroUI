@@ -3,6 +3,7 @@
 use crate::canvas::{WordCanvas, MARGIN};
 use crate::commands::WordCommand;
 use crate::flyouts::WordFlyout;
+use crate::mini_bar::MiniBar;
 use crate::panes::{Pane, WordPane};
 use crate::print::WordPrintOptions;
 use crate::ruler::WordRuler;
@@ -26,8 +27,11 @@ use ferroui_controls::primitives::{
 use ferroui_controls::{Border, Button, ControlImpl, ScrollViewer};
 use ferroui_controls_office::PaletteColor;
 use ferroui_controls_spreadsheet::SpreadsheetEditor;
+use ferroui_openxml::{Element, Ns};
+use ferroui_word_model::{Document, FontRef, RunProps};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// The smallest and the largest zoom factor, which are those of Word.
 pub const MIN_ZOOM_FACTOR: f64 = 0.1;
@@ -47,6 +51,46 @@ pub enum ZoomMode {
     TextWidth,
     /// A whole page is seen, or as many side by side as the arrangement of the pages says.
     WholePage,
+}
+
+impl ZoomMode {
+    /// The zoom that a document was saved with.
+    fn of(document: &Document) -> Option<(f64, Self)> {
+        let zoom = document.settings.element("zoom")?;
+        let mode = match zoom.attr_ns(Ns::W, "val") {
+            Some("fullPage") => Self::WholePage,
+            Some("bestFit") => Self::PageWidth,
+            Some("textFit") => Self::TextWidth,
+            _ => Self::Fixed,
+        };
+        // Strict files write a sign for percent.
+        let percent = zoom.attr_ns(Ns::W, "percent").unwrap_or_default();
+        let percent: f64 = percent.trim_end_matches('%').parse().unwrap_or(0.0);
+        let zoom = if percent > 0.0 { percent / 100.0 } else { 1.0 };
+        Some((zoom, mode))
+    }
+
+    /// Notes the zoom in the settings of a document for its file.
+    pub(crate) fn note_in(self, zoom: f64, document: &mut Document) {
+        let percent = (zoom * 100.0).round();
+        let name = match self {
+            Self::Fixed => None,
+            Self::WholePage => Some("fullPage"),
+            Self::PageWidth => Some("bestFit"),
+            Self::TextWidth => Some("textFit"),
+        };
+        if Self::of(document)
+            .is_some_and(|(known, mode)| mode == self && (known * 100.0).round() == percent)
+        {
+            return;
+        }
+        let mut element = Element::new(Ns::W, "zoom");
+        if let Some(name) = name {
+            element.set_attr(Ns::W, "val", name);
+        }
+        element.set_attr(Ns::W, "percent", percent.to_string());
+        Arc::make_mut(&mut document.settings).set("zoom", Some(element));
+    }
 }
 
 #[derive(Default)]
@@ -87,6 +131,9 @@ pub struct WordEditor {
     print_options: RefCell<WordPrintOptions>,
     /// A dialog of the editor is open.
     open_dialogs: Cell<usize>,
+    /// The small bar beside the selected text, and what lets it wait.
+    mini_bar: RefCell<Option<Rc<MiniBar>>>,
+    mini_timer: RefCell<Option<Subscription>>,
 }
 
 ferro_class!(WordEditor: TemplatedControl);
@@ -124,6 +171,11 @@ ferro_properties! {
         pub fn is_metric_property() -> StyledProperty<bool> {
             FerroProperty::register::<WordEditor, _>("IsMetric", false)
         }
+
+        /// Whether text that is selected with the pointer gets a small tool bar beside it.
+        pub fn shows_mini_bar_property() -> StyledProperty<bool> {
+            FerroProperty::register::<WordEditor, _>("ShowsMiniBar", true)
+        }
     }
 }
 
@@ -137,6 +189,7 @@ impl FerroObjectImpl for WordEditor {
             }
             this.canvas
                 .set_zoom(this.zoom_factor(), this.is_zooming.get());
+            this.note_zoom();
             this.invalidate_rulers();
             this.raise_status();
         } else if property == Self::is_read_only_property().as_property() {
@@ -276,6 +329,8 @@ impl WordEditor {
             status_handlers: Rc::new(HandlerList::new()),
             print_options: RefCell::default(),
             open_dialogs: Cell::new(0),
+            mini_bar: RefCell::default(),
+            mini_timer: RefCell::default(),
         }
     }
 
@@ -315,6 +370,7 @@ impl WordEditor {
         this.gesture_recognizers()
             .add(pinch.upcast::<GestureRecognizer>());
         this.connect_menus();
+        this.connect_mini_bar();
         this
     }
 
@@ -503,6 +559,7 @@ impl WordEditor {
             self.update_panes(change.reset);
         }
         if change.reset {
+            self.hide_mini_bar();
             if let Some(viewer) = self.scroll_viewer() {
                 viewer.set_offset(Vector::default());
             }
@@ -510,6 +567,7 @@ impl WordEditor {
         if change.reset || change.document || change.options {
             self.fit();
         }
+        self.update_mini_bar();
         self.invalidate_rulers();
         self.raise_status();
     }
@@ -532,7 +590,28 @@ impl WordEditor {
     pub fn set_zoom_mode(&self, mode: ZoomMode) {
         self.mode.set(mode);
         self.fit();
+        self.note_zoom();
         self.raise_status();
+    }
+
+    /// Shows the pages as large as they were when the document was saved.
+    pub fn restore_zoom(&self) {
+        let saved = self.session();
+        let saved = saved.and_then(|session| session.read(|of| ZoomMode::of(of.document())));
+        if let Some((zoom, mode)) = saved.filter(|_| self.canvas.view() != WordView::Read) {
+            self.set_zoom_factor(zoom);
+            self.set_zoom_mode(mode);
+        }
+    }
+
+    /// Files have the zoom that their document was seen with.
+    fn note_zoom(&self) {
+        if self.canvas.view() == WordView::Read {
+            return;
+        }
+        if let Some(session) = self.session() {
+            session.note_zoom(self.zoom_factor(), self.mode.get());
+        }
     }
 
     fn toggle_zoom_mode(&self, mode: ZoomMode) -> bool {
@@ -569,6 +648,46 @@ impl WordEditor {
 
     pub fn set_is_metric(&self, value: bool) {
         self.set_value(Self::is_metric_property(), value);
+    }
+
+    pub fn shows_mini_bar(&self) -> bool {
+        self.get_value(Self::shows_mini_bar_property())
+    }
+
+    pub fn set_shows_mini_bar(&self, value: bool) {
+        self.set_value(Self::shows_mini_bar_property(), value);
+    }
+
+    pub(crate) fn mini_bar(&self) -> &RefCell<Option<Rc<MiniBar>>> {
+        &self.mini_bar
+    }
+
+    pub(crate) fn mini_timer(&self) -> &RefCell<Option<Subscription>> {
+        &self.mini_timer
+    }
+
+    /// Writes the selected text, or what is typed next, in a font.
+    pub fn set_font(&self, name: &str) {
+        let name = name.trim();
+        if name.is_empty() {
+            return;
+        }
+        let font = || Some(FontRef::Name(name.into()));
+        self.canvas.format_text(&RunProps {
+            font_ascii: font(),
+            font_high_ansi: font(),
+            font_complex: font(),
+            ..RunProps::default()
+        });
+    }
+
+    /// Writes the selected text, or what is typed next, in a size in points.
+    pub fn set_font_size(&self, points: f64) {
+        // Word knows sizes in steps of half a point.
+        let half = (points * 2.0).round().clamp(2.0, 3_276.0) as i32;
+        let mut props = RunProps::default();
+        props.set_size(half);
+        self.canvas.format_text(&props);
     }
 
     pub fn scroll_viewer(&self) -> Option<Ref<ScrollViewer>> {

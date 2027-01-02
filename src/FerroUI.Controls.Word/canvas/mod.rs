@@ -70,6 +70,20 @@ const SETTLE: Duration = Duration::from_millis(90);
 
 type MenuHandler = Rc<dyn Fn(Point)>;
 type LinkHandler = Rc<dyn Fn(&str)>;
+type SelectingHandler = Rc<dyn Fn(Selecting)>;
+
+/// What happens to a selection that is made with the pointer. Points are in the control.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Selecting {
+    /// The button was released.
+    Done(Point),
+    /// The pointer goes on without a button.
+    Moved(Point),
+    /// Something else is done.
+    Ended,
+    /// The pages lost the focus.
+    Left,
+}
 type RequestHandler = Rc<dyn Fn(WordCommand) -> bool>;
 type ControlHandler = Rc<dyn Fn(Rect, &PlacedControl)>;
 
@@ -129,6 +143,8 @@ pub struct WordCanvas {
     /// The canvas shows what has changed.
     change_handlers: Rc<HandlerList<dyn Fn(SessionChange)>>,
     menu_handler: RefCell<Option<MenuHandler>>,
+    /// Hears of selections that are made with the pointer.
+    selecting_handler: RefCell<Option<SelectingHandler>>,
     /// Opens an address of a link.
     link_handler: RefCell<Option<LinkHandler>>,
     /// A double click on an object that has no text.
@@ -276,6 +292,7 @@ impl WordCanvas {
             view_handlers: Rc::new(HandlerList::new()),
             change_handlers: Rc::new(HandlerList::new()),
             menu_handler: RefCell::default(),
+            selecting_handler: RefCell::default(),
             link_handler: RefCell::default(),
             open_handler: RefCell::default(),
             control_handler: RefCell::default(),
@@ -825,6 +842,17 @@ impl WordCanvas {
         self.edit(|editor| editor.read_only = value);
         self.overlay.invalidate_visual();
         self.update_caret(false);
+    }
+
+    pub(crate) fn set_selecting_handler(&self, handler: Option<SelectingHandler>) {
+        *self.selecting_handler.borrow_mut() = handler;
+    }
+
+    fn tell_selecting(&self, change: Selecting) {
+        let handler = self.selecting_handler.borrow().clone();
+        if let Some(handler) = handler {
+            handler(change);
+        }
     }
 
     pub(crate) fn set_menu_handler(&self, handler: Option<MenuHandler>) {

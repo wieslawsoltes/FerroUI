@@ -2,7 +2,8 @@
 //! for reading.
 
 use super::{run, settle, stage, Stage};
-use crate::{WordCommand, WordView};
+use crate::{WordCommand, WordView, ZoomMode};
+use ferroui_openxml::Ns;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_word_model::edit::PageNumberPlace;
 use ferroui_word_model::{Path, Position, StoryId, TextRange};
@@ -173,5 +174,39 @@ fn screens_are_turned_and_not_changed() {
         assert_eq!((canvas.view(), stage.zoom()), (WordView::Print, 0.7));
         stage.write("XY");
         assert_eq!(stage.text(100), "woXYrd100");
+    });
+}
+
+#[test]
+fn a_file_keeps_the_zoom() {
+    run(|| {
+        let stage = pages();
+        let zoom = || {
+            let document = stage.session.document_for_file();
+            let zoom = document.settings.element("zoom").cloned();
+            let zoom = zoom.expect("new documents have one");
+            let value = |name| zoom.attr_ns(Ns::W, name).map(str::to_owned);
+            (value("percent").unwrap_or_default(), value("val"))
+        };
+        assert_eq!(zoom(), ("100".to_owned(), None));
+        stage.editor.set_zoom_factor(0.7);
+        assert_eq!(zoom(), ("70".to_owned(), None));
+        let saved = stage.session.document_for_file();
+        stage.run(WordCommand::ZoomWholePage);
+        let whole = stage.session.document_for_file();
+        assert_eq!(zoom().1.as_deref(), Some("fullPage"));
+
+        stage.editor.set_zoom_factor(2.0);
+        stage.session.open(saved, None);
+        assert_eq!(
+            stage.editor.zoom_factor(),
+            2.0,
+            "until somebody asks for it"
+        );
+        stage.editor.restore_zoom();
+        assert_eq!(stage.editor.zoom_factor(), 0.7);
+        stage.session.open(whole, None);
+        stage.editor.restore_zoom();
+        assert_eq!(stage.editor.zoom_mode(), ZoomMode::WholePage);
     });
 }

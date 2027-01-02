@@ -113,7 +113,7 @@ private def fcbChunk4 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.VirtualImage", .controlsAndThemes, 18, "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_quantize_aligned_and_ge"⟩,
   ⟨"src/FerroUI.Controls.WebView", .controlsAndThemes, 25, "FerroLean.Src.FerroUIControlsWebView.Root.controls_webview_closed_permanently_blocks_engine"⟩,
   ⟨"src/FerroUI.Controls.Wizard", .controlsAndThemes, 15, "FerroLean.Src.FerroUIControlsWizard.Root.controls_wizard_backward_always_allowed"⟩,
-  ⟨"src/FerroUI.Controls.Word", .controlsAndThemes, 127, "FerroLean.Src.FerroUIControlsWord.Commands.word_shortcuts_are_all_reached"⟩,
+  ⟨"src/FerroUI.Controls.Word", .controlsAndThemes, 129, "FerroLean.Src.FerroUIControlsWord.Commands.word_shortcuts_are_all_reached"⟩,
   ⟨"src/FerroUI.Dawn", .graphicsAndGpu, 15, "FerroLean.Src.FerroUIDawn.Root.dawn_yielding_mode_forbids_blocking_sync"⟩,
   ⟨"src/FerroUI.DependencyInjection", .dataReactiveDi, 8, "FerroLean.Src.FerroUIDependencyInjection.Root.di_scoped_never_captured_by_singleton"⟩,
   ⟨"src/FerroUI.Designer", .designerAndDevTools, 504, "FerroLean.Src.FerroUIDesigner.Root.designer_snap_tolerance_bounded_and_antitone"⟩,

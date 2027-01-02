@@ -73,13 +73,17 @@ The document is shown in one of five views (`WordView`):
   mark in front of a heading selects everything under it, moves it where it is dragged, and hides or
   shows it with a double click.
 
-A file keeps its view, and is opened in it.
+A file keeps its view and its zoom, and is opened with them.
 
 In the other views a triangle beside a heading hides what is under it, until something in it is
 found, or the caret comes there. That is not a change of the document: a heading is only collapsed
 when the file is opened again if its paragraph says so.
 
 Fields, tables of contents and the printer have the numbers of the printed pages in every view.
+
+Text that is selected with the pointer gets a small bar beside it for its font, size, colors, style
+and list, which is also above the menu for the text. It goes when the pointer leaves it or something
+else is done. `ShowsMiniBar` turns it off.
 
 A finger scrolls the pages and taps as a mouse clicks. Holding it selects the word and opens the
 menu, the grips at the ends of a selection move them, and two fingers zoom. A pen selects text.

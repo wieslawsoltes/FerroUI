@@ -4,6 +4,7 @@ use crate::look::Kept;
 use crate::mailing::Mailing;
 use crate::panes::{PaneSide, WordPane};
 use crate::spelling::Spelling;
+use crate::word_editor::ZoomMode;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
@@ -230,6 +231,8 @@ pub struct WordSession {
     text: Rc<TextContext>,
     handlers: Rc<HandlerList<dyn Fn(SessionChange)>>,
     view: Cell<ViewOptions>,
+    /// The zoom of the control, once somebody changed it.
+    zoom: Cell<Option<(f64, ZoomMode)>>,
     clip: RefCell<Option<Rc<Fragment>>>,
     format: RefCell<Option<Rc<CopiedFormat>>>,
     correct: Cell<CorrectOptions>,
@@ -277,6 +280,7 @@ impl WordSession {
             text,
             handlers: Rc::new(HandlerList::new()),
             view: Cell::new(view),
+            zoom: Cell::new(None),
             clip: RefCell::default(),
             format: RefCell::default(),
             correct: Cell::new(CorrectOptions::default()),
@@ -423,6 +427,7 @@ impl WordSession {
                 .borrow_mut()
                 .update(editor.document(), view.layout);
             self.view.set(view);
+            self.zoom.set(None);
             *self.path.borrow_mut() = path.map(Path::to_owned);
             *self.password.borrow_mut() = None;
             *self.search.borrow_mut() = None;
@@ -444,6 +449,11 @@ impl WordSession {
         }
         self.editor.borrow_mut().mark_saved();
         self.raise_options();
+    }
+
+    /// Notes how large the pages are shown, for the file of the document.
+    pub(crate) fn note_zoom(&self, zoom: f64, mode: ZoomMode) {
+        self.zoom.set(Some((zoom, mode)));
     }
 
     /// The password that is needed to open the file of the document.
@@ -478,6 +488,9 @@ impl WordSession {
         self.layout(|layout, painter| painter.complete_diagrams(layout, &mut document));
         self.complete_merge(&mut document);
         self.view.get().view.note_in(&mut document);
+        if let Some((zoom, mode)) = self.zoom.get() {
+            mode.note_in(zoom, &mut document);
+        }
         document
     }
 

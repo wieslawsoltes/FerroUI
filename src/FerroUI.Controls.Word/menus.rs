@@ -41,7 +41,11 @@ impl WordEditor {
         let weak = self.to_ref().downgrade();
         self.canvas().set_menu_handler(Some(Rc::new(move |at| {
             if let Some(this) = weak.upgrade() {
-                this.show_menu(this.text_menu(), at);
+                let over = this.canvas().clone().upcast();
+                let menu = this.open_menu(this.text_menu(), at, over);
+                if let Some(menu) = menu {
+                    this.show_mini_bar_with(&menu, at);
+                }
             }
         })));
         let weak = self.to_ref().downgrade();
@@ -124,10 +128,13 @@ impl WordEditor {
         self.open_menu(entries, at, self.to_ref().upcast());
     }
 
-    fn open_menu(&self, entries: Vec<Entry>, at: Point, over: Ref<Control>) {
-        let Some(format) = self.canvas().format() else {
-            return;
-        };
+    fn open_menu(
+        &self,
+        entries: Vec<Entry>,
+        at: Point,
+        over: Ref<Control>,
+    ) -> Option<Ref<ContextMenu>> {
+        let format = self.canvas().format()?;
         let menu = ContextMenu::new();
         for item in self.items(entries, &format) {
             menu.items().add(Some(Control::boxed(&item)));
@@ -135,6 +142,7 @@ impl WordEditor {
         menu.set_placement(PlacementMode::BottomEdgeAlignedLeft);
         menu.set_placement_rect(Some(Rect::from_position_size(at, Size::new(1.0, 1.0))));
         menu.open_at(Some(&over));
+        Some(menu)
     }
 
     /// The entries for the selection.

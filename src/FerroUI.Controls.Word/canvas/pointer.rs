@@ -6,10 +6,10 @@ use super::objects::ObjectDrag;
 use super::outline::SectionDrag;
 use super::tables::EdgeDrag;
 use super::target::Target;
-use super::{WordCanvas, WordTool};
+use super::{Selecting, WordCanvas, WordTool};
 use ferroui_base::input::{
     FocusChangedEventArgs, HoldingRoutedEventArgs, HoldingState, InputElementImpl,
-    InputElementImplExt, KeyEventArgs, KeyModifiers, MouseButton, PointerCaptureLostEventArgs,
+    InputElementImplExt, Key, KeyEventArgs, KeyModifiers, MouseButton, PointerCaptureLostEventArgs,
     PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerType,
     StandardCursorType, TextInputEventArgs,
 };
@@ -142,6 +142,7 @@ impl InputElementImpl for WordCanvas {
             this.update_hovered(at);
             this.update_heading(Some(at));
             this.update_cursor();
+            this.tell_selecting(Selecting::Moved(at));
             return;
         }
         e.prevent_gesture_recognition();
@@ -194,6 +195,9 @@ impl InputElementImpl for WordCanvas {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);
         this.forget_touch();
+        if !is_modifier(e.key) {
+            this.tell_selecting(Selecting::Ended);
+        }
         if !e.handled() && this.key_down(e) {
             e.set_handled(true);
         }
@@ -205,6 +209,7 @@ impl InputElementImpl for WordCanvas {
             return;
         }
         this.forget_touch();
+        this.tell_selecting(Selecting::Ended);
         if let Some(text) = e.text.as_deref() {
             if this.type_text(text) {
                 e.set_handled(true);
@@ -221,6 +226,7 @@ impl InputElementImpl for WordCanvas {
         Self::parent_on_lost_focus(this, e);
         this.end_composition();
         this.update_caret(false);
+        this.tell_selecting(Selecting::Left);
     }
 }
 
@@ -254,6 +260,7 @@ impl WordCanvas {
 
     pub(super) fn press(&self, at: Point, clicks: i32, keys: Keys) {
         self.update_tip(None);
+        self.tell_selecting(Selecting::Ended);
         self.end_composition();
         if !keys.shift {
             self.extends.set(false);
@@ -666,6 +673,11 @@ impl WordCanvas {
             Drag::Chart(chart) => self.release_chart(&chart),
             Drag::Section(section) => self.drop_section(&section),
             Drag::Draw { start, .. } => self.draw(start, at, keys),
+            Drag::Text { .. } | Drag::Rows(..) | Drag::Columns(..) | Drag::Cells(..)
+                if self.tool() == WordTool::Select =>
+            {
+                self.tell_selecting(Selecting::Done(at));
+            }
             _ => {}
         }
         if matches!(self.tool(), WordTool::FormatPainter { .. }) {
@@ -811,6 +823,21 @@ impl WordCanvas {
         self.update_tip(target.as_ref());
         self.set_cursor_type(cursor);
     }
+}
+
+/// A key that does nothing alone.
+fn is_modifier(key: Key) -> bool {
+    matches!(
+        key,
+        Key::LeftCtrl
+            | Key::RightCtrl
+            | Key::LeftShift
+            | Key::RightShift
+            | Key::LeftAlt
+            | Key::RightAlt
+            | Key::LWin
+            | Key::RWin
+    )
 }
 
 /// The start of the next paragraph, so that the mark of this one is selected too. Before a table

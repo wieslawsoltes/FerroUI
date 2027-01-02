@@ -257,10 +257,17 @@ impl WordEditor {
                 let (name, place) = (file.name(), path_of(file));
                 let path = place.clone().unwrap_or_else(|| name.clone().into());
                 let data = read(file).await?;
-                own.read_then("Open", &name, data, path, move |_, document, password| {
-                    session.open(document, place.as_deref());
-                    session.keep_password(password);
-                })
+                own.read_then(
+                    "Open",
+                    &name,
+                    data,
+                    path,
+                    move |this, document, password| {
+                        session.open(document, place.as_deref());
+                        session.keep_password(password);
+                        this.restore_zoom();
+                    },
+                )
             });
         })
     }
@@ -301,6 +308,7 @@ impl WordEditor {
                         if let Some(session) = this.session() {
                             session.open(document, Some(&place));
                             session.keep_password(password);
+                            this.restore_zoom();
                         }
                     },
                 )
