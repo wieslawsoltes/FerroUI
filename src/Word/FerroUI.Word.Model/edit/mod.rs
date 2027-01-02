@@ -9,6 +9,7 @@
 //! layout found.
 
 mod arrange;
+mod authorities;
 mod building;
 mod case;
 mod chart;
@@ -37,6 +38,7 @@ mod refs;
 mod review;
 mod section;
 mod selection;
+mod sources;
 mod stats;
 mod styles;
 mod table;
@@ -47,6 +49,7 @@ mod update;
 #[cfg(test)]
 mod tests;
 
+pub use authorities::{AuthorityOptions, AUTHORITIES};
 pub use case::Case;
 pub use compare::CompareSettings;
 pub use control::PlacedControl;

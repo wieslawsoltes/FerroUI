@@ -53,6 +53,8 @@ pub struct Document {
     pub core: CoreProperties,
     pub extended: ExtendedProperties,
     pub custom: CustomProperties,
+    /// The custom XML parts.
+    pub(crate) data: Arc<Vec<crate::DataPart>>,
     /// The parts of the file, with those the model does not know.
     pub(crate) package: Arc<Package>,
     /// What was read, so that parts nobody changed are written back as they were.
@@ -77,6 +79,7 @@ impl Default for Document {
             core: CoreProperties::default(),
             extended: ExtendedProperties::default(),
             custom: CustomProperties::default(),
+            data: Arc::default(),
             package: Arc::default(),
             source: None,
         }

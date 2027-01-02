@@ -40,6 +40,7 @@ pub enum Action {
     InsertObject,
     Object,
     InsertField,
+    Citation,
     UpdateFields,
     InsertSymbol,
     InsertNote,
@@ -83,6 +84,7 @@ impl Action {
             Self::InsertObject => "Insert Object",
             Self::Object => "Object Formatting",
             Self::InsertField => "Insert Field",
+            Self::Citation => "Citation",
             Self::UpdateFields => "Update Fields",
             Self::InsertSymbol => "Insert Symbol",
             Self::InsertNote => "Insert Note",
@@ -144,6 +146,7 @@ pub(crate) struct Head {
     core: CoreProperties,
     extended: ExtendedProperties,
     custom: CustomProperties,
+    data: Arc<Vec<crate::DataPart>>,
 }
 
 impl Head {
@@ -161,6 +164,7 @@ impl Head {
             core: document.core.clone(),
             extended: document.extended.clone(),
             custom: document.custom.clone(),
+            data: document.data.clone(),
         }
     }
 
@@ -177,6 +181,7 @@ impl Head {
             && self.core == other.core
             && self.extended == other.extended
             && self.custom == other.custom
+            && Arc::ptr_eq(&self.data, &other.data)
     }
 
     pub fn swap(&mut self, document: &mut Document) {
@@ -193,6 +198,7 @@ impl Head {
         swap(&mut self.core, &mut document.core);
         swap(&mut self.extended, &mut document.extended);
         swap(&mut self.custom, &mut document.custom);
+        swap(&mut self.data, &mut document.data);
     }
 }
 

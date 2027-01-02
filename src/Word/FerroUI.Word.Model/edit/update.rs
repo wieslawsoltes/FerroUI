@@ -2,6 +2,7 @@
 
 use super::refs::{heading_level, number_of};
 use super::{Action, Editor, Field};
+use crate::cite::Citation;
 use crate::content::*;
 use crate::dates::{DateNames, DateTime};
 use crate::formula::{self, Names};
@@ -54,6 +55,18 @@ pub enum FieldUpdate {
     All,
     /// The page numbers in tables of contents and references only.
     PageNumbers,
+    /// Citations and lists of sources only.
+    Citations,
+}
+
+impl FieldUpdate {
+    fn is_for(self, code: &FieldCode) -> bool {
+        match self {
+            Self::All => true,
+            Self::PageNumbers => turn(code) == Some(2),
+            Self::Citations => matches!(&*code.name, "CITATION" | "BIBLIOGRAPHY"),
+        }
+    }
 }
 
 /// What a field shows.
@@ -72,9 +85,9 @@ const NO_BOOKMARK: &str = "Error! Bookmark not defined.";
 /// need the references.
 fn turn(code: &FieldCode) -> Option<u8> {
     Some(match &*code.name {
-        "REF" | "NOTEREF" | "STYLEREF" | "=" | "IF" | "COMPARE" | "QUOTE" => 1,
+        "REF" | "NOTEREF" | "STYLEREF" | "=" | "IF" | "COMPARE" | "QUOTE" | "CITATION" => 1,
         "PAGEREF" => 2,
-        "TOC" | "INDEX" | "TOA" => 3,
+        "TOC" | "INDEX" | "TOA" | "BIBLIOGRAPHY" => 3,
         "SEQ" | "SET" | "PAGE" | "NUMPAGES" | "SECTION" | "DATE" | "TIME" | "CREATEDATE"
         | "SAVEDATE" | "PRINTDATE" | "TITLE" | "SUBJECT" | "AUTHOR" | "KEYWORDS" | "COMMENTS"
         | "LASTSAVEDBY" | "REVNUM" | "EDITTIME" | "TEMPLATE" | "NUMWORDS" | "NUMCHARS"
@@ -120,8 +133,6 @@ fn is_known(name: &str) -> bool {
             | "BARCODE"
             | "DISPLAYBARCODE"
             | "MERGEBARCODE"
-            | "BIBLIOGRAPHY"
-            | "CITATION"
             | "CONTROL"
             | "DDE"
             | "DDEAUTO"
@@ -441,7 +452,7 @@ impl Editor {
         }
     }
 
-    fn update_turn(
+    pub(super) fn update_turn(
         &mut self,
         range: &TextRange,
         now: u8,
@@ -477,7 +488,7 @@ impl Editor {
                     .iter()
                     .any(|list| list.start < field.begin && field.end < list.end);
             let fits = own == now && !locked && !in_list;
-            (fits && (what == FieldUpdate::All || own == 2)).then_some(())
+            (fits && what.is_for(code)).then_some(())
         };
         let fields: Vec<&(Field, FieldCode)> = fields
             .iter()
@@ -493,6 +504,7 @@ impl Editor {
             Vec::new()
         };
         drop(story);
+        let mut sources = None;
         self.untracked += 1;
         for (field, _) in fields.into_iter().rev() {
             // A field in the code of this one may have changed it.
@@ -517,6 +529,19 @@ impl Editor {
                     }),
                 "TOC" => Some(Value::Blocks(self.contents(&field, &code, source))),
                 "INDEX" => Some(Value::Blocks(self.index(&field, &code, source))),
+                "TOA" => Some(Value::Blocks(self.authorities(&field, &code, source))),
+                "CITATION" | "BIBLIOGRAPHY" => {
+                    let (sources, cited) = sources.get_or_insert_with(|| {
+                        let document = &self.document;
+                        (document.sources(), document.cited_tags())
+                    });
+                    if code.name == "CITATION" {
+                        let known = sources.style.and_then(|_| Citation::parse(&code));
+                        known.map(|citation| Value::Text(sources.citation(&citation, cited)))
+                    } else {
+                        self.bibliography(sources, cited).map(Value::Blocks)
+                    }
+                }
                 _ => self.value_of(&field, &code, source),
             };
             if let Some(value) = value {

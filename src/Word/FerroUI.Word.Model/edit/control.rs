@@ -341,7 +341,7 @@ impl Editor {
         true
     }
 
-    fn free_control(&self) -> i32 {
+    pub(super) fn free_control(&self) -> i32 {
         // Any number that no other control has will do.
         let mut id = (self.version.wrapping_mul(2_654_435_761) % 1_000_000_007) as i32 + 1;
         let used: Vec<i32> = self

@@ -65,6 +65,11 @@ pub const STYLE_NAMES: &[&str] = &[
     "index 2",
     "index 3",
     "index heading",
+    "Bibliography",
+    "table of authorities",
+    "toa heading",
+    "envelope address",
+    "envelope return",
     "Date",
     "Signature",
     "Closing",
@@ -206,6 +211,8 @@ impl Maker {
 fn id_of(name: &str) -> Str {
     let fixed = match name {
         "table of figures" => "TableofFigures",
+        "table of authorities" => "TableofAuthorities",
+        "toa heading" => "TOAHeading",
         "TOC Heading" => "TOCHeading",
         "annotation text" => "CommentText",
         "annotation reference" => "CommentReference",
@@ -529,6 +536,44 @@ pub fn builtin_style(name: &str) -> Option<Style> {
             .run(|props| {
                 heading_font(props);
                 bold(props);
+            }),
+        "Bibliography" => Maker::paragraph(name, 37).rare().next("Normal"),
+        "table of authorities" => Maker::paragraph(name, 99)
+            .rare()
+            .next("Normal")
+            .props(|props| {
+                props.after = Some(0);
+                props.indent_start = Some(220);
+                props.first_line = Some(-220);
+            }),
+        "toa heading" => Maker::paragraph(name, 99)
+            .rare()
+            .next("Normal")
+            .props(|props| props.before = Some(120))
+            .run(|props| {
+                heading_font(props);
+                bold(props);
+                props.set_size(24);
+            }),
+        "envelope address" => Maker::paragraph(name, 99)
+            .rare()
+            .props(|props| {
+                props.after = Some(0);
+                single(props);
+            })
+            .run(|props| {
+                heading_font(props);
+                props.set_size(24);
+            }),
+        "envelope return" => Maker::paragraph(name, 99)
+            .rare()
+            .props(|props| {
+                props.after = Some(0);
+                single(props);
+            })
+            .run(|props| {
+                heading_font(props);
+                props.set_size(20);
             }),
         "Signature" | "Closing" => Maker::paragraph(name, 99).rare().props(|props| {
             props.after = Some(0);
@@ -1098,6 +1143,7 @@ impl Document {
             theme: self.theme.clone(),
             resources: self.resources.clone(),
             package: self.package.clone(),
+            data: self.data.clone(),
             settings,
             ..Self::default()
         }

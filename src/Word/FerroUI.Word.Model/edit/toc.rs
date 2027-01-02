@@ -483,7 +483,6 @@ impl Editor {
         }
         code.push(' ');
         self.change(Action::InsertField, |editor| {
-            let (story, path) = (place.story, place.path.clone());
             let gallery = WrapKind::Control(Control {
                 kind: ControlKind::Gallery {
                     list: false,
@@ -518,23 +517,7 @@ impl Editor {
                 }]);
             }
             blocks.push(Arc::new(Block::Paragraph(list)));
-            let count = blocks.len();
-            editor.untracked += 1;
-            editor.replace_blocks(story, &path, 0, blocks);
-            let first = path.with_index(path.index() + count - 1);
-            let range = TextRange::at(Position::new(story, first, 0));
-            let from_end = |editor: &Self| {
-                let blocks = editor
-                    .document
-                    .story(story)
-                    .and_then(|content| content.blocks_beside(&path));
-                blocks.map_or(0, Vec::len)
-            };
-            let behind = from_end(editor) - (path.index() + count);
-            editor.refresh_fields(&range, source);
-            editor.untracked -= 1;
-            let next = path.with_index(from_end(editor) - behind);
-            editor.selection = Selection::at(Position::new(story, next, place.offset as usize));
+            editor.put_list(&place, blocks, source);
         });
         true
     }
@@ -581,21 +564,8 @@ impl Editor {
                 code.push_str(switch);
             }
         }
-        let props = Arc::new(RunProps {
-            vanish: Some(true),
-            ..(*self.props_at(&range.end)).clone()
-        });
         self.change(Action::InsertField, |editor| {
-            let wrap = editor.wrap_at(&range.end);
-            let mut piece = Paragraph::default();
-            piece.push_object(
-                Object::FieldBegin(FieldMark::default()),
-                &props,
-                wrap.clone(),
-            );
-            piece.push_units(&code, &props, Content::Code, wrap.clone());
-            piece.push_object(Object::FieldEnd, &props, wrap);
-            let end = editor.put_piece(&range.end, &piece);
+            let end = editor.put_hidden_field(&range.end, &code);
             editor.selection = Selection::at(end);
         });
         true

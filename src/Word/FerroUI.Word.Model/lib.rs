@@ -24,7 +24,9 @@ mod macros;
 
 mod builtin;
 pub mod chars;
+pub mod cite;
 mod content;
+mod data_parts;
 mod dates;
 mod document;
 pub mod docx;
@@ -45,11 +47,13 @@ pub mod resolve;
 mod resources;
 pub mod rtf;
 mod settings;
+mod sources;
 mod styles;
 mod theme;
 
 pub use builtin::*;
 pub use content::*;
+pub use data_parts::DataPart;
 pub use dates::*;
 pub use document::*;
 pub use fields::FieldCode;
@@ -59,6 +63,7 @@ pub use position::*;
 pub use props::*;
 pub use resources::*;
 pub use settings::*;
+pub use sources::*;
 pub use styles::*;
 pub use theme::*;
 

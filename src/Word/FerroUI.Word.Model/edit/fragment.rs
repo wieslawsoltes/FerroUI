@@ -454,6 +454,7 @@ impl Editor {
             PasteMode::KeepSource if !same => self.keep_looks(source),
             _ => source.body().blocks.clone(),
         };
+        self.take_sources(source);
         let mut importer = Importer::new(source, &mut self.document, same);
         let mut blocks = importer.blocks(&blocks);
         if mode == PasteMode::Merge {

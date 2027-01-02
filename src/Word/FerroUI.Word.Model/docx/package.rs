@@ -32,6 +32,7 @@ pub struct Source {
     core: CoreProperties,
     extended: ExtendedProperties,
     custom: CustomProperties,
+    data: Arc<Vec<crate::DataPart>>,
 }
 
 /// What a Word file is for. The ends of the names of the files say the same: Word opens none
@@ -179,6 +180,7 @@ pub fn read(package: Package) -> Result<Document> {
         core,
         extended,
         custom,
+        data: Arc::new(crate::data_parts::read(&package, &main)),
         package: Arc::new(package),
         source: None,
     };
@@ -201,6 +203,7 @@ pub fn read(package: Package) -> Result<Document> {
         core: document.core.clone(),
         extended: document.extended.clone(),
         custom: document.custom.clone(),
+        data: document.data.clone(),
     }));
     Ok(document)
 }
@@ -393,6 +396,10 @@ pub fn write(document: &Document, options: SaveOptions) -> Result<Package> {
     }
     if source.is_none_or(|source| source.custom != document.custom) {
         document.custom.write(&mut package);
+    }
+    let known = source.map_or(&[][..], |source| source.data.as_slice());
+    if known != document.data.as_slice() {
+        crate::data_parts::write(&mut package, &saver.main, &document.data, known);
     }
     for (data, id) in std::mem::take(&mut saver.names.diagrams) {
         name_diagram_drawing(&mut package, &data, &id);

@@ -23,6 +23,9 @@ fn is_flag(field: &str, switch: &str) -> bool {
         "HYPERLINK" => matches!(switch, "n" | "h" | "m"),
         "SEQ" => matches!(switch, "c" | "h" | "n"),
         "STYLEREF" => matches!(switch, "l" | "n" | "p" | "r" | "t" | "w"),
+        "CITATION" => matches!(switch, "n" | "y" | "t"),
+        "TA" => matches!(switch, "b" | "i"),
+        "TOA" => matches!(switch, "h" | "p" | "f"),
         "INCLUDEPICTURE" => matches!(switch, "d" | "x" | "y"),
         "DATE" | "TIME" | "CREATEDATE" | "SAVEDATE" | "PRINTDATE" => {
             matches!(switch, "h" | "l" | "s" | "u")
