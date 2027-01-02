@@ -5893,6 +5893,11 @@
       "kind": "method",
       "path": "ferroui_vello::web_gl::VelloWebGlGpu::try_create_render_target_with_opacity_save_layer",
       "reason": "WASM WebGL2 feature-gated Vello helper taking `self: &Rc<Self>` (#2652) threading explicit use_opacity_save_layer into WebGL render targets without FerroLocator reads."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_designer::DesignerWorkspace::register_document_bridge",
+      "reason": "Rust UI-thread lifecycle method taking `self: &Rc<Self>` that registers a weakly backed DocumentBridge for Designer Studio and returns an RAII DocumentBridgeGuard; C hosts register bridges via ferro_inspect_register_document_bridge."
     }
   ]
 }
