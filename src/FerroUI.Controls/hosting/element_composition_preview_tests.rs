@@ -4,6 +4,7 @@
 use super::ElementCompositionPreview;
 use crate::compositor_hit_testing_tests::CompositorTestServices;
 use crate::{Border, Canvas, Control, ScrollViewer};
+use ferroui_base::input::InputElement;
 use ferroui_base::media::Brushes;
 use ferroui_base::numerics::Vector3;
 use ferroui_base::rendering::composition::animations::ICompositionAnimationBase;
@@ -106,6 +107,51 @@ fn the_hide_animation_keeps_the_element_visible_until_it_completes() {
     services.run_jobs();
     assert!(!element.is_shown_by_composition());
     assert!(!visual.visible());
+}
+
+/// What is in an element leaves with it: it is drawn until the animation completes, takes no
+/// input meanwhile, and is there again when the element is shown.
+#[test]
+fn the_hide_animation_keeps_what_is_in_the_element() {
+    let (services, canvas) = scene();
+    let element = border();
+    let (shown, hidden) = (border(), border());
+    let inside = Canvas::new();
+    inside.children().add(shown.clone());
+    inside.children().add(hidden.clone());
+    hidden.set_is_visible(false);
+    element.set_child(Some(inside.clone().upcast::<Control>()));
+    canvas.children().add(element.clone());
+    services.run_jobs();
+    let compositor = compositor_of(&element);
+    let (shown_visual, hidden_visual) = (element_visual(&shown), element_visual(&hidden));
+    services.run_jobs();
+    assert!(shown_visual.visible() && !hidden_visual.visible());
+    let at = ferroui_base::Point::new(25.0, 45.0);
+    assert!(services.top_level().input_hit_test(at).is_some_and(|hit| hit == shown.clone().upcast::<InputElement>()));
+    let fade = fade(&compositor, 1.0, 0.0, Duration::from_millis(100));
+    ElementCompositionPreview::set_implicit_hide_animation(&element, Some(fade));
+
+    element.set_is_visible(false);
+    services.run_jobs();
+    assert!(!shown.is_effectively_visible());
+    assert!(element_visual(&element).visible() && shown_visual.visible(), "the content is shown while it hides");
+    assert!(shown_visual.draw_list_owner().is_some(), "the content keeps what it drew");
+    assert!(!hidden_visual.visible(), "what was hidden in it stays hidden");
+    assert!(services.top_level().input_hit_test(at).is_none_or(|hit| hit != shown.clone().upcast::<InputElement>()), "what leaves takes no input");
+
+    // What changes meanwhile is drawn.
+    shown.set_background(Some(Brushes::red()));
+    services.run_jobs();
+    assert!(shown_visual.visible() && shown_visual.draw_list_owner().is_some());
+
+    run_until(&services, || !element.is_shown_by_composition());
+    services.run_jobs();
+    assert!(!element_visual(&element).visible() && !shown_visual.visible());
+
+    element.set_is_visible(true);
+    services.run_jobs();
+    assert!(shown_visual.visible() && shown_visual.draw_list_owner().is_some() && !hidden_visual.visible());
 }
 
 #[test]
