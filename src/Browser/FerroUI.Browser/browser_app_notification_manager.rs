@@ -203,8 +203,11 @@ pub(crate) trait INotificationPage {
     fn take_launch_argument(&self) -> Option<String>;
 }
 
-/// The function the page reports clicks to, with the arguments string of what was clicked.
-type ActivatedFunction = Closure<dyn Fn(String)>;
+/// The function the page reports clicks to, with the arguments string of what was clicked. It is of
+/// the kind of the functions of the web view: wasm-bindgen exports what calls a function by the
+/// types of its arguments alone, and a module with a `Fn` and a `FnMut` of the same arguments has
+/// that name twice, which no engine takes.
+type ActivatedFunction = Closure<dyn FnMut(String)>;
 
 /// The page, through `NotificationHelper` of the script module.
 #[derive(Default)]

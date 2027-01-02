@@ -394,3 +394,90 @@ fn media_transport_template_keeps_native_actions_accessible_at_narrow_widths() {
     assert!(!slider("ProgressSlider").is_visible());
     assert!(!button("FullWindowButton").is_visible());
 }
+
+/// The knob of a slider is wider than its thumb (the margin of -2 in `SliderThumbStyle` of the
+/// source), and nothing cuts it, also at the two ends of the track.
+#[test]
+fn nothing_cuts_the_knob_of_a_slider() {
+    use ferroui_base::layout::Orientation;
+    use ferroui_base::Visual;
+    use ferroui_controls::{Border, Slider};
+
+    let _app = start_themed_application();
+    for orientation in [Orientation::Horizontal, Orientation::Vertical] {
+        let slider = Slider::new();
+        slider.set_orientation(orientation);
+        slider.set_width(200.0);
+        slider.set_height(200.0);
+        let window = Window::new();
+        window.set_content(Some(Control::boxed(&slider)));
+        window.show();
+        let end: Ref<Visual> = slider.clone().upcast();
+        for value in [0.0, 50.0, 100.0] {
+            slider.set_range_value(value);
+            window.update_layout();
+            let thumb = slider
+                .get_visual_descendants()
+                .filter_map(|element| element.cast::<Thumb>())
+                .find(|thumb| thumb.is_effectively_visible())
+                .expect("the thumb");
+            let knob = thumb.get_visual_descendants().find_map(|element| element.cast::<Border>()).expect("the knob");
+            assert!(knob.bounds().width > thumb.bounds().width, "the knob is wider than its thumb");
+            let knob_visual: Ref<Visual> = knob.clone().upcast();
+            for around in knob.get_visual_ancestors() {
+                if around.clip_to_bounds() {
+                    let place = knob_visual.transform_to_visual(&around).expect("a place");
+                    let place = ferroui_base::Rect::from_size(knob.bounds().size()).transform_to_aabb(place);
+                    let room = ferroui_base::Rect::from_size(around.bounds().size());
+                    assert!(room.contains_rect(place), "{orientation:?} at {value}: {place:?} is cut by {room:?}");
+                }
+                if around == end {
+                    break;
+                }
+            }
+        }
+        window.close();
+    }
+}
+
+/// The symbols of the transport buttons follow the states of the control (`PlayPauseStates` and
+/// `VolumeMuteStates` of the source; `every_symbol_of_the_template_belongs_to_the_controls` of the
+/// control covers the buttons that a window of this size has no room for).
+#[test]
+fn the_symbols_of_the_transport_controls_follow_their_states() {
+    use ferroui_controls::PathIcon;
+    use ferroui_media_video_controls::MediaTransportControls;
+
+    let _app = start_themed_application();
+    let transport = MediaTransportControls::new();
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&transport)));
+    window.show();
+    window.update_layout();
+    let glyph = |key: &str| {
+        let glyph = window.try_find_resource(&ResourceKey::from(key), None).flatten();
+        let glyph = from_markup_value::<Ref<ferroui_base::media::Geometry>>(&glyph);
+        glyph.unwrap_or_else(|| panic!("the glyph {key}"))
+    };
+    for (state, symbol, key) in [
+        (MediaTransportControls::PC_PAUSE_STATE, "PlayPauseSymbol", "GlyphGeometryF8AE"),
+        (MediaTransportControls::PC_MUTE_STATE, "VolumeMuteSymbol", "GlyphGeometryE198"),
+    ] {
+        let drawn = || {
+            transport
+                .get_visual_descendants()
+                .filter_map(|element| element.cast::<PathIcon>())
+                .find(|element| element.name().as_deref() == Some(symbol))
+                .and_then(|icon| icon.data())
+                .unwrap_or_else(|| panic!("the symbol {symbol}"))
+        };
+        let usual = drawn();
+        assert!(usual != glyph(key), "{symbol} without {state}");
+        transport.pseudo_classes().set(state, true);
+        window.update_layout();
+        assert!(drawn() == glyph(key), "{symbol} with {state}");
+        transport.pseudo_classes().set(state, false);
+        window.update_layout();
+        assert!(drawn() == usual, "{symbol} after {state}");
+    }
+}

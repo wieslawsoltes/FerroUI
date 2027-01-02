@@ -121,6 +121,7 @@ import FerroLean.Src.FerroUIControls.SplitView
 import FerroLean.Src.FerroUIControls.SplitViewFiles
 import FerroLean.Src.FerroUIControls.SwipeControl
 import FerroLean.Src.FerroUIControls.SwipeControlFiles
+import FerroLean.Src.FerroUIControls.SystemBackdropTheme
 import FerroLean.Src.FerroUIControls.TabView
 import FerroLean.Src.FerroUIControls.TabViewFiles
 import FerroLean.Src.FerroUIControls.Templates

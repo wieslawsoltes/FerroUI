@@ -17,7 +17,7 @@ use ferroui_base::rendering::composition::{CompositionBrush, Compositor};
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroLocator, LocatorExtensions, FerroObject, FerroObjectImpl,
-    FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, WeakRef,
+    FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledElement, StyledProperty, WeakRef,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -267,6 +267,7 @@ pub(crate) fn connect_element_backdrop(
     let Some(top_level) = TopLevel::get_top_level(Some(element)) else { return false };
     let target: Rc<dyn ICompositionSupportsSystemBackdrop> = target.clone();
     backdrop.on_target_connected(&target, &top_level);
+    backdrop.follow_theme(&target, element, &top_level);
     true
 }
 
@@ -326,6 +327,8 @@ impl ElementSystemBackdrop {
 struct PerTargetConfiguration {
     target: Rc<dyn ICompositionSupportsSystemBackdrop>,
     configuration: Rc<SystemBackdropConfiguration>,
+    /// The handler of the element the theme comes from ([`SystemBackdrop::follow_theme`]).
+    theme: Option<Subscription>,
     /// Held for their drop: removing the entry removes its handlers.
     _subscriptions: Vec<Subscription>,
 }
@@ -336,7 +339,7 @@ struct PerTargetConfiguration {
 /// is connected to the window as its target
 /// ([`on_target_connected`](SystemBackdropImpl::on_target_connected)) and
 /// keeps a default configuration of the target up to date: the theme of
-/// the window, the high contrast setting of the platform and whether the
+/// the window, or of the element that has the backdrop, the high contrast setting of the platform and whether the
 /// window is active.
 #[repr(C)]
 pub struct SystemBackdrop {
@@ -385,8 +388,8 @@ fn is_high_contrast() -> bool {
         .is_some_and(|settings| settings.get_color_values().contrast_preference() == ColorContrastPreference::High)
 }
 
-fn theme_of(top_level: &TopLevel) -> SystemBackdropTheme {
-    if top_level.actual_theme_variant() == Some(ThemeVariant::dark()) {
+fn theme_of(element: &StyledElement) -> SystemBackdropTheme {
+    if element.actual_theme_variant() == Some(ThemeVariant::dark()) {
         SystemBackdropTheme::Dark
     } else {
         SystemBackdropTheme::Light
@@ -400,7 +403,6 @@ impl SystemBackdropImpl for SystemBackdrop {
             return;
         }
         let configuration = SystemBackdropConfiguration::new();
-        configuration.set_theme(theme_of(xaml_root));
         configuration.set_is_high_contrast(is_high_contrast());
         let window = activation_window(xaml_root);
         configuration.set_is_input_active(window.as_ref().is_none_or(|window| window.is_active()));
@@ -416,17 +418,6 @@ impl SystemBackdropImpl for SystemBackdrop {
                 }
             })
         };
-        {
-            let configuration = configuration.clone();
-            let root = xaml_root.to_ref().downgrade();
-            let notify = notify.clone();
-            subscriptions.push(xaml_root.actual_theme_variant_changed(move || {
-                if let Some(root) = root.upgrade() {
-                    configuration.set_theme(theme_of(&root));
-                    notify();
-                }
-            }));
-        }
         if let Some(settings) = FerroLocator::current().get_service::<dyn IPlatformSettings>() {
             let configuration = configuration.clone();
             let notify = notify.clone();
@@ -450,8 +441,10 @@ impl SystemBackdropImpl for SystemBackdrop {
         this.configurations.borrow_mut().push(PerTargetConfiguration {
             target: connected_target.clone(),
             configuration,
+            theme: None,
             _subscriptions: subscriptions,
         });
+        this.follow_theme(connected_target, xaml_root, xaml_root);
     }
 
     fn on_target_disconnected(this: &Self, disconnected_target: &Rc<dyn ICompositionSupportsSystemBackdrop>) {
@@ -475,6 +468,44 @@ impl SystemBackdrop {
     pub fn construct() -> Self {
         install_system_backdrop_hooks();
         Self { base: FerroObject::construct(), configurations: RefCell::new(Vec::new()) }
+    }
+
+    /// Takes the theme for `target` from `element`: from the window, or from an element of it that
+    /// has a backdrop of its own. The theme of the element is the one its content is drawn in, and
+    /// may be another one than that of the window (`RequestedThemeVariant`).
+    fn follow_theme(
+        &self,
+        target: &Rc<dyn ICompositionSupportsSystemBackdrop>,
+        element: &StyledElement,
+        xaml_root: &TopLevel,
+    ) {
+        let Some(configuration) = self.get_default_system_backdrop_configuration(target, Some(xaml_root)) else { return };
+        configuration.set_theme(theme_of(element));
+        let changed = {
+            let (backdrop, target) = (self.to_ref().downgrade(), Rc::downgrade(target));
+            let (element, root) = (element.to_ref().downgrade(), xaml_root.to_ref().downgrade());
+            move || {
+                if let (Some(backdrop), Some(target), Some(element), Some(root)) =
+                    (backdrop.upgrade(), target.upgrade(), element.upgrade(), root.upgrade())
+                {
+                    configuration.set_theme(theme_of(&element));
+                    backdrop.on_default_system_backdrop_configuration_changed(&target, &root);
+                }
+            }
+        };
+        let changed = element.actual_theme_variant_changed(changed);
+        let replaced = {
+            let mut configurations = self.configurations.borrow_mut();
+            let entry = configurations.iter_mut().find(|entry| same_target(&entry.target, target));
+            entry.and_then(|entry| entry.theme.replace(changed))
+        };
+        drop(replaced);
+    }
+
+    /// The themes of the targets, in the order they were connected in.
+    #[cfg(test)]
+    pub(crate) fn themes(&self) -> Vec<SystemBackdropTheme> {
+        self.configurations.borrow().iter().map(|entry| entry.configuration.theme()).collect()
     }
 
     /// `GetDefaultSystemBackdropConfiguration`: the configuration the

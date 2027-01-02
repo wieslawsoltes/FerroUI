@@ -86,6 +86,7 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIControlsWebView.FrameAccess.only_a_document_of_the_application_has_no_sandbox" "controlsAndThemes" "src/FerroUI.Controls.WebView/engines/browser.js" "L123-L144" "A frame has no sandbox exactly for a blob address in the mode for documents of the application.",
   LawEntry.mk "FerroLean.Src.FerroUIControlsWebView.FrameAccess.no_page_of_the_application_keeps_its_origin" "controlsAndThemes" "src/FerroUI.Controls.WebView/engines/browser.js" "L123-L144" "A page keeps its origin only when asked for, over HTTP, and when its origin is not that of the application.",
   LawEntry.mk "FerroLean.Src.FerroUIControlsWebView.FrameAccess.nothing_else_loads_as_a_document" "controlsAndThemes" "src/FerroUI.Controls.WebView/engines/browser.js" "L123-L144" "The mode for documents loads nothing but a document of the application.",
+  LawEntry.mk "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_slider_knob_is_whole" "controlsAndThemes" "src/FerroUI.Themes.WinUI/compiled_xaml.rs" "L88303-L88325" "The knob of a slider is wider than its thumb: a thumb that clips cuts it, and one that does not shows all of it."
 ]
 
 end FerroLean.Registry.ControlsAndThemesPart09
