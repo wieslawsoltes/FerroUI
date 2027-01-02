@@ -105,7 +105,6 @@
         "skia-safe",
         "slab",
         "smallvec",
-        "socket2",
         "stable_deref_trait",
         "syn",
         "synstructure",
@@ -145,6 +144,7 @@
         "zerotrie",
         "zerovec",
         "zerovec-derive",
+        "zocket",
         "zruntime"
       ]
     },
