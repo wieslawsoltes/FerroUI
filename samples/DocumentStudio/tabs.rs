@@ -407,7 +407,10 @@ const REVIEW: Groups = &[
         "Protect",
         "LockShape",
         5,
-        &[Command(C::ProtectDialog, Large)],
+        &[
+            Command(C::ProtectDialog, Large),
+            Command(C::PasswordDialog, Large),
+        ],
     ),
 ];
 

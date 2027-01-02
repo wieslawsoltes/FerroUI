@@ -1,6 +1,7 @@
 //! Opening and saving, and pictures from files.
 
 use crate::commands::WordCommand;
+use crate::dialogs::password::Unlocked;
 use crate::mailing;
 use crate::session::WordSession;
 use crate::word_editor::WordEditor;
@@ -12,6 +13,7 @@ use ferroui_base::threading::Dispatcher;
 use ferroui_base::{Ref, Visual};
 use ferroui_controls::TopLevel;
 use ferroui_openxml::Error;
+use ferroui_openxml_encryption::{decrypt, encrypt, is_encrypted, EncryptionError};
 use ferroui_printing::{
     PrintDialogOptions, PrintJob, PrintJobResult, PrintSettings, PrintTicket,
     TopLevelPrintExtensions,
@@ -19,6 +21,7 @@ use ferroui_printing::{
 use ferroui_word_model::files::{self, FileFormat};
 use ferroui_word_model::merge::MergeData;
 use ferroui_word_model::Document;
+use std::cell::Cell;
 use std::future::Future;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -153,14 +156,63 @@ pub(crate) fn open_address(visual: &Visual, address: &str) -> bool {
 /// A document from the data of a file.
 fn read_document(data: &[u8], path: Option<&Path>) -> Result<Document, String> {
     files::read(data, path).map_err(|error| match error {
-        Error::CompoundFile => "The file has a password or is from a version of Word before \
-                                2007. Neither can be opened."
+        Error::CompoundFile => "The file is from a version of Word before 2007, which cannot \
+                                be opened."
             .to_owned(),
         error => error.to_string(),
     })
 }
 
+/// Whether files of a kind can be encrypted.
+fn can_be_encrypted(format: FileFormat) -> bool {
+    matches!(format, FileFormat::Word(_))
+}
+
+/// The data of a file for the document of a session, encrypted when it has a password.
+fn data_for(session: &WordSession, format: FileFormat) -> Result<Vec<u8>, String> {
+    let data = format.write(&session.document_for_file());
+    let data = data.map_err(|error| error.to_string())?;
+    match session.password().filter(|_| can_be_encrypted(format)) {
+        Some(password) => encrypt(&data, &password).map_err(|error| error.to_string()),
+        None => Ok(data),
+    }
+}
+
 impl WordEditor {
+    /// Goes on with the document in the data of a file. When it is encrypted, the password is
+    /// asked for.
+    fn read_then(
+        &self,
+        title: &'static str,
+        name: &str,
+        data: Vec<u8>,
+        path: PathBuf,
+        then: impl FnOnce(&WordEditor, Document, Option<Rc<str>>) + 'static,
+    ) -> Result<(), String> {
+        if !is_encrypted(&data) {
+            then(self, read_document(&data, Some(&path))?, None);
+            return Ok(());
+        }
+        let then = Cell::new(Some(then));
+        self.ask_password(title, name, move |this, password| {
+            let archive = match decrypt(&data, password) {
+                Ok(archive) => archive,
+                Err(EncryptionError::WrongPassword) => return Unlocked::Wrong,
+                Err(error) => return Unlocked::Failed(error.to_string()),
+            };
+            match read_document(&archive, Some(&path)) {
+                Ok(document) => {
+                    if let Some(then) = then.take() {
+                        then(this, document, Some(password.into()));
+                    }
+                    Unlocked::Open
+                }
+                Err(error) => Unlocked::Failed(error),
+            }
+        });
+        Ok(())
+    }
+
     /// Runs something that waits for files, and says it when it fails.
     fn run_files<T, F>(&self, title: &'static str, run: T) -> bool
     where
@@ -194,6 +246,7 @@ impl WordEditor {
 
     pub(crate) fn open_file(&self) -> bool {
         self.leave(|this| {
+            let own = this.to_ref();
             this.run_files("Open", |session, storage| async move {
                 let options = FilePickerOpenOptions::new().with_file_type_filter(documents());
                 let files = storage.open_file_picker_async(options).await;
@@ -201,25 +254,33 @@ impl WordEditor {
                 let Some(file) = files.first() else {
                     return Ok(());
                 };
-                let path = path_of(file).unwrap_or_else(|| file.name().into());
-                let document = read_document(&read(file).await?, Some(&path))?;
-                session.open(document, path_of(file).as_deref());
-                Ok(())
+                let (name, place) = (file.name(), path_of(file));
+                let path = place.clone().unwrap_or_else(|| name.clone().into());
+                let data = read(file).await?;
+                own.read_then("Open", &name, data, path, move |_, document, password| {
+                    session.open(document, place.as_deref());
+                    session.keep_password(password);
+                })
             });
         })
     }
 
     /// Asks for a file and reads its document, which does not replace the one that is open.
     pub(crate) fn choose_document(&self, then: impl FnOnce(String, Document) + 'static) -> bool {
+        let this: Ref<Self> = self.to_ref();
         self.run_files("Open", |_, storage| async move {
             let options = FilePickerOpenOptions::new().with_file_type_filter(documents());
             let files = storage.open_file_picker_async(options).await;
             let files = files.map_err(|error| error.to_string())?;
-            if let Some(file) = files.first() {
-                let path = path_of(file).unwrap_or_else(|| file.name().into());
-                then(file.name(), read_document(&read(file).await?, Some(&path))?);
-            }
-            Ok(())
+            let Some(file) = files.first() else {
+                return Ok(());
+            };
+            let name = file.name();
+            let path = path_of(file).unwrap_or_else(|| name.clone().into());
+            let (data, own) = (read(file).await?, name.clone());
+            this.read_then("Open", &name, data, path, move |_, document, _| {
+                then(own, document);
+            })
         })
     }
 
@@ -228,13 +289,24 @@ impl WordEditor {
         let path = path.to_owned();
         self.leave(move |this| {
             let data = std::fs::read(&path).map_err(|error| error.to_string());
-            match data.and_then(|data| read_document(&data, Some(&path))) {
-                Ok(document) => {
-                    if let Some(session) = this.session() {
-                        session.open(document, Some(&path));
-                    }
-                }
-                Err(error) => this.tell("Open", &format!("{}: {error}", path.display())),
+            let (name, place) = (path.file_name().unwrap_or_default(), path.clone());
+            let opened = data.and_then(|data| {
+                let name = name.to_string_lossy();
+                this.read_then(
+                    "Open",
+                    &name,
+                    data,
+                    path.clone(),
+                    move |this, document, password| {
+                        if let Some(session) = this.session() {
+                            session.open(document, Some(&place));
+                            session.keep_password(password);
+                        }
+                    },
+                )
+            });
+            if let Err(error) = opened {
+                this.tell("Open", &format!("{}: {error}", path.display()));
             }
         })
     }
@@ -252,15 +324,14 @@ impl WordEditor {
     ) -> bool {
         let this: Ref<Self> = self.to_ref();
         self.run_files("Save", move |session, storage| async move {
-            let document = session.document_for_file();
-            let write_as = |format: FileFormat| {
-                let data = format.write(&document);
-                data.map_err(|error| error.to_string())
-            };
             let path = session.path();
             let format = path.as_deref().and_then(FileFormat::of_path);
+            // A file with a password has to be of a kind that can have one.
+            let format =
+                format.filter(|format| session.password().is_none() || can_be_encrypted(*format));
             if let (Some(path), Some(format), false) = (&path, format, elsewhere) {
-                write_path(path, &write_as(format)?).map_err(|error| error.to_string())?;
+                let data = data_for(&session, format)?;
+                write_path(path, &data).map_err(|error| error.to_string())?;
                 session.saved_to(Some(path));
                 then(&this);
                 return Ok(());
@@ -280,10 +351,26 @@ impl WordEditor {
                 return Ok(());
             };
             let format = FileFormat::of_path(Path::new(&file.name())).unwrap_or(format);
-            let data = write_as(format)?;
-            write(&file, &data).await?;
-            session.saved_to(path_of(&file).as_deref());
-            then(&this);
+            if session.password().is_none() || can_be_encrypted(format) {
+                write(&file, &data_for(&session, format)?).await?;
+                session.saved_to(path_of(&file).as_deref());
+                then(&this);
+                return Ok(());
+            }
+            let question = format!(
+                "A file of the kind {} has no password. Everybody can open the new file.",
+                format.name()
+            );
+            this.confirm("Save", &question, "Save Without Password", move |this| {
+                let own: Ref<Self> = this.to_ref();
+                this.run_files("Save", |session, _| async move {
+                    write(&file, &data_for(&session, format)?).await?;
+                    session.keep_password(None);
+                    session.saved_to(path_of(&file).as_deref());
+                    then(&own);
+                    Ok(())
+                });
+            });
             Ok(())
         })
     }

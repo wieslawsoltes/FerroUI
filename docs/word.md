@@ -208,6 +208,26 @@ A page gets the pictures that lie in its folder. Nothing is ever read from the n
 Copied content is on the clipboard as rich text, as a page and as text, and what other programs
 offer is pasted with its looks: from word processors as rich text, from browsers as a page.
 
+### Files with a password
+
+Word can encrypt a document with a password. Such a file is no ZIP archive; the crate
+`ferroui-openxml-encryption` opens and writes it, for workbooks and presentations too:
+
+```rust
+use ferroui_openxml_encryption::{decrypt, encrypt, is_encrypted};
+
+let mut data = std::fs::read("secret.docx")?;
+if is_encrypted(&data) {
+    data = decrypt(&data, "the password")?;
+}
+let document = files::read(&data, None)?;
+std::fs::write("secret.docx", encrypt(&FileFormat::default().write(&document)?, "another one")?)?;
+```
+
+The editor asks for the password when it opens such a file, and saves the document with the same
+one. `WordSession::set_password` and the command Encrypt with Password give it another one, or take
+it away. Files of other kinds cannot have a password, so the editor asks before it saves to one.
+
 ## Two versions of a document
 
 `Document::compare` has the revised document with what changed since the original one as tracked

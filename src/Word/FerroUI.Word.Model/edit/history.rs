@@ -409,6 +409,11 @@ impl History {
         self.closed = true;
     }
 
+    /// Takes the document for another one than the saved one until it is saved again.
+    pub fn mark_changed(&mut self) {
+        self.saved = Some(u64::MAX - 1);
+    }
+
     pub fn is_changed(&self) -> bool {
         self.current() != self.saved.unwrap_or(0)
     }

@@ -313,6 +313,11 @@ impl Editor {
         self.history.mark_saved();
     }
 
+    /// Notes that the document has to be saved again, for a reason that is not in the document.
+    pub fn mark_changed(&mut self) {
+        self.history.mark_changed();
+    }
+
     /// Whether the document differs from the one that was saved.
     pub fn is_changed(&self) -> bool {
         self.history.is_changed()

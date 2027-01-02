@@ -42,6 +42,8 @@ ferroui-markup-xaml.workspace = true
 ferroui-openxml.workspace = true
 ferroui-openxml-charts.workspace = true
 ferroui-openxml-diagram.workspace = true
+# Files with a password.
+ferroui-openxml-encryption.workspace = true
 ferroui-printing.workspace = true
 # The lists of people of a mail merge can be workbooks.
 ferroui-spreadsheet-core.workspace = true

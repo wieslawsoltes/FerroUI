@@ -367,6 +367,7 @@ commands! {
     WordCount = "Word Count", C | S, G;
     PropertiesDialog = "Properties";
     ProtectDialog = "Restrict Editing";
+    PasswordDialog = "Encrypt with Password";
     CompareDialog = "Compare";
     CombineDialog = "Combine";
     OptionsDialog = "Options";
@@ -550,6 +551,7 @@ impl WordCommand {
             Is::PageColorDialog => "PageColor",
             Is::PropertiesDialog => "Info",
             Is::ProtectDialog => "LockShape",
+            Is::PasswordDialog => "EncryptDocument",
             Is::CompareDialog | Is::CombineDialog => "Compare",
             Is::InsertEquation | Is::EquationPane => "Equation",
             _ => self.id(),
@@ -668,6 +670,7 @@ impl WordCommand {
                 | ReadView
                 | OptionsDialog
                 | ProtectDialog
+                | PasswordDialog
                 | CompareDialog
                 | CombineDialog
                 | StylesPane

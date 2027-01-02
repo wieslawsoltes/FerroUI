@@ -494,15 +494,19 @@ impl File for Word {
                 .filter(|style| style.kind == StyleKind::Paragraph)
                 .count()
         });
-        [
+        let password = self.session.password().map(|_| {
+            let name = "Password".to_owned();
+            (name, "Needed to open the file".to_owned())
+        });
+        let counts = [
             ("Pages", pages),
             ("Words", count.words),
             ("Characters", count.characters),
             ("With spaces", count.characters_with_spaces),
             ("Paragraphs", count.paragraphs),
             ("Styles", styles),
-        ]
-        .map(|(name, value)| (name.to_owned(), value.to_string()))
-        .to_vec()
+        ];
+        let counts = counts.map(|(name, value)| (name.to_owned(), value.to_string()));
+        password.into_iter().chain(counts).collect()
     }
 }

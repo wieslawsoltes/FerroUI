@@ -21,6 +21,7 @@ mod notes;
 pub(crate) mod object;
 pub(crate) mod page;
 mod paragraph;
+pub(crate) mod password;
 mod preview;
 mod recipients;
 pub(crate) mod search;
@@ -45,7 +46,7 @@ use ferroui_controls::{
 };
 use form::{boxed, Form, View};
 pub(crate) use object::WrapStyle;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// The names of the buttons under a dialog.
@@ -273,6 +274,7 @@ impl WordEditor {
             WordCommand::LanguageDialog => font::open_language(&form),
             WordCommand::PropertiesDialog => document::open_properties(&form),
             WordCommand::ProtectDialog => document::open_protect(&form),
+            WordCommand::PasswordDialog => password::open(&form),
             WordCommand::CompareDialog => compare::open(&form, false),
             WordCommand::CombineDialog => compare::open(&form, true),
             WordCommand::OptionsDialog => document::open_options(&form),
@@ -289,6 +291,31 @@ impl WordEditor {
             cancel: "OK",
         };
         dialog.set_up(title, form::wide(form::text(text), 340.0), buttons);
+        dialog.open(&self.to_ref());
+    }
+
+    /// Asks whether to do something, which `accept` names.
+    pub(crate) fn confirm(
+        &self,
+        title: &str,
+        text: &str,
+        accept: &str,
+        go_on: impl FnOnce(&WordEditor) + 'static,
+    ) {
+        let dialog = WordDialog::new();
+        let buttons = DialogButtons {
+            accept: Some(accept),
+            ..DialogButtons::default()
+        };
+        dialog.set_up(title, form::wide(form::text(text), 340.0), buttons);
+        let (weak, go_on) = (self.to_ref().downgrade(), Cell::new(Some(go_on)));
+        dialog
+            .primary_button_click(move |_| {
+                if let (Some(this), Some(go_on)) = (weak.upgrade(), go_on.take()) {
+                    go_on(&this);
+                }
+            })
+            .detach();
         dialog.open(&self.to_ref());
     }
 

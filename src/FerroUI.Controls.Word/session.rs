@@ -200,6 +200,7 @@ pub struct WordSession {
     correct: Cell<CorrectOptions>,
     search: RefCell<Option<Rc<Search>>>,
     path: RefCell<Option<PathBuf>>,
+    password: RefCell<Option<Rc<str>>>,
     spelling: Spelling,
     mailing: RefCell<Mailing>,
     /// The chart that was drawn to look into it while its page is not shown.
@@ -242,6 +243,7 @@ impl WordSession {
             correct: Cell::new(CorrectOptions::default()),
             search: RefCell::default(),
             path: RefCell::default(),
+            password: RefCell::default(),
             spelling: Spelling::default(),
             mailing: RefCell::default(),
             drawn_chart: RefCell::default(),
@@ -375,6 +377,7 @@ impl WordSession {
                 .borrow_mut()
                 .update(editor.document(), self.view.get().layout);
             *self.path.borrow_mut() = path.map(Path::to_owned);
+            *self.password.borrow_mut() = None;
             *self.search.borrow_mut() = None;
         }
         self.forget_merge();
@@ -393,6 +396,26 @@ impl WordSession {
             *self.path.borrow_mut() = Some(path.to_owned());
         }
         self.editor.borrow_mut().mark_saved();
+        self.raise_options();
+    }
+
+    /// The password that is needed to open the file of the document.
+    pub fn password(&self) -> Option<Rc<str>> {
+        self.password.borrow().clone()
+    }
+
+    /// Encrypts the file with a password when the document is saved next, or no longer.
+    pub fn set_password(&self, password: Option<&str>) {
+        if self.password.borrow().as_deref() != password {
+            *self.password.borrow_mut() = password.map(Rc::from);
+            self.editor.borrow_mut().mark_changed();
+            self.raise_options();
+        }
+    }
+
+    /// Keeps the password that the file was opened with.
+    pub(crate) fn keep_password(&self, password: Option<Rc<str>>) {
+        *self.password.borrow_mut() = password;
         self.raise_options();
     }
 

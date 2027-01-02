@@ -6,9 +6,10 @@ use ferroui_base::input::{DataFormat, DataTransfer, DataTransferItem};
 use ferroui_base::media::imaging::Bitmap;
 use ferroui_controls::rich_text::RichTextTransfer;
 use ferroui_controls::TopLevel;
+use ferroui_openxml_encryption::{decrypt, encrypt};
 use ferroui_word_model::edit::Fragment;
 use ferroui_word_model::files::{self, FileFormat};
-use ferroui_word_model::{html, Content, Object};
+use ferroui_word_model::{html, Content, Document, Object};
 use std::path::Path;
 use std::rc::Rc;
 
@@ -140,6 +141,58 @@ fn copied_text_is_offered_to_other_programs() {
         assert!(page.text().starts_with("A word"));
         let rtf = Fragment::from_rtf(&rtf.expect("rich text")).expect("good rich text");
         assert!(rtf.text().starts_with("A word"));
+    });
+}
+
+#[test]
+fn a_password_opens_a_file_and_stays_with_it() {
+    run(|| {
+        let name = format!("ferroui-word-{}.docx", std::process::id());
+        let path = std::env::temp_dir().join(name);
+        let stage = stage();
+        stage.write("A secret");
+        let archive = FileFormat::default().write(&stage.session.document());
+        let data = encrypt(&archive.expect("a document"), "carp").expect("encrypted");
+        std::fs::write(&path, data).expect("the file is written");
+        stage.session.open(Document::blank(), None);
+        assert!(stage.editor.open_path(&path));
+        settle();
+        // The file is opened with the right password, and not before.
+        assert_eq!(stage.whole_text(), "\n");
+        for (word, text) in [("pike", "\n"), ("carp", "A secret\n")] {
+            stage.keys("Ctrl+A");
+            stage.write(word);
+            stage.keys("Enter");
+            settle();
+            assert_eq!(stage.whole_text(), text);
+        }
+        assert_eq!(stage.session.password().as_deref(), Some("carp"));
+        assert!(!stage.session.read(|editor| editor.is_changed()));
+
+        stage.editor.canvas().focus();
+        stage.write("Not ");
+        assert!(stage.run(crate::WordCommand::Save));
+        let data = std::fs::read(&path).expect("the file is there");
+        assert!(files::read(&data, Some(&path)).is_err());
+        let archive = decrypt(&data, "carp").expect("the password is the same");
+        let document = files::read(&archive, Some(&path)).expect("the file can be read");
+        assert_eq!(document.body().plain_text(), "Not A secret\n");
+
+        // An empty password takes it away.
+        assert!(stage.run(crate::WordCommand::PasswordDialog));
+        for _ in 0..2 {
+            stage.keys("Ctrl+A");
+            stage.keys("Delete");
+            stage.keys("Tab");
+        }
+        stage.keys("Enter");
+        settle();
+        assert!(stage.session.password().is_none());
+        assert!(stage.session.read(|editor| editor.is_changed()));
+        assert!(stage.run(crate::WordCommand::Save));
+        let data = std::fs::read(&path).expect("the file is there");
+        assert!(files::read(&data, Some(&path)).is_ok());
+        std::fs::remove_file(&path).expect("the file goes");
     });
 }
 
