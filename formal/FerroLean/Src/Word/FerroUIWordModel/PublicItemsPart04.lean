@@ -8,6 +8,29 @@
 
 namespace FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart04
 
+/-- `html/read/text.rs`: its 12 items for its own crate have different names. -/
+theorem html_read_text_public_items : ([
+    "Open", "Reader::open_paragraph", "Reader::end_paragraph", "Reader::add_text", "Reader::add_units",
+    "Reader::add_object", "Reader::add_break", "Reader::add_mark", "Reader::field_part",
+    "Reader::add_control", "Reader::add_ruby", "make_rule"] : List String).Nodup := by
+  decide
+
+/-- `html/symbols.rs`: its 2 items for its own crate have different names. -/
+theorem html_symbols_public_items : ([
+    "is_symbol_font", "to_unicode"] : List String).Nodup := by
+  decide
+
+/-- `html/tokens.rs`: its 6 items for its own crate have different names. -/
+theorem html_tokens_public_items : ([
+    "Token", "Attribute", "Tokens", "Tokens::new", "small", "unescape"] : List String).Nodup := by
+  decide
+
+/-- `html/tree.rs`: its 14 items for its own crate have different names. -/
+theorem html_tree_public_items : ([
+    "NodeId", "Node", "Kind", "Element", "Element::attr", "Tree", "Tree::element", "Tree::children",
+    "Tree::ancestors", "Tree::behind", "Tree::all_in", "Tree::text_of", "Tree::add", "parse"] : List String).Nodup := by
+  decide
+
 /-- `html/write/css.rs`: its 20 items for its own crate have different names. -/
 theorem html_write_css_public_items : ([
     "Css", "Css::add", "Css::name", "Css::points", "Css::color", "Css::direction", "Css::is_empty",

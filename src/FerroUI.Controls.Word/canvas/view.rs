@@ -94,7 +94,9 @@ impl WordCanvas {
     /// Lays the pages out as the view and the room for it want them. The text that is seen stays
     /// where it is.
     pub(super) fn rearrange(&self) {
-        let Some(session) = self.session() else {
+        // Two views would never agree.
+        let session = self.session().filter(|_| !self.is_aside.get());
+        let Some(session) = session else {
             return;
         };
         let mut options = session.view_options();

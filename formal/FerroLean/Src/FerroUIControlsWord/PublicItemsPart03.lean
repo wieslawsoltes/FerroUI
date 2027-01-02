@@ -8,6 +8,22 @@
 
 namespace FerroLean.Src.FerroUIControlsWord.PublicItemsPart03
 
+/-- `flyouts/charts.rs`: its 8 items for its own crate have different names. -/
+theorem flyouts_charts_public_items : ([
+    "insert_gallery", "kind_gallery", "layout_gallery", "style_gallery", "color_gallery", "elements",
+    "parts", "series_kinds"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/diagrams.rs`: its 7 items for its own crate have different names. -/
+theorem flyouts_diagrams_public_items : ([
+    "insert_gallery", "layout_gallery", "style_gallery", "color_gallery", "nodes", "branches", "menu"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/draw.rs`: its 2 items for its own crate have different names. -/
+theorem flyouts_draw_public_items : ([
+    "pen_flyout", "erasers"] : List String).Nodup := by
+  decide
+
 /-- `flyouts/gallery.rs`: its 22 public items have different names. -/
 theorem flyouts_gallery_public_items : ([
     "Choice::new", "Gallery::new", "Gallery::part", "Gallery::labels", "Gallery::selected", "Gallery::rows",
@@ -120,6 +136,11 @@ theorem panes_navigation_public_items : ([
 /-- `panes/replace.rs`: its 3 items for its own crate have different names. -/
 theorem panes_replace_public_items : ([
     "fill", "scrolling", "fill_go_to"] : List String).Nodup := by
+  decide
+
+/-- `panes/reveal.rs`: its 4 items for its own crate have different names. -/
+theorem panes_reveal_public_items : ([
+    "Group", "Part", "groups", "fill"] : List String).Nodup := by
   decide
 
 /-- `panes/rows.rs`: its 6 public items have different names. -/

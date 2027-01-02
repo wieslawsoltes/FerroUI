@@ -14,6 +14,7 @@ mod control;
 mod document;
 mod font;
 pub(crate) mod form;
+mod form_field;
 mod insert;
 pub(crate) mod list;
 mod mailings;
@@ -235,6 +236,8 @@ impl WordEditor {
             WordCommand::SymbolDialog => insert::open_symbol(&form),
             WordCommand::FieldDialog => insert::open_field(&form),
             WordCommand::DateDialog => insert::open_date(&form),
+            WordCommand::FormFieldDialog => form_field::open(&form),
+            WordCommand::FormulaDialog => form_field::open_formula(&form),
             WordCommand::DropCapDialog => insert::open_drop_cap(&form),
             WordCommand::PhoneticDialog => asian::open_phonetic(&form),
             WordCommand::EncloseDialog => asian::open_enclose(&form),

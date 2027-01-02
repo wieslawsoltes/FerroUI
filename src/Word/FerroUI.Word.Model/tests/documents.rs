@@ -49,6 +49,8 @@ fn check(data: Vec<u8>) -> Result<(), String> {
     let write = |document: &Document, rewrite| {
         let options = SaveOptions {
             rewrite,
+            // The schema is that of the usual form.
+            strict: rewrite.then_some(false),
             ..SaveOptions::default()
         };
         write_bytes(document, options).map_err(|error| format!("is not written: {error}"))
@@ -84,6 +86,49 @@ fn check(data: Vec<u8>) -> Result<(), String> {
             if let Some(mistake) = mistakes(&element).first() {
                 return Err(format!("{} is not valid: {mistake}", part.uri()));
             }
+        }
+    }
+
+    // The other form of the standard says the same too, and there is a way back.
+    let as_form = |strict| {
+        let options = SaveOptions {
+            rewrite: true,
+            strict: Some(strict),
+            ..SaveOptions::default()
+        };
+        write_bytes(&document, options).map_err(|error| format!("has no other form: {error}"))
+    };
+    let strict = as_form(true)?;
+    for part in package(&strict)?.parts() {
+        let text = part.data().map_err(|error| error.to_string())?;
+        let text = String::from_utf8_lossy(&text);
+        if text.contains("http://schemas.openxmlformats.org/wordprocessingml") {
+            return Err(format!("{} is not strict", part.uri()));
+        }
+    }
+    let strict = read(strict)?;
+    if !strict.strict || text(&document) != text(&strict) {
+        return Err("the text of the strict file is another one".to_owned());
+    }
+    let usual = package(&as_form(false)?)?;
+    let options = SaveOptions {
+        rewrite: true,
+        strict: Some(false),
+        ..SaveOptions::default()
+    };
+    let back = write_bytes(&strict, options).map_err(|error| error.to_string())?;
+    let back = package(&back)?;
+    for part in usual.parts() {
+        // The looks of tables get more words on the way; the document has none of them alone.
+        if part.uri().contains("/glossary/") {
+            continue;
+        }
+        let element = |package: &Package| package.part(part.uri())?.element().ok();
+        if part.content_type().contains("wordprocessingml") && element(&usual) != element(&back) {
+            return Err(format!(
+                "{} is another one after the strict form",
+                part.uri()
+            ));
         }
     }
 

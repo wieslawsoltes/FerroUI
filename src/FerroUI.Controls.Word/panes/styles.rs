@@ -91,7 +91,14 @@ pub(super) fn fill(pane: &Rc<Pane>) {
     let choice = which.view();
     choice.set_margin(Thickness::new(10.0, 2.0, 10.0, 4.0));
     pane.add(Dock::Top, choice);
-    let under = row([new.upcast(), clear.upcast()]);
+    let reveal = flat_button("Inspect", WordCommand::RevealPane.name());
+    let weak = Rc::downgrade(pane);
+    reveal.click(move |_, _| {
+        if let Some(editor) = weak.upgrade().and_then(|pane| pane.editor()) {
+            editor.run(WordCommand::RevealPane);
+        }
+    });
+    let under = row([new.upcast(), clear.upcast(), reveal.upcast()]);
     under.set_margin(Thickness::new(6.0, 2.0, 6.0, 6.0));
     pane.add(Dock::Bottom, under);
     let check = previews.view();

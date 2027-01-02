@@ -4,6 +4,11 @@ namespace FerroLean.Registry.ControlsAndThemesPart10
 open FerroLean.Core.LawEntry
 
 def laws : List LawEntry := [
+  LawEntry.mk "FerroLean.Src.FerroUIControlsOffice.PublicItems.palette_public_items" "controlsAndThemes" "src/FerroUI.Controls.Office/palette.rs" "L37-L471" "Inventory: the public items of the file have different names (recent_colors, remember_color, ColorPalette and 24 more).",
+  LawEntry.mk "FerroLean.Src.FerroUIControlsOffice.PublicItems.palette_color_public_items" "controlsAndThemes" "src/FerroUI.Controls.Office/palette_color.rs" "L36-L115" "Inventory: the public items of the file have different names (PaletteColor, PaletteColor::of_color, PaletteColor::changes and 4 more).",
+  LawEntry.mk "FerroLean.Src.FerroUIControlsOffice.PublicItems.recorder_public_items" "controlsAndThemes" "src/FerroUI.Controls.Office/recorder.rs" "L19-L19" "Inventory: the items for its own crate of the file have different names (record).",
+  LawEntry.mk "FerroLean.Src.FerroUIControlsOffice.PublicItems.register_types_public_items" "controlsAndThemes" "src/FerroUI.Controls.Office/register_types.rs" "L33-L33" "Inventory: the public items of the file have different names (register_types).",
+  LawEntry.mk "FerroLean.Src.FerroUIControlsOffice.PublicItems.rust_paths_public_items" "controlsAndThemes" "src/FerroUI.Controls.Office/rust_paths.rs" "L9-L19" "Inventory: the items of the file have different names (crate::ColorButton, crate::ColorPalette, crate::DiagramOutline and 8 more).",
   LawEntry.mk "FerroLean.Src.FerroUIControlsOffice.PublicItems.scene_target_public_items" "controlsAndThemes" "src/FerroUI.Controls.Office/scene_target.rs" "L13-L19" "Inventory: the public items of the file have different names (SceneTarget, SceneTarget::new).",
   LawEntry.mk "FerroLean.Src.FerroUIControlsOffice.PublicItems.shapes_public_items" "controlsAndThemes" "src/FerroUI.Controls.Office/shapes.rs" "L23-L125" "Inventory: the public items of the file have different names (shape_icon, ShapeGallery, ShapeGallery::construct and 5 more).",
   LawEntry.mk "FerroLean.Src.FerroUIControlsOffice.PublicItems.sheet_icons_public_items" "controlsAndThemes" "src/FerroUI.Controls.Office/sheet_icons.rs" "L4-L16" "Inventory: the items of the file have different names (dots, ICONS).",

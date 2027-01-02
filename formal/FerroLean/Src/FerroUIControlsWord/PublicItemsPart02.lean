@@ -8,6 +8,23 @@
 
 namespace FerroLean.Src.FerroUIControlsWord.PublicItemsPart02
 
+/-- `canvas/keyboard.rs`: its 2 public items have different names. -/
+theorem canvas_keyboard_public_items : ([
+    "WordCanvas::type_text", "WordCanvas::apply"] : List String).Nodup := by
+  decide
+
+/-- `canvas/marks.rs`: its 2 items for its own crate have different names. -/
+theorem canvas_marks_public_items : ([
+    "Known", "WordCanvas::update_marks"] : List String).Nodup := by
+  decide
+
+/-- `canvas/members.rs`: its 9 items for its own crate have different names. -/
+theorem canvas_members_public_items : ([
+    "InGroup", "WordCanvas::selected_place", "WordCanvas::selected_member_places", "WordCanvas::member_at",
+    "WordCanvas::place_of_text", "WordCanvas::link_of", "WordCanvas::press_member",
+    "WordCanvas::group_around", "WordCanvas::change_members"] : List String).Nodup := by
+  decide
+
 /-- `canvas/mod.rs`: its 23 public items have different names. -/
 theorem canvas_mod_public_items : ([
     "WordCanvas", "WordCanvas::construct", "WordCanvas::new", "WordCanvas::session",
@@ -45,13 +62,12 @@ theorem canvas_page_public_items : ([
     "PageView::recorded", "PageView::set_scale", "PageView::show"] : List String).Nodup := by
   decide
 
-/-- `canvas/pointer.rs`: its 16 items for its own crate have different names. -/
+/-- `canvas/pointer.rs`: its 15 items for its own crate have different names. -/
 theorem canvas_pointer_public_items : ([
     "Grain", "Drag", "Keys", "far", "WordCanvas::start_drag", "WordCanvas::cancel_drag",
     "WordCanvas::press", "WordCanvas::press_right", "WordCanvas::is_in_selection",
     "WordCanvas::select_between", "WordCanvas::open_menu_at_caret", "WordCanvas::release",
-    "WordCanvas::follow_link", "WordCanvas::open_link_here", "WordCanvas::caret_at",
-    "WordCanvas::update_cursor"] : List String).Nodup := by
+    "WordCanvas::open_link_here", "WordCanvas::caret_at", "WordCanvas::update_cursor"] : List String).Nodup := by
   decide
 
 /-- `canvas/table_marks.rs`: it has one public item. -/
@@ -155,6 +171,11 @@ theorem dialogs_form_public_items : ([
     "Swatch::changed", "Font::view", "Font::changed", "FontSize::view", "FontSize::changed"] : List String).Nodup := by
   decide
 
+/-- `dialogs/form_field.rs`: its 2 items for its own crate have different names. -/
+theorem dialogs_form_field_public_items : ([
+    "open", "open_formula"] : List String).Nodup := by
+  decide
+
 /-- `dialogs/insert.rs`: its 9 items for its own crate have different names. -/
 theorem dialogs_insert_public_items : ([
     "open_link", "open_bookmark", "open_reference", "open_caption", "open_symbol", "symbol_tile",
@@ -253,22 +274,6 @@ theorem dialogs_table_style_public_items : ([
 /-- `dialogs/watermark.rs`: it has one item for its own crate. -/
 theorem dialogs_watermark_public_items : ([
     "open"] : List String).Nodup := by
-  decide
-
-/-- `flyouts/charts.rs`: its 8 items for its own crate have different names. -/
-theorem flyouts_charts_public_items : ([
-    "insert_gallery", "kind_gallery", "layout_gallery", "style_gallery", "color_gallery", "elements",
-    "parts", "series_kinds"] : List String).Nodup := by
-  decide
-
-/-- `flyouts/diagrams.rs`: its 7 items for its own crate have different names. -/
-theorem flyouts_diagrams_public_items : ([
-    "insert_gallery", "layout_gallery", "style_gallery", "color_gallery", "nodes", "branches", "menu"] : List String).Nodup := by
-  decide
-
-/-- `flyouts/draw.rs`: its 2 items for its own crate have different names. -/
-theorem flyouts_draw_public_items : ([
-    "pen_flyout", "erasers"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsWord.PublicItemsPart02

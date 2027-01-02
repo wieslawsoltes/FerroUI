@@ -95,10 +95,13 @@ fn space(button: &Button, room: f64) {
 
 impl WordEditor {
     /// Shows the bar for what is selected, lets it fade, or takes it away.
-    pub(crate) fn connect_mini_bar(&self) {
-        let weak = self.to_ref().downgrade();
+    pub(crate) fn connect_mini_bar(&self, canvas: &Ref<crate::WordCanvas>) {
+        let (weak, own) = (self.to_ref().downgrade(), canvas.downgrade());
         let handler = move |change| {
             let Some(this) = weak.upgrade() else { return };
+            if !own.upgrade().is_some_and(|own| this.is_current(&own)) {
+                return;
+            }
             match change {
                 Selecting::Done(at) => this.await_mini_bar(at),
                 Selecting::Moved(at) => this.fade_mini_bar(at),
@@ -106,7 +109,7 @@ impl WordEditor {
                 Selecting::Left => this.leave_mini_bar(),
             }
         };
-        self.canvas().set_selecting_handler(Some(Rc::new(handler)));
+        canvas.set_selecting_handler(Some(Rc::new(handler)));
     }
 
     fn has_text_selected(&self) -> bool {

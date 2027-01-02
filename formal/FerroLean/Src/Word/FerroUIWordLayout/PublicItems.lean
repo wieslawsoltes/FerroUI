@@ -28,9 +28,9 @@ theorem exclusion_public_items : ([
     "Exclusions::last_bottom"] : List String).Nodup := by
   decide
 
-/-- `figure.rs`: its 2 items for its own crate have different names. -/
+/-- `figure.rs`: its 3 items for its own crate have different names. -/
 theorem figure_public_items : ([
-    "Stroke", "lay_out"] : List String).Nodup := by
+    "Stroke", "lay_out", "check_box"] : List String).Nodup := by
   decide
 
 /-- `flow.rs`: its 5 public items have different names. -/
@@ -115,10 +115,10 @@ theorem reading_public_items : ([
     "TextLook", "Locator::version", "Locator::made_pages", "Locator::reading", "Locator::look"] : List String).Nodup := by
   decide
 
-/-- `shape.rs`: its 9 public items have different names. -/
+/-- `shape.rs`: its 10 public items have different names. -/
 theorem shape_public_items : ([
     "Uses::any", "Uses::join", "Uses::same", "Shape::new", "Shape::is_for", "Shape::shown", "Shape::offset",
-    "Shape::look_at", "author_color"] : List String).Nodup := by
+    "Shape::character", "Shape::look_at", "author_color"] : List String).Nodup := by
   decide
 
 /-- `table.rs`: its 4 public items have different names. -/

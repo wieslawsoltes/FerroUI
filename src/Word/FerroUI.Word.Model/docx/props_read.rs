@@ -924,10 +924,11 @@ fn conditional(reader: &Reader<'_>) -> Option<Str> {
         "evenVBand",
         "oddHBand",
         "evenHBand",
-        "firstRowFirstColumn",
+        // In the order of the digits, each row goes from its end to its start.
         "firstRowLastColumn",
-        "lastRowFirstColumn",
+        "firstRowFirstColumn",
         "lastRowLastColumn",
+        "lastRowFirstColumn",
     ];
     let bits: String = NAMES
         .iter()

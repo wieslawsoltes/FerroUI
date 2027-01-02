@@ -90,6 +90,11 @@ fn to_units(point: Point) -> (f64, f64) {
 }
 
 impl WordCanvas {
+    /// Has the pens of another view at hand.
+    pub(crate) fn take_pens(&self, other: &Self) {
+        self.pens.set(other.pens.get());
+    }
+
     /// The pen, or the text marker, that is used when that tool is taken.
     pub fn pen(&self, is_highlighter: bool) -> WordPen {
         let pens = self.pens.get();

@@ -86,6 +86,13 @@ impl Ns {
         self.entry(|(_, uri)| SmallStr::new(uri), |(_, uri)| uri.clone())
     }
 
+    /// The name of the namespace in files of the Strict form, when it has another one there.
+    pub fn strict_uri(self) -> Option<String> {
+        let mut names = table::STRICT.iter();
+        let (name, _) = names.find(|(_, ns)| *ns == self)?;
+        Some(format!("{STRICT_PREFIX}{name}"))
+    }
+
     /// The prefix the namespace is usually written with.
     pub fn prefix(self) -> SmallStr {
         self.entry(

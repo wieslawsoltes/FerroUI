@@ -8,6 +8,29 @@
 
 namespace FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart03
 
+/-- `edit/member.rs`: its 13 public items have different names. -/
+theorem edit_member_public_items : ([
+    "MemberPath", "Member", "Drawing::members", "Drawing::member", "Drawing::change_member",
+    "Drawing::place_members", "Editor::selected_members", "Editor::select_members", "Editor::toggle_member",
+    "Editor::selected_drawing", "Editor::change_chosen", "Editor::change_selected", "Editor::order_members"] : List String).Nodup := by
+  decide
+
+/-- `edit/merge.rs`: its 11 public items have different names. -/
+theorem edit_merge_public_items : ([
+    "merge_field_code", "Document::merge_columns", "Document::merge_ranges", "Document::has_merge_fields",
+    "Document::merge_questions", "Document::merged", "Editor::show_letter", "Editor::insert_merge_field",
+    "Editor::insert_named_field", "Editor::insert_merge_rule", "Editor::spread_labels"] : List String).Nodup := by
+  decide
+
+/-- `edit/mod.rs`: its 25 public items have different names. -/
+theorem edit_mod_public_items : ([
+    "Clock", "Editor", "Editor::new", "Editor::document", "Editor::into_document", "Editor::version",
+    "Editor::resolver", "Editor::selection", "Editor::select", "Editor::select_range", "Editor::set_caret",
+    "Editor::story", "Editor::tracks_changes", "Editor::now", "Editor::change", "Editor::end_typing",
+    "Editor::undo", "Editor::redo", "Editor::undo_actions", "Editor::redo_actions", "Editor::clear_history",
+    "Editor::mark_saved", "Editor::mark_changed", "Editor::set_strict", "Editor::is_changed"] : List String).Nodup := by
+  decide
+
 set_option maxRecDepth 20000 in
 /-- `edit/object.rs`: its 54 public items have different names. -/
 theorem edit_object_public_items : ([
@@ -247,29 +270,6 @@ theorem html_read_styles_public_items : ([
 theorem html_read_table_public_items : ([
     "OpenTable", "Reader::start_table", "Reader::start_rows", "Reader::add_column", "Reader::start_row",
     "Reader::start_cell", "Reader::end_cell", "Reader::end_row", "Reader::end_table"] : List String).Nodup := by
-  decide
-
-/-- `html/read/text.rs`: its 12 items for its own crate have different names. -/
-theorem html_read_text_public_items : ([
-    "Open", "Reader::open_paragraph", "Reader::end_paragraph", "Reader::add_text", "Reader::add_units",
-    "Reader::add_object", "Reader::add_break", "Reader::add_mark", "Reader::field_part",
-    "Reader::add_control", "Reader::add_ruby", "make_rule"] : List String).Nodup := by
-  decide
-
-/-- `html/symbols.rs`: its 2 items for its own crate have different names. -/
-theorem html_symbols_public_items : ([
-    "is_symbol_font", "to_unicode"] : List String).Nodup := by
-  decide
-
-/-- `html/tokens.rs`: its 6 items for its own crate have different names. -/
-theorem html_tokens_public_items : ([
-    "Token", "Attribute", "Tokens", "Tokens::new", "small", "unescape"] : List String).Nodup := by
-  decide
-
-/-- `html/tree.rs`: its 14 items for its own crate have different names. -/
-theorem html_tree_public_items : ([
-    "NodeId", "Node", "Kind", "Element", "Element::attr", "Tree", "Tree::element", "Tree::children",
-    "Tree::ancestors", "Tree::behind", "Tree::all_in", "Tree::text_of", "Tree::add", "parse"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart03

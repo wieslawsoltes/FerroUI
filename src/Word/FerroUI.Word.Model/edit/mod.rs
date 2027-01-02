@@ -14,6 +14,7 @@ mod asian;
 mod authorities;
 mod background;
 mod building;
+mod calculate;
 mod case;
 mod chart;
 mod chunks;
@@ -29,6 +30,7 @@ mod embedded;
 mod equation;
 mod fields;
 mod find;
+mod form;
 mod format;
 pub(crate) mod fragment;
 mod gesture;
@@ -85,6 +87,7 @@ pub use draw_table::DrawnLine;
 pub use embedded::ObjectInfo;
 pub use fields::Field;
 pub use find::{Found, Replacement, Search};
+pub use form::PlacedForm;
 pub use format::{next_size, Format, Toggle};
 pub use fragment::{Fragment, PasteMode};
 pub use history::Action;
@@ -342,6 +345,14 @@ impl Editor {
     /// Notes that the document has to be saved again, for a reason that is not in the document.
     pub fn mark_changed(&mut self) {
         self.history.mark_changed();
+    }
+
+    /// Says whether the file of the document gets the Strict form of ISO/IEC 29500 from now on.
+    pub fn set_strict(&mut self, strict: bool) {
+        if self.document.strict != strict {
+            self.document.strict = strict;
+            self.mark_changed();
+        }
     }
 
     /// Whether the document differs from the one that was saved.

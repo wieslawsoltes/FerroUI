@@ -104,6 +104,13 @@ theorem files_public_items : ([
     "FileFormat::of_path", "FileFormat::keeps_all", "FileFormat::write", "read", "text"] : List String).Nodup := by
   decide
 
+/-- `form.rs`: its 15 public items have different names. -/
+theorem form_public_items : ([
+    "FormText", "FormCheck", "FormCheck::is_checked", "FormList", "FormList::index", "FormList::shown",
+    "FormKind", "FormKind::code", "FormData", "FormData::shown", "FormData::new", "FormData::read",
+    "FormData::to_element", "FieldMark::form", "Paragraph::form_text"] : List String).Nodup := by
+  decide
+
 /-- `formula.rs`: its 4 items for its own crate have different names. -/
 theorem formula_public_items : ([
     "Names", "evaluate", "number_in", "cell_names"] : List String).Nodup := by
@@ -266,12 +273,6 @@ theorem docx_props_write_public_items : ([
 theorem docx_read_public_items : ([
     "understands", "Interner", "Interner::get", "Context", "Context::new", "Context::add_story",
     "Context::story", "Context::header_story", "Context::read_element"] : List String).Nodup := by
-  decide
-
-/-- `docx/write.rs`: its 8 public items have different names. -/
-theorem docx_write_public_items : ([
-    "Names", "PartWriter", "PartWriter::new", "PartWriter::root", "PartWriter::next_annotation",
-    "PartWriter::header_relationship", "PartWriter::element", "PartWriter::blocks"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart01

@@ -14,7 +14,10 @@ const LINE_END: &str = if cfg!(windows) { "\r\n" } else { "\n" };
 /// A kind of files.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FileFormat {
+    /// A Word file in the form that the document has.
     Word(DocumentKind),
+    /// A Word document in the Strict form of ISO/IEC 29500.
+    Strict,
     /// A Word file as one XML text.
     FlatXml,
     Rtf,
@@ -32,7 +35,7 @@ impl Default for FileFormat {
 }
 
 impl FileFormat {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Word(DocumentKind::Document),
         Self::Word(DocumentKind::MacroDocument),
         Self::Word(DocumentKind::Template),
@@ -41,6 +44,7 @@ impl FileFormat {
         Self::Html,
         Self::WebArchive,
         Self::Text,
+        Self::Strict,
         Self::FlatXml,
     ];
 
@@ -50,6 +54,7 @@ impl FileFormat {
             Self::Word(DocumentKind::MacroDocument) => "Word Macro-Enabled Document",
             Self::Word(DocumentKind::Template) => "Word Template",
             Self::Word(DocumentKind::MacroTemplate) => "Word Macro-Enabled Template",
+            Self::Strict => "Strict Open XML Document",
             Self::FlatXml => "Word XML Document",
             Self::Rtf => "Rich Text Format",
             Self::Html => "Web Page",
@@ -61,7 +66,7 @@ impl FileFormat {
     /// What the names of these files end with, the usual one first.
     pub fn extensions(self) -> &'static [&'static str] {
         match self {
-            Self::Word(DocumentKind::Document) => &["docx"],
+            Self::Word(DocumentKind::Document) | Self::Strict => &["docx"],
             Self::Word(DocumentKind::MacroDocument) => &["docm"],
             Self::Word(DocumentKind::Template) => &["dotx"],
             Self::Word(DocumentKind::MacroTemplate) => &["dotm"],
@@ -75,7 +80,7 @@ impl FileFormat {
 
     pub fn media_type(self) -> &'static str {
         match self {
-            Self::Word(DocumentKind::Document) => {
+            Self::Word(DocumentKind::Document) | Self::Strict => {
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             }
             Self::Word(DocumentKind::MacroDocument) => {
@@ -108,7 +113,7 @@ impl FileFormat {
     /// Whether a document is the same after it was written and read again. The other kinds have no
     /// place for some of it.
     pub fn keeps_all(self) -> bool {
-        matches!(self, Self::Word(_) | Self::FlatXml)
+        matches!(self, Self::Word(_) | Self::Strict | Self::FlatXml)
     }
 
     /// Writes a document as such a file.
@@ -123,8 +128,14 @@ impl FileFormat {
         };
         match self {
             Self::Word(kind) => docx::write_bytes(document, as_kind(kind)),
+            Self::Strict => {
+                let mut options = as_kind(DocumentKind::Document);
+                options.strict = Some(true);
+                docx::write_bytes(document, options)
+            }
             Self::FlatXml => {
-                let options = as_kind(DocumentKind::Document);
+                let mut options = as_kind(DocumentKind::Document);
+                options.strict = Some(false);
                 ferroui_openxml::flat::write(&docx::write(document, options)?)
             }
             Self::Rtf => Ok(rtf::write(document)),
@@ -297,7 +308,12 @@ mod tests {
         for format in FileFormat::ALL {
             let data = format.write(&document).unwrap();
             let name = format!("file.{}", format.extensions()[0].to_uppercase());
-            assert_eq!(FileFormat::of_path(Path::new(&name)), Some(format));
+            // The name does not say which form a Word file has.
+            let named = match format {
+                FileFormat::Strict => FileFormat::default(),
+                format => format,
+            };
+            assert_eq!(FileFormat::of_path(Path::new(&name)), Some(named));
             // A wrong name does no harm where the content says what it is.
             let name = match format {
                 FileFormat::Text => name.as_str(),
@@ -311,6 +327,36 @@ mod tests {
         }
         assert!(read(b"some text", None).is_err());
         assert!(read(b"{\\rtf1 a}", None).is_ok());
+    }
+
+    #[test]
+    fn a_strict_document_stays_strict_until_it_is_told_otherwise() {
+        let usual = FileFormat::default();
+        let is_strict = |data: Vec<u8>| {
+            let package = Package::open(data).unwrap();
+            let main = package.part("/word/document.xml").unwrap();
+            let text = String::from_utf8(main.data().unwrap().to_vec()).unwrap();
+            let strict = text.contains("http://purl.oclc.org/ooxml/wordprocessingml/main");
+            let old = text.contains("http://schemas.openxmlformats.org/wordprocessingml");
+            assert!(strict != old && strict == package.is_strict());
+            strict
+        };
+        let document = written("A");
+        assert!(!is_strict(usual.write(&document).unwrap()));
+        let strict = FileFormat::Strict.write(&document).unwrap();
+        assert!(is_strict(strict.clone()));
+
+        let mut editor = Editor::new(read(&strict, None).unwrap());
+        assert!(editor.document().strict);
+        editor.insert_text("B");
+        assert!(is_strict(usual.write(editor.document()).unwrap()));
+        editor.set_strict(false);
+        let data = usual.write(editor.document()).unwrap();
+        assert!(!is_strict(data.clone()));
+        assert_eq!(
+            read(&data, None).unwrap().body().plain_text().trim_end(),
+            "BA"
+        );
     }
 
     #[test]

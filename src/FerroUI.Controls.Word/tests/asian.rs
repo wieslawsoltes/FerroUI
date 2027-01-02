@@ -6,7 +6,7 @@ use ferroui_word_model::edit::Enclosure;
 
 impl Stage {
     /// Opens a dialog, presses keys in it and accepts it.
-    fn answer(&self, dialog: C, keys: &[&str]) {
+    pub(super) fn answer(&self, dialog: C, keys: &[&str]) {
         assert!(self.run(dialog), "{dialog:?} opens");
         settle();
         for key in keys {

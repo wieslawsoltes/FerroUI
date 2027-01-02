@@ -79,6 +79,11 @@ In the other views a triangle beside a heading hides what is under it, until som
 found, or the caret comes there. That is not a change of the document: a heading is only collapsed
 when the file is opened again if its paragraph says so.
 
+Split (`WordEditor::set_is_split`, Ctrl+Alt+S) shows two places of the document, one above the other.
+They have the same selection and zoom, and the one that was clicked last follows the caret. The edge
+between them is dragged, and a double click on it, or taking it to the top or the bottom, leaves one.
+F6 goes from one to the other, and to the panes.
+
 Fields, tables of contents and the printer have the numbers of the printed pages in every view.
 
 Text that is selected with the pointer gets a small bar beside it for its font, size, colors, style
@@ -103,6 +108,10 @@ copies. A click on a selected group selects the shape under the pointer in it, a
 them. Those are moved, sized, formatted, written in, copied and deleted without taking the group
 apart, and the group is as large as what is in it. Escape goes back to the group. The Selection pane
 lists the objects of the page and what is in groups, with the one in front first, and hides them.
+
+The Reveal Formatting pane (Shift+F1) says how the selected text looks and, where that is asked for,
+which style or what else gives it that look. Its headings open the dialogs, and it compares the text
+with another selection.
 
 ## Editing without a window
 
@@ -222,6 +231,18 @@ the control, and some languages have another form of a month beside a day. `Edit
 `ferroui-protranslate-core`; without them they are English. The dialogs for dates offer the forms
 that are usual in a language.
 
+## Forms
+
+Besides content controls a document can have the older form fields: text, check boxes and drop-down
+lists (Insert tab, Content Controls). Where editing is restricted to forms, a click or the keys fill them,
+Tab goes to the next one, and everything else stays as it is. Otherwise a double click opens their
+options. In code they are `Document::forms`, `Editor::insert_form` and `set_form`, and `can_fill`,
+`fill_form_text`, `toggle_form_check` and `choose_form_item` fill them as a person does, with the
+limits and the number formats of the fields.
+
+Formula (Layout tab of a table) writes a field that calculates with the cells around it, such as
+`=SUM(ABOVE)`.
+
 ## Other kinds of files, and the clipboard
 
 `files::read` opens a file of any kind that the model knows, by what is in it. `FileFormat` has the
@@ -243,6 +264,10 @@ std::fs::write("letter.html", FileFormat::Html.write(&document)?)?;
 | Web page | Headers, footers and comments, and the data of charts. |
 | Web page in one file (`.mht`) | The same. Its pictures are in the file. |
 | Plain text | Everything but the text and the numbers of lists. |
+
+Word documents have two forms: the usual one (Transitional) and the one of ISO/IEC 29500 that has no
+old names in it (Strict). Both are read, and a document is saved in the form it had. Strict Open XML
+Document in Save As, `FileFormat::Strict` or `Editor::set_strict` give it the other one.
 
 A page gets the pictures that lie in its folder. Nothing is ever read from the network. A mail that
 was saved as a file (`.eml`) is opened as a page too.

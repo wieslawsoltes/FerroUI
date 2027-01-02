@@ -27,6 +27,7 @@ mod dates;
 mod describe;
 mod diagrams;
 mod dialogs;
+mod edge;
 mod embedding;
 mod equations;
 mod exchange;
@@ -48,6 +49,7 @@ mod ruler;
 mod rust_paths;
 mod session;
 mod spelling;
+mod split;
 #[cfg(test)]
 mod tests;
 mod themes;

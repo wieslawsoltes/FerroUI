@@ -152,7 +152,7 @@ impl WordCanvas {
         self.cancel_drag();
         self.focus();
         if let Target::Text(_, hit) = self.target_at(start) {
-            if hit.inside && !self.is_in_selection(&hit.position) {
+            if hit.character.is_some() && !self.is_in_selection(&hit.position) {
                 self.press(start, 2, Keys::default());
                 self.release(start, Keys::default());
             }

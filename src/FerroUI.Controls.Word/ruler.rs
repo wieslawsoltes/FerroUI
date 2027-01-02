@@ -265,6 +265,13 @@ impl WordRuler {
             true => (size.width, size.height),
             false => (size.height, size.width),
         };
+        // In a split editor the ruler is beside the view that the user works in.
+        let beside = editor.scroll_viewer().map(|viewer| viewer.bounds());
+        let beside = beside.filter(|_| !is_horizontal && editor.is_split());
+        let clip = beside.map(|area| {
+            let area = Rect::new(0.0, area.y, size.width, area.height);
+            context.push_clip(area)
+        });
         let strip = |from: f64, to: f64, color: u32, context: &mut DrawingContext| {
             let to_ruler = |at: f64| (scale.origin + at * scale.zoom).clamp(0.0, length);
             let (from, to) = (to_ruler(from), to_ruler(to));
@@ -296,6 +303,9 @@ impl WordRuler {
         self.draw_numbers(context, &editor, &scale, (zero, sign), (length, across));
         if scale.text.is_some() {
             self.draw_marks(context, &scale);
+        }
+        if let Some(clip) = clip {
+            context.pop(clip);
         }
     }
 

@@ -8,6 +8,7 @@ use crate::panes::{Pane, WordPane};
 use crate::print::WordPrintOptions;
 use crate::ruler::WordRuler;
 use crate::session::{SessionChange, WordSession, WordView};
+use crate::split::{Split, SplitParts};
 use ferroui_base::input::gesture_recognizers::{GestureRecognizer, PinchGestureRecognizer};
 use ferroui_base::input::{
     InputElement, InputElementImpl, KeyModifiers, PinchEventArgs, PointerDeltaEventArgs,
@@ -18,13 +19,13 @@ use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl,
-    FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Rect, Ref, Size,
+    FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Ref, Size,
     StyledElementImpl, StyledProperty, Vector, VisualImpl,
 };
 use ferroui_controls::primitives::{
     TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt,
 };
-use ferroui_controls::{Border, Button, ControlImpl, ScrollViewer};
+use ferroui_controls::{Border, Button, ControlImpl, Grid, ScrollViewer};
 use ferroui_controls_office::PaletteColor;
 use ferroui_controls_spreadsheet::SpreadsheetEditor;
 use ferroui_openxml::{Element, Ns};
@@ -102,6 +103,7 @@ struct Parts {
     vertical: Option<Ref<WordRuler>>,
     /// Go to the screen before and to the next one.
     turns: [Option<Ref<Button>>; 2],
+    split: SplitParts,
 }
 
 /// Edits the document of a [`WordSession`]. Control and the wheel zoom at the pointer.
@@ -109,6 +111,7 @@ struct Parts {
 pub struct WordEditor {
     base: TemplatedControl,
     canvas: Ref<WordCanvas>,
+    split: Split,
     /// How far apart two fingers were at the last change, from where they began.
     pinch: Cell<f64>,
     parts: RefCell<Parts>,
@@ -128,6 +131,9 @@ pub struct WordEditor {
     /// The color that was chosen last in each palette.
     last_colors: RefCell<Vec<(WordFlyout, PaletteColor)>>,
     status_handlers: Rc<HandlerList<dyn Fn()>>,
+    move_handlers: Rc<HandlerList<dyn Fn()>>,
+    /// The page that was seen last.
+    seen: Cell<usize>,
     print_options: RefCell<WordPrintOptions>,
     /// A dialog of the editor is open.
     open_dialogs: Cell<usize>,
@@ -143,6 +149,9 @@ ferroui_base::ferro_class_info!(WordEditor {
         namespace: "FerroUI.Controls",
         attributes: [
             TemplatePart("PART_ScrollViewer", type(Ref<ScrollViewer>)),
+            TemplatePart("PART_Views", type(Ref<Grid>)),
+            TemplatePart("PART_SplitEdge", type(Ref<Border>)),
+            TemplatePart("PART_SecondScrollViewer", type(Ref<ScrollViewer>)),
             TemplatePart("PART_HorizontalRuler", type(Ref<WordRuler>)),
             TemplatePart("PART_VerticalRuler", type(Ref<WordRuler>)),
             TemplatePart("PART_LeftPane", type(Ref<Border>)),
@@ -187,13 +196,16 @@ impl FerroObjectImpl for WordEditor {
             if !this.is_fitting.get() {
                 this.mode.set(ZoomMode::Fixed);
             }
-            this.canvas
-                .set_zoom(this.zoom_factor(), this.is_zooming.get());
+            for canvas in this.canvases() {
+                canvas.set_zoom(this.zoom_factor(), this.is_zooming.get());
+            }
             this.note_zoom();
             this.invalidate_rulers();
             this.raise_status();
         } else if property == Self::is_read_only_property().as_property() {
-            this.canvas.set_is_read_only(this.is_read_only());
+            for canvas in this.canvases() {
+                canvas.set_is_read_only(this.is_read_only());
+            }
             this.raise_status();
         } else if property == Self::is_metric_property().as_property() {
             this.invalidate_rulers();
@@ -207,6 +219,7 @@ impl TemplatedControlImpl for WordEditor {
         if let Some(old) = this.parts.borrow_mut().scroll_viewer.take() {
             old.set_content(None);
         }
+        this.parts.borrow().split.clear();
         for place in this.parts.borrow().panes.iter().flatten() {
             place.set_child(None);
         }
@@ -218,6 +231,7 @@ impl TemplatedControlImpl for WordEditor {
             vertical: e.name_scope().find_as::<WordRuler>("PART_VerticalRuler"),
             turns: ["PART_PreviousScreen", "PART_NextScreen"]
                 .map(|name| e.name_scope().find_as::<Button>(name)),
+            split: SplitParts::find(e.name_scope()),
         };
         for (button, forward) in parts.turns.iter().zip([false, true]) {
             let Some(button) = button else { continue };
@@ -231,6 +245,8 @@ impl TemplatedControlImpl for WordEditor {
         }
         if let Some(viewer) = &parts.scroll_viewer {
             viewer.set_content(Some(Rc::new(this.canvas.clone())));
+        }
+        for viewer in parts.scroll_viewer.iter().chain(parts.split.viewer()) {
             let weak = this.to_ref().downgrade();
             viewer.scroll_changed(move |_, e| {
                 if let Some(this) = weak.upgrade() {
@@ -251,6 +267,7 @@ impl TemplatedControlImpl for WordEditor {
             }
         }
         *this.parts.borrow_mut() = parts;
+        this.place_split();
         this.update_rulers();
         this.place_panes();
         this.fit();
@@ -265,8 +282,10 @@ impl WordEditor {
                 |this, e| {
                     let keys = KeyModifiers::CONTROL | KeyModifiers::META;
                     if e.key_modifiers().intersects(keys) && e.delta().y != 0.0 {
-                        let at = e.get_position(Some(&this.canvas));
-                        this.zoom_at(WHEEL_ZOOM_STEP.powf(e.delta().y), at);
+                        let at = e.get_position(Some(this));
+                        if let Some((canvas, at)) = this.canvas_at(at) {
+                            this.zoom_in_view(canvas, WHEEL_ZOOM_STEP.powf(e.delta().y), at);
+                        }
                         e.set_handled(true);
                     }
                 },
@@ -286,7 +305,9 @@ impl WordEditor {
         InputElement::pointer_touch_pad_gesture_magnify_event()
             .add_class_handler::<WordEditor>(|this, e: &PointerDeltaEventArgs| {
                 let factor = (1.0 + e.delta().x + e.delta().y).clamp(0.5, 2.0);
-                this.zoom_at(factor, e.get_position(Some(&this.canvas)));
+                if let Some((canvas, at)) = this.canvas_at(e.get_position(Some(this))) {
+                    this.zoom_in_view(canvas, factor, at);
+                }
                 e.set_handled(true);
             })
             .detach();
@@ -295,17 +316,9 @@ impl WordEditor {
     /// Two fingers, which are as far from each other as `scale` says.
     fn pinched(&self, scale: f64, middle: Point) {
         let factor = scale / self.pinch.replace(scale);
-        let Some(viewer) = self.scroll_viewer() else {
-            return;
-        };
-        let on_pages = self.translate_point(middle, &viewer);
-        let is_on_pages =
-            on_pages.is_some_and(|at| Rect::from_size(viewer.bounds().size()).contains(at));
-        if let Some(at) = self
-            .translate_point(middle, &self.canvas)
-            .filter(|_| is_on_pages && factor.is_finite() && factor > 0.0)
-        {
-            self.zoom_at(factor, at);
+        let place = self.canvas_at(middle);
+        if let Some((canvas, at)) = place.filter(|_| factor.is_finite() && factor > 0.0) {
+            self.zoom_in_view(canvas, factor, at);
         }
     }
 
@@ -316,6 +329,7 @@ impl WordEditor {
             base: TemplatedControl::construct(),
             pinch: Cell::new(1.0),
             canvas: WordCanvas::new(),
+            split: Split::default(),
             parts: RefCell::default(),
             panes: RefCell::default(),
             pane_sizes: [260.0, 300.0, 230.0].map(|size| Rc::new(Cell::new(size))),
@@ -327,6 +341,8 @@ impl WordEditor {
             zoom_before: Cell::new((ZoomMode::Fixed, 1.0)),
             last_colors: RefCell::default(),
             status_handlers: Rc::new(HandlerList::new()),
+            move_handlers: Rc::new(HandlerList::new()),
+            seen: Cell::new(0),
             print_options: RefCell::default(),
             open_dialogs: Cell::new(0),
             mini_bar: RefCell::default(),
@@ -336,26 +352,42 @@ impl WordEditor {
 
     pub fn new() -> Ref<Self> {
         let this = instantiate!(Self::construct());
-        let weak = this.downgrade();
-        let seen = Cell::new(0);
-        this.canvas.moved(move || {
-            if let Some(this) = weak.upgrade() {
-                this.invalidate_rulers();
-                let page = this.canvas.current_page();
-                if seen.replace(page) != page {
-                    this.raise_status();
-                }
+        this.connect_canvas(&this.canvas);
+        // Here and not at the pages, which move below the fingers.
+        let pinch = PinchGestureRecognizer::new();
+        this.gesture_recognizers()
+            .add(pinch.upcast::<GestureRecognizer>());
+        this
+    }
+
+    /// Hears of everything that happens in a view.
+    pub(crate) fn connect_canvas(&self, canvas: &Ref<WordCanvas>) {
+        let (weak, own) = (self.to_ref().downgrade(), canvas.downgrade());
+        canvas.moved(move || {
+            let Some((this, own)) = weak.upgrade().zip(own.upgrade()) else {
+                return;
+            };
+            if !this.is_current(&own) {
+                return;
+            }
+            this.invalidate_rulers();
+            let page = own.current_page();
+            if this.seen.replace(page) != page {
+                this.raise_status();
+            }
+            for (_, handler) in this.move_handlers.snapshot().iter() {
+                handler();
             }
         });
-        let weak = this.downgrade();
-        let tool = this.canvas.tool_changed(move || {
+        let weak = self.to_ref().downgrade();
+        let tool = canvas.tool_changed(move || {
             if let Some(this) = weak.upgrade() {
                 this.raise_status();
             }
         });
         tool.detach();
-        let weak = this.downgrade();
-        this.canvas.set_open_handler(Some(Rc::new(move || {
+        let weak = self.to_ref().downgrade();
+        canvas.set_open_handler(Some(Rc::new(move || {
             if let Some(this) = weak.upgrade() {
                 let is_diagram = this.session().is_some_and(|session| session.has_diagram());
                 let pane = match is_diagram {
@@ -365,13 +397,14 @@ impl WordEditor {
                 this.show_pane(pane, true);
             }
         })));
-        // Here and not at the pages, which move below the fingers.
-        let pinch = PinchGestureRecognizer::new();
-        this.gesture_recognizers()
-            .add(pinch.upcast::<GestureRecognizer>());
-        this.connect_menus();
-        this.connect_mini_bar();
-        this
+        self.connect_menus(canvas);
+        self.connect_mini_bar(canvas);
+    }
+
+    /// Calls a handler when the pages are at other places or at another zoom, in the view that
+    /// the user works in.
+    pub fn moved(&self, handler: impl Fn() + 'static) {
+        self.move_handlers.add(Rc::new(handler));
     }
 
     /// Calls a handler each time the buttons of an application can show something else: after a
@@ -420,9 +453,22 @@ impl WordEditor {
         &self.last_colors
     }
 
-    /// The part that is edited, with its tools.
+    /// The part that is edited, with its tools. In a split editor it is the view that the user
+    /// works in.
     pub fn canvas(&self) -> &Ref<WordCanvas> {
+        self.lower_canvas().unwrap_or(&self.canvas)
+    }
+
+    pub(crate) fn first_canvas(&self) -> &Ref<WordCanvas> {
         &self.canvas
+    }
+
+    pub(crate) fn split(&self) -> &Split {
+        &self.split
+    }
+
+    pub(crate) fn split_parts<T>(&self, read: impl FnOnce(&SplitParts) -> T) -> T {
+        read(&self.parts.borrow().split)
     }
 
     pub fn session(&self) -> Option<Rc<WordSession>> {
@@ -432,7 +478,9 @@ impl WordEditor {
     /// Edits the document of a session, or nothing.
     pub fn set_session(&self, session: Option<&Rc<WordSession>>) {
         *self.changes.borrow_mut() = None;
-        self.canvas.set_session(session);
+        for canvas in self.canvases() {
+            canvas.set_session(session);
+        }
         if let Some(session) = session {
             let weak = self.to_ref().downgrade();
             *self.changes.borrow_mut() = Some(session.changed(move |change| {
@@ -460,6 +508,12 @@ impl WordEditor {
                 self.set_zoom_factor(1.0);
                 true
             }
+            WordCommand::SplitWindow => {
+                let was_split = self.is_split();
+                self.set_is_split(!was_split);
+                self.is_split() != was_split
+            }
+            WordCommand::NextPane => self.focus_next(),
             WordCommand::ZoomPageWidth => self.toggle_zoom_mode(ZoomMode::PageWidth),
             WordCommand::ZoomWholePage => self.toggle_zoom_mode(ZoomMode::WholePage),
             WordCommand::InsertPicture | WordCommand::ChangePicture | WordCommand::NodePicture => {
@@ -557,7 +611,7 @@ impl WordEditor {
 
     /// Runs a command, as its key does.
     pub fn run(&self, command: WordCommand) -> bool {
-        self.canvas.run(command)
+        self.canvas().run(command)
     }
 
     fn on_changed(&self, change: SessionChange) {
@@ -568,7 +622,7 @@ impl WordEditor {
         }
         if change.reset {
             self.hide_mini_bar();
-            if let Some(viewer) = self.scroll_viewer() {
+            for (_, viewer) in self.viewers() {
                 viewer.set_offset(Vector::default());
             }
         }
@@ -681,7 +735,7 @@ impl WordEditor {
             return;
         }
         let font = || Some(FontRef::Name(name.into()));
-        self.canvas.format_text(&RunProps {
+        self.canvas().format_text(&RunProps {
             font_ascii: font(),
             font_high_ansi: font(),
             font_complex: font(),
@@ -695,11 +749,23 @@ impl WordEditor {
         let half = (points * 2.0).round().clamp(2.0, 3_276.0) as i32;
         let mut props = RunProps::default();
         props.set_size(half);
-        self.canvas.format_text(&props);
+        self.canvas().format_text(&props);
     }
 
+    /// The scrolling area of the view that the user works in.
     pub fn scroll_viewer(&self) -> Option<Ref<ScrollViewer>> {
+        match self.lower_canvas() {
+            Some(_) => self.split_parts(|parts| parts.viewer().cloned()),
+            None => self.first_viewer(),
+        }
+    }
+
+    pub(crate) fn first_viewer(&self) -> Option<Ref<ScrollViewer>> {
         self.parts.borrow().scroll_viewer.clone()
+    }
+
+    pub(crate) fn open_panes(&self) -> Vec<Rc<Pane>> {
+        self.panes.borrow().iter().flatten().cloned().collect()
     }
 
     /// The ruler above the pages, whose kind of tab stop can be chosen.
@@ -707,32 +773,40 @@ impl WordEditor {
         self.parts.borrow().horizontal.clone()
     }
 
-    /// Zooms so that a point of the canvas stays where it is.
-    pub(crate) fn zoom_at(&self, factor: f64, point: Point) {
-        let Some(page) = self.canvas.page_at(point) else {
-            return;
-        };
-        let on_page = self.canvas.to_page(page, point);
-        let offset = self
-            .scroll_viewer()
-            .map_or(Vector::default(), |viewer| viewer.offset());
+    /// Zooms so that a point of a view stays where it is. In the other view that is the middle.
+    pub(crate) fn zoom_in_view(&self, view: &Ref<WordCanvas>, factor: f64, point: Point) {
+        let places = self.viewers().filter_map(|(canvas, viewer)| {
+            let (offset, seen) = (viewer.offset(), viewer.viewport());
+            let is_own = std::ptr::eq::<WordCanvas>(&**canvas, &**view);
+            let middle = || Point::new(offset.x + seen.width / 2.0, offset.y + seen.height / 2.0);
+            let point = if is_own { point } else { middle() };
+            let page = canvas.page_at(point)?;
+            Some((
+                canvas,
+                viewer,
+                offset,
+                point,
+                page,
+                canvas.to_page(page, point),
+            ))
+        });
+        let places: Vec<_> = places.collect();
         self.is_zooming.set(true);
         self.set_zoom_factor(self.zoom_factor() * factor);
         self.is_zooming.set(false);
-        let Some(viewer) = self.scroll_viewer() else {
-            return;
-        };
         // The size of the content has to be known for the new offset.
         self.update_layout();
-        let moved = self.canvas.to_canvas(page, on_page);
-        let new = Vector::new(offset.x + moved.x - point.x, offset.y + moved.y - point.y);
-        let (extent, view) = (viewer.extent(), viewer.viewport());
-        let limited =
-            |value: f64, extent: f64, view: f64| value.clamp(0.0, (extent - view).max(0.0));
-        viewer.set_offset(Vector::new(
-            limited(new.x, extent.width, view.width),
-            limited(new.y, extent.height, view.height),
-        ));
+        for (canvas, viewer, offset, point, page, on_page) in places {
+            let moved = canvas.to_canvas(page, on_page);
+            let new = Vector::new(offset.x + moved.x - point.x, offset.y + moved.y - point.y);
+            let (extent, view) = (viewer.extent(), viewer.viewport());
+            let limited =
+                |value: f64, extent: f64, view: f64| value.clamp(0.0, (extent - view).max(0.0));
+            viewer.set_offset(Vector::new(
+                limited(new.x, extent.width, view.width),
+                limited(new.y, extent.height, view.height),
+            ));
+        }
     }
 
     /// Zooms around the middle of what is seen.
@@ -741,7 +815,7 @@ impl WordEditor {
             let (offset, view) = (viewer.offset(), viewer.viewport());
             Point::new(offset.x + view.width / 2.0, offset.y + view.height / 2.0)
         });
-        self.zoom_at(factor, middle);
+        self.zoom_in_view(&self.canvas().clone(), factor, middle);
     }
 
     /// Another view begins, and may need another zoom and other parts of the control.
@@ -749,6 +823,9 @@ impl WordEditor {
         let view = self.canvas.view();
         let old = self.view.replace(view);
         let is_reading = view == WordView::Read;
+        if is_reading {
+            self.set_is_split(false);
+        }
         if view == old {
             return;
         }
@@ -778,7 +855,7 @@ impl WordEditor {
         let Some((viewer, session)) = self.scroll_viewer().zip(self.session()) else {
             return;
         };
-        let page = self.canvas.focus_page();
+        let page = self.canvas().focus_page();
         let (size, margins) =
             session.layout(|layout, _| (layout.page_size(page), layout.page_margins(page)));
         let text = margins.map_or(size.0, |margins| margins.width + 24.0);
@@ -792,13 +869,15 @@ impl WordEditor {
 
     /// From the canvas to the part of the control that is seen.
     pub(crate) fn to_viewport(&self, point: Point) -> Point {
-        let offset = self
-            .scroll_viewer()
-            .map_or(Vector::default(), |viewer| viewer.offset());
-        Point::new(point.x - offset.x, point.y - offset.y)
+        let Some(viewer) = self.scroll_viewer() else {
+            return point;
+        };
+        // The second view is below the first one.
+        let (offset, top) = (viewer.offset(), viewer.bounds().y);
+        Point::new(point.x - offset.x, top + point.y - offset.y)
     }
 
-    fn invalidate_rulers(&self) {
+    pub(crate) fn invalidate_rulers(&self) {
         let parts = self.parts.borrow();
         let rulers = parts.horizontal.iter().chain(&parts.vertical);
         for ruler in rulers.filter(|ruler| ruler.is_visible()) {

@@ -167,7 +167,7 @@ fn read_document(data: &[u8], path: Option<&Path>) -> Result<Document, String> {
 
 /// Whether files of a kind can be encrypted.
 fn can_be_encrypted(format: FileFormat) -> bool {
-    matches!(format, FileFormat::Word(_))
+    matches!(format, FileFormat::Word(_) | FileFormat::Strict)
 }
 
 impl WordSession {
@@ -348,6 +348,12 @@ impl WordEditor {
         self.run_files("Save", move |session, storage| async move {
             let path = session.path();
             let format = path.as_deref().and_then(FileFormat::of_path);
+            let usual = FileFormat::default();
+            let strict = session.ask(|editor| editor.document().strict);
+            let format = match format {
+                Some(format) if strict && format == usual => Some(FileFormat::Strict),
+                format => format,
+            };
             // A file with a password has to be of a kind that can have one.
             let format =
                 format.filter(|format| session.password().is_none() || can_be_encrypted(*format));
@@ -361,18 +367,31 @@ impl WordEditor {
             // The kind it has now is offered first.
             let format = format.unwrap_or_default();
             let others = FileFormat::ALL.into_iter().filter(|other| *other != format);
-            let kinds = std::iter::once(format).chain(others).map(kind_of);
+            let kinds: Vec<_> = std::iter::once(format).chain(others).collect();
+            let choices: Vec<_> = kinds.iter().copied().map(kind_of).collect();
             let extension = format.extensions()[0];
             let name = Self::document_name(&session);
             let mut options = FilePickerSaveOptions::new()
                 .with_default_extension(extension)
-                .with_file_type_choices(kinds.collect());
+                .with_file_type_choices(choices.clone());
             options.set_suggested_file_name(Some(format!("{name}.{extension}")));
-            let file = storage.save_file_picker_async(options).await;
-            let Some(file) = file.map_err(|error| error.to_string())? else {
+            let picked = storage.save_file_picker_with_result_async(options).await;
+            let picked = picked.map_err(|error| error.to_string())?;
+            let Some(file) = picked.file else {
                 return Ok(());
             };
-            let format = FileFormat::of_path(Path::new(&file.name())).unwrap_or(format);
+            // Two kinds have names that end in the same way.
+            let chosen = picked.selected_file_type.and_then(|chosen| {
+                let same = |kind: &Rc<FilePickerFileType>| kind.name() == chosen.name();
+                Some(kinds[choices.iter().position(same)?])
+            });
+            let format = match FileFormat::of_path(Path::new(&file.name())) {
+                Some(named) if named != usual => named,
+                Some(_) if chosen.unwrap_or(format) == FileFormat::Strict => FileFormat::Strict,
+                Some(named) => named,
+                None => chosen.unwrap_or(format),
+            };
+            session.ask(|editor| editor.set_strict(format == FileFormat::Strict));
             if session.password().is_none() || can_be_encrypted(format) {
                 write(&file, &session.file_data(format)?).await?;
                 session.saved_to(path_of(&file).as_deref());

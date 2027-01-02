@@ -11,6 +11,7 @@ mod format;
 mod mapping;
 mod navigation;
 mod replace;
+mod reveal;
 mod rows;
 mod selection;
 mod spelling;
@@ -21,9 +22,10 @@ pub(crate) use styles::shown_name;
 
 use crate::commands::WordCommand;
 use crate::dialogs::form::{boxed, later, Form, View};
+use crate::edge::edge;
 use crate::session::SessionChange;
 use crate::word_editor::WordEditor;
-use ferroui_base::input::{Cursor, InputElement, Key, KeyEventArgs, StandardCursorType};
+use ferroui_base::input::{InputElement, Key, KeyEventArgs, StandardCursorType};
 use ferroui_base::interactivity::RoutingStrategies;
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::{Brushes, Color, FontWeight, IBrush};
@@ -32,7 +34,6 @@ use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::{Ref, Thickness};
 use ferroui_controls::automation::AutomationProperties;
-use ferroui_controls::primitives::Thumb;
 use ferroui_controls::{Button, Control, Dock, DockPanel, ListBox, TextBlock, ToolTip};
 use ferroui_controls_spreadsheet::SpreadsheetEditor;
 use std::cell::{Cell, RefCell};
@@ -77,6 +78,8 @@ pub enum WordPane {
     Selection,
     /// What makes the document hard to use for someone.
     Accessibility,
+    /// How the selected text is formatted.
+    Reveal,
 }
 
 impl WordPane {
@@ -104,6 +107,7 @@ impl WordPane {
             Self::Mapping => "XML Mapping",
             Self::Selection => "Selection",
             Self::Accessibility => "Accessibility",
+            Self::Reveal => "Reveal Formatting",
         }
     }
 
@@ -122,6 +126,7 @@ impl WordPane {
             WordCommand::MappingPane => Self::Mapping,
             WordCommand::SelectionPane => Self::Selection,
             WordCommand::AccessibilityPane => Self::Accessibility,
+            WordCommand::RevealPane => Self::Reveal,
             _ => return None,
         })
     }
@@ -187,6 +192,7 @@ impl Pane {
             WordPane::Mapping => mapping::fill(&this),
             WordPane::Selection => selection::fill(&this),
             WordPane::Accessibility => accessibility::fill(&this),
+            WordPane::Reveal => reveal::fill(&this),
         }
         let weak = Rc::downgrade(&this);
         *this.changed.borrow_mut() = Some(session.changed(move |change| {
@@ -209,14 +215,12 @@ impl Pane {
             false => frame.set_width(size),
         };
         resize(frame, size.get());
-        let edge = Thumb::new();
-        edge.set_background(Some(Brushes::transparent()));
         let (cursor, place) = match side {
             PaneSide::Left => (StandardCursorType::SizeWestEast, Dock::Right),
             PaneSide::Right => (StandardCursorType::SizeWestEast, Dock::Left),
             PaneSide::Bottom => (StandardCursorType::SizeNorthSouth, Dock::Top),
         };
-        edge.set_cursor(Some(Cursor::new(cursor)));
+        let edge = edge(cursor);
         match is_bottom {
             true => edge.set_height(5.0),
             false => edge.set_width(5.0),

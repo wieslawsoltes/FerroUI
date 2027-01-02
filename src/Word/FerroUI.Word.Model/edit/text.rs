@@ -131,6 +131,18 @@ impl Editor {
         if text.is_empty() || !self.can_edit_selection() {
             return false;
         }
+        let text = match self.form_room() {
+            Some(room) => {
+                &text[..text
+                    .char_indices()
+                    .nth(room)
+                    .map_or(text.len(), |(at, _)| at)]
+            }
+            None => text,
+        };
+        if text.is_empty() {
+            return false;
+        }
         if let Some(at) = self.selected_shape() {
             // What is typed while a shape is selected is the text of it.
             return self.change(Action::Typing, |editor| {

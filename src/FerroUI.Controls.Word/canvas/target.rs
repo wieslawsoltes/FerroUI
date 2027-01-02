@@ -5,7 +5,7 @@ use super::WordCanvas;
 use ferroui_base::input::StandardCursorType;
 use ferroui_base::{Point, Rect};
 use ferroui_word_layout::{HeadingPlace, Locator, ObjectPlace, Reach, TableEdge, TextHit};
-use ferroui_word_model::{Path, Position, StoryId};
+use ferroui_word_model::{Hyperlink, Path, Position, StoryId, TextRange};
 
 /// How near a handle has to be.
 pub(super) const NEAR: f64 = 7.0;
@@ -281,7 +281,7 @@ impl WordCanvas {
             Target::Object(object) if object.floating => Is::SizeAll,
             Target::Mark(_) if self.is_outline() => Is::SizeAll,
             Target::Object(_) | Target::Control | Target::Mark(_) => Is::Arrow,
-            Target::Text(_, hit) if hit.inside && self.is_link(&hit.position) => Is::Hand,
+            Target::Text(_, hit) if self.is_link(hit) => Is::Hand,
             Target::Text(..) => Is::Ibeam,
             Target::Edge(..) | Target::Body | Target::Nothing => Is::Arrow,
         }
@@ -293,11 +293,15 @@ impl WordCanvas {
 
     /// Whether a click at a place follows a link: one with the key for it held, or any link in a
     /// document that is only read.
-    fn is_link(&self, at: &Position) -> bool {
-        self.follows_links()
-            && self
-                .read(|editor| editor.document().link_at(at).is_some())
-                .unwrap_or(false)
+    fn is_link(&self, hit: &TextHit) -> bool {
+        let character = hit.character.as_ref().filter(|_| self.follows_links());
+        character.is_some_and(|at| self.link_of_text(at).is_some())
+    }
+
+    /// The link that a character belongs to.
+    pub(super) fn link_of_text(&self, character: &Position) -> Option<(TextRange, Hyperlink)> {
+        let link = self.read(|editor| editor.document().link_at(character))?;
+        link.filter(|(range, _)| range.start <= *character && *character < range.end)
     }
 }
 
@@ -350,13 +354,13 @@ fn table_target(
     let cells = locator.cells(page, story, &path);
     let cell = cells.iter().find(|cell| cell.place.contains(point))?;
     let bounds = cell.place.bounds();
-    (point.x < bounds.x + 3.0 * edge && !hit.inside && point.x >= bounds.x + edge)
+    (point.x < bounds.x + 3.0 * edge && hit.character.is_none() && point.x >= bounds.x + edge)
         .then_some(Target::Cell(story, path, cell.row, cell.cell))
 }
 
 /// The point is to the left of the text, where a click selects the line.
 fn is_in_margin(locator: &Locator<'_>, page: usize, point: Point, hit: &TextHit) -> bool {
-    if hit.object.is_some() || hit.inside || hit.position.path.table().is_some() {
+    if hit.object.is_some() || hit.character.is_some() || hit.position.path.table().is_some() {
         return false;
     }
     let column = locator.column(&hit.position, page);

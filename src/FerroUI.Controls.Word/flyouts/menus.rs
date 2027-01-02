@@ -676,6 +676,18 @@ impl WordEditor {
                     C::DateControl,
                     C::RepeatingControl,
                 ]),
+                vec![Entry::Menu(
+                    "Legacy Form Fields",
+                    groups([
+                        commands(&[C::TextFormField, C::CheckBoxFormField, C::DropDownFormField]),
+                        commands(&[
+                            C::FormFieldDialog,
+                            C::ShadeFormFields,
+                            C::ResetFormFields,
+                            C::ProtectDialog,
+                        ]),
+                    ]),
+                )],
                 commands(&[C::ControlDialog, C::MappingPane, C::RemoveControl]),
             ]),
             F::Links => groups([

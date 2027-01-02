@@ -2,7 +2,7 @@
 
 use super::Editor;
 use crate::content::*;
-use crate::{Position, ProtectionKind, TextRange};
+use crate::{FormKind, Position, ProtectionKind, TextRange};
 use std::sync::Arc;
 
 impl Editor {
@@ -113,11 +113,14 @@ impl Editor {
         if let (Some(one), Some(two)) = (in_control(&range.start), in_control(&range.end)) {
             return one == two;
         }
-        story.fields_at(&range.start).iter().any(|field| {
-            &*story.parsed_code(field).name == "FORMTEXT"
-                && field
-                    .result()
-                    .is_some_and(|result| result.start <= range.start && range.end <= result.end)
+        let form = self.document.form_at(&range.start);
+        form.is_some_and(|form| {
+            let is_open = match &form.data.kind {
+                FormKind::Text(text) => form.data.is_enabled && text.is_typed(),
+                _ => false,
+            };
+            let result = form.field.result().filter(|_| is_open);
+            result.is_some_and(|result| result.start <= range.start && range.end <= result.end)
         })
     }
 

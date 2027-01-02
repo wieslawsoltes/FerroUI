@@ -524,8 +524,12 @@ impl Paragraph {
         parse(&code)
     }
 
-    /// The text of what such a field draws, in one line; empty for other fields.
+    /// The text of what a field shows that has no result in the document, in one line: that of an
+    /// `EQ` field, of a check box or of a list of a form. It is empty for other fields.
     pub fn figure_text(&self, end: usize) -> String {
+        if let Some(text) = self.form_text(end) {
+            return text;
+        }
         let parts = self.figure_of(end);
         parts.map_or_else(String::new, |parts| linear(&parts))
     }

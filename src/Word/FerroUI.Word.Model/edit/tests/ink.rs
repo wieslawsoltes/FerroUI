@@ -107,8 +107,14 @@ fn strokes_are_added_to_ink_and_erased_from_it() {
     assert_eq!(ink_at(&editor, &at), [[(0, 0), (50, 0)]]);
     assert!(editor.erase_ink(&at, (0.0, 0.0), 10.0, true));
     assert_eq!(text(&editor), "words\n");
-    assert!(editor.undo() && editor.undo());
+    // One movement of the eraser is one step.
+    assert!(editor.undo());
     assert_eq!(ink_at(&editor, &at).len(), 2);
+    assert!(editor.erase_ink(&at, (150.0, 25.0), 10.0, true));
+    editor.end_typing();
+    assert!(editor.erase_ink(&at, (0.0, 0.0), 10.0, true));
+    assert!(editor.undo());
+    assert_eq!(ink_at(&editor, &at).len(), 1);
 }
 
 #[test]

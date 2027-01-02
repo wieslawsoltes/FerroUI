@@ -9,6 +9,7 @@ mod controls;
 mod diagram;
 mod draw_table;
 mod equation;
+mod forms;
 mod ink;
 mod keyboard;
 mod marks;
@@ -46,7 +47,7 @@ use ferroui_base::{
 use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::{ControlImpl, Panel, PanelImpl, TopLevel};
 use ferroui_word_layout::{PaintOptions, Pale, Reach};
-use ferroui_word_model::edit::{Editor, PlacedControl};
+use ferroui_word_model::edit::{Editor, PlacedControl, PlacedForm};
 use ferroui_word_model::{StoryKind, TextRange};
 pub use ink::WordPen;
 pub(crate) use keyboard::platform_keys;
@@ -89,7 +90,13 @@ pub(crate) enum Selecting {
     Left,
 }
 type RequestHandler = Rc<dyn Fn(WordCommand) -> bool>;
-type ControlHandler = Rc<dyn Fn(Rect, &PlacedControl)>;
+type ControlHandler = Rc<dyn Fn(Rect, Choices<'_>)>;
+
+/// What can be chosen from at the caret.
+pub(crate) enum Choices<'a> {
+    Control(&'a PlacedControl),
+    Form(&'a PlacedForm),
+}
 
 /// The pages of a session.
 #[repr(C)]
@@ -144,6 +151,9 @@ pub struct WordCanvas {
     is_composing: Cell<bool>,
     /// The key that makes a click follow a link is held.
     follows_links: Cell<bool>,
+    /// Another view of the document is the one that the user works in, so this one stays where it
+    /// is.
+    is_aside: Cell<bool>,
     /// F8: moving the caret selects.
     extends: Cell<bool>,
     is_read_only: Cell<bool>,
@@ -301,6 +311,7 @@ impl WordCanvas {
             client: RefCell::default(),
             is_composing: Cell::new(false),
             follows_links: Cell::new(false),
+            is_aside: Cell::new(false),
             extends: Cell::new(false),
             is_read_only: Cell::new(false),
             tip: RefCell::new(None),
@@ -397,7 +408,7 @@ impl WordCanvas {
         }
         self.overlay.invalidate_visual();
         if change.document || change.selection {
-            self.update_caret(true);
+            self.update_caret(!self.is_aside.get());
             self.notify_text_client(change);
         } else if change.pages {
             self.update_caret(false);
@@ -421,6 +432,18 @@ impl WordCanvas {
         Subscription::new(Disposable::create(move || {
             handlers.remove(token);
         }))
+    }
+
+    pub(crate) fn set_is_aside(&self, value: bool) {
+        self.is_aside.set(value);
+        if value {
+            self.cancel_drag();
+            self.end_composition();
+            self.forget_equation();
+            self.extends.set(false);
+            self.is_cropping.set(false);
+            self.overlay.invalidate_visual();
+        }
     }
 
     fn view_changed(&self) {
@@ -633,6 +656,12 @@ impl WordCanvas {
             scale: self.sharp.get() * self.render_scale(),
             marks: view.shows_marks,
             gridlines: view.shows_gridlines,
+            form_shading: session.read(|editor| {
+                !editor
+                    .document()
+                    .settings
+                    .flag(crate::commands::NO_FORM_SHADING)
+            }),
             pale: Some(if self.is_in_edge() {
                 Pale::Body
             } else {

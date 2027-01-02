@@ -1,11 +1,13 @@
 //! Content controls, and the parts of a page that are for headers and footers.
 
-use super::{ControlHandler, WordCanvas};
+use super::{Choices, ControlHandler, WordCanvas};
 use crate::commands::WordCommand;
 use crate::session::WordView;
 use ferroui_base::{Point, Rect};
 use ferroui_word_model::edit::{Editor, Format};
-use ferroui_word_model::{ControlAppearance, ControlKind, NumberFormat, PageKind, Position};
+use ferroui_word_model::{
+    ControlAppearance, ControlKind, NumberFormat, PageKind, Position, TextRange,
+};
 use std::rc::Rc;
 
 /// The size of the button at the end of a control.
@@ -24,24 +26,18 @@ impl WordCanvas {
         if self.is_read_only() {
             return None;
         }
-        let session = self.session()?;
-        let placed = session.read(Editor::control)?;
+        if let Some(list) = self.filled_list() {
+            return Some(ControlFrame {
+                title: String::new(),
+                areas: self.form_areas(&list),
+                has_button: true,
+            });
+        }
+        let placed = self.read(Editor::control).flatten()?;
         if placed.control.appearance == Some(ControlAppearance::Hidden) {
             return None;
         }
-        let areas = self.shown_pages().into_iter().filter_map(|page| {
-            let patches = session.locate(|_, locator| locator.selection(page, &placed.range));
-            let bounds = patches.iter().map(|patch| patch.bounds());
-            let area = bounds.reduce(|one, two| one.union(two)).or_else(|| {
-                // A control with nothing in it is as large as the caret.
-                let caret =
-                    session.locate(|_, locator| locator.caret(&placed.range.start, false, page));
-                let bounds = caret.filter(|caret| caret.page == page)?.place.bounds();
-                Some(Rect::new(bounds.x, bounds.y, 4.0, bounds.height))
-            })?;
-            Some(self.to_canvas_rect(page, area).inflate(2.0))
-        });
-        let areas: Vec<Rect> = areas.collect();
+        let areas = self.areas_of(&placed.range);
         let kind = &placed.control.kind;
         Some(ControlFrame {
             title: placed
@@ -59,6 +55,25 @@ impl WordCanvas {
                     | ControlKind::Picture
             ),
         })
+    }
+
+    /// The place of a part of the text, one for each page that is shown.
+    pub(super) fn areas_of(&self, range: &TextRange) -> Vec<Rect> {
+        let Some(session) = self.session() else {
+            return Vec::new();
+        };
+        let areas = self.shown_pages().into_iter().filter_map(|page| {
+            let patches = session.locate(|_, locator| locator.selection(page, range));
+            let bounds = patches.iter().map(|patch| patch.bounds());
+            let area = bounds.reduce(|one, two| one.union(two)).or_else(|| {
+                // One with nothing in it is as large as the caret.
+                let caret = session.locate(|_, locator| locator.caret(&range.start, false, page));
+                let bounds = caret.filter(|caret| caret.page == page)?.place.bounds();
+                Some(Rect::new(bounds.x, bounds.y, 4.0, bounds.height))
+            })?;
+            Some(self.to_canvas_rect(page, area).inflate(2.0))
+        });
+        areas.collect()
     }
 
     /// The button that opens the list or the calendar of the control with the caret.
@@ -79,8 +94,11 @@ impl WordCanvas {
         else {
             return;
         };
-        if let (Some(handler), Some(placed)) = (handler, self.read(Editor::control).flatten()) {
-            handler(place, &placed);
+        let Some(handler) = handler else { return };
+        if let Some(list) = self.filled_list() {
+            handler(place, Choices::Form(&list));
+        } else if let Some(placed) = self.read(Editor::control).flatten() {
+            handler(place, Choices::Control(&placed));
         }
     }
 
@@ -217,6 +235,17 @@ impl WordCanvas {
         }
         let editor = self.find_ancestor_of_type::<crate::WordEditor>(false);
         editor.is_some_and(|editor| editor.ask_for(command))
+    }
+
+    /// Whether the editor around the canvas has two views.
+    pub(crate) fn is_split(&self) -> bool {
+        let editor = self.find_ancestor_of_type::<crate::WordEditor>(false);
+        editor.is_some_and(|editor| editor.is_split())
+    }
+
+    pub(crate) fn can_split(&self) -> bool {
+        let editor = self.find_ancestor_of_type::<crate::WordEditor>(false);
+        editor.is_some_and(|editor| editor.can_split())
     }
 
     /// How the editor around the canvas finds its zoom.

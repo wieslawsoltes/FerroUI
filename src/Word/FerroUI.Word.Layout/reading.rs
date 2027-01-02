@@ -67,9 +67,8 @@ impl Reading {
                     }
                 }
                 Object::FieldEnd => {
-                    let was_code = codes.pop() == Some(true);
-                    if was_code && !codes.contains(&true) && !is_removed(options, run.wrap.as_ref())
-                    {
+                    codes.pop();
+                    if !codes.contains(&true) && !is_removed(options, run.wrap.as_ref()) {
                         reading.instead(own, paragraph.figure_text(index).encode_utf16());
                         continue;
                     }

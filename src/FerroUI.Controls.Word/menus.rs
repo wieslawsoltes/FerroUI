@@ -1,5 +1,6 @@
 //! The menus at the pointer and at the content controls.
 
+use crate::canvas::Choices;
 use crate::commands::WordCommand;
 use crate::session::WordSession;
 use crate::spelling::Misspelling;
@@ -10,8 +11,8 @@ use ferroui_controls::primitives::popup_positioning::{PopupAnchor, PopupGravity}
 use ferroui_controls::{
     Calendar, ContextMenu, Control, Flyout, MenuItem, MenuItemToggleType, PlacementMode, Separator,
 };
-use ferroui_word_model::edit::{Editor, Format, PlacedControl};
-use ferroui_word_model::{ControlKind, DateTime, StoryId};
+use ferroui_word_model::edit::{Editor, Format, PlacedControl, PlacedForm};
+use ferroui_word_model::{ControlKind, DateTime, FormKind, StoryId};
 use std::rc::Rc;
 
 /// An item of a menu.
@@ -37,9 +38,9 @@ pub(crate) fn commands(commands: &[WordCommand]) -> Vec<Entry> {
 
 impl WordEditor {
     /// Opens the menu for what is selected, and the lists of content controls.
-    pub(crate) fn connect_menus(&self) {
+    pub(crate) fn connect_menus(&self, canvas: &crate::WordCanvas) {
         let weak = self.to_ref().downgrade();
-        self.canvas().set_menu_handler(Some(Rc::new(move |at| {
+        canvas.set_menu_handler(Some(Rc::new(move |at| {
             if let Some(this) = weak.upgrade() {
                 let over = this.canvas().clone().upcast();
                 let menu = this.open_menu(this.text_menu(), at, over);
@@ -49,12 +50,14 @@ impl WordEditor {
             }
         })));
         let weak = self.to_ref().downgrade();
-        self.canvas()
-            .set_control_handler(Some(Rc::new(move |place, placed| {
-                if let Some(this) = weak.upgrade() {
-                    this.show_choices(place, placed);
+        canvas.set_control_handler(Some(Rc::new(move |place, placed| {
+            if let Some(this) = weak.upgrade() {
+                match placed {
+                    Choices::Control(placed) => this.show_choices(place, placed),
+                    Choices::Form(placed) => this.show_form_list(place, placed),
                 }
-            })));
+            }
+        })));
     }
 
     /// The items for some entries. A command that cannot run now is gray.
@@ -240,6 +243,11 @@ impl WordEditor {
         if in_field {
             if is_on(C::CitationDialog) {
                 menu.push(C::CitationDialog.into());
+            }
+            for command in [C::FormFieldDialog, C::FormulaDialog] {
+                if is_on(command) {
+                    menu.push(command.into());
+                }
             }
             menu.extend(commands(&[C::UpdateFields, C::ToggleFieldCodes]));
             menu.push(C::UnlinkFields.into());
@@ -506,6 +514,24 @@ impl WordEditor {
             }
             _ => {}
         }
+    }
+
+    /// Shows the items of a list of a form at the button beside it.
+    fn show_form_list(&self, place: Rect, placed: &PlacedForm) {
+        let FormKind::List(list) = &placed.data.kind else {
+            return;
+        };
+        let chosen = list.index();
+        let entries = list.items.iter().enumerate().map(|(index, item)| {
+            let placed = placed.clone();
+            let choose: Rc<dyn Fn(&Self)> = Rc::new(move |this| {
+                if let Some(session) = this.session() {
+                    session.edit(|editor| editor.choose_form_item(&placed, index));
+                }
+            });
+            Entry::Other(item.clone(), chosen == index, choose)
+        });
+        self.show_menu(entries.collect(), place.bottom_left());
     }
 
     fn show_calendar(&self, place: Rect, placed: &PlacedControl, value: Option<DateTime>) {

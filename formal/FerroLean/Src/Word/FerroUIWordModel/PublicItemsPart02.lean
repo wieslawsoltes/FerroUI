@@ -8,6 +8,12 @@
 
 namespace FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart02
 
+/-- `docx/write.rs`: its 8 public items have different names. -/
+theorem docx_write_public_items : ([
+    "Names", "PartWriter", "PartWriter::new", "PartWriter::root", "PartWriter::next_annotation",
+    "PartWriter::header_relationship", "PartWriter::element", "PartWriter::blocks"] : List String).Nodup := by
+  decide
+
 /-- `edit/accessible.rs`: its 11 public items have different names. -/
 theorem edit_accessible_public_items : ([
     "IssueLevel", "IssueKind", "Mend", "Mend::takes_text", "IssueKind::level", "IssueKind::mends",
@@ -48,6 +54,11 @@ theorem edit_building_public_items : ([
     "PropertyPrompt", "PropertyPrompt::new", "Editor::insert_box", "Editor::insert_prompt",
     "Editor::insert_property_prompt", "Editor::fill_header", "Editor::has_cover", "Editor::set_cover",
     "Editor::selected_line"] : List String).Nodup := by
+  decide
+
+/-- `edit/calculate.rs`: its 3 public items have different names. -/
+theorem edit_calculate_public_items : ([
+    "Editor::formula", "Editor::guessed_formula", "Editor::set_formula"] : List String).Nodup := by
   decide
 
 /-- `edit/case.rs`: its 3 public items have different names. -/
@@ -164,6 +175,14 @@ theorem edit_find_public_items : ([
     "Document::with_boxes", "Editor::matches", "Editor::find", "Editor::replace", "Editor::replace_all"] : List String).Nodup := by
   decide
 
+/-- `edit/form.rs`: its 15 public items have different names. -/
+theorem edit_form_public_items : ([
+    "PlacedForm", "Document::forms", "Document::form_at", "Editor::form", "Editor::insert_form",
+    "Editor::set_form", "Editor::can_fill", "Editor::toggle_form_check", "Editor::choose_form_item",
+    "Editor::fill_form_text", "Editor::leave_form", "Editor::go_to_form", "Editor::reset_forms",
+    "PlacedForm::place", "FormText::is_typed"] : List String).Nodup := by
+  decide
+
 /-- `edit/format.rs`: its 22 public items have different names. -/
 theorem edit_format_public_items : ([
     "Toggle", "Format", "Toggle::props", "Format::has", "RunProps::usual", "RunProps::set_size",
@@ -253,29 +272,6 @@ theorem edit_list_public_items : ([
 theorem edit_mailings_public_items : ([
     "LabelSheet", "EnvelopeSize", "Envelope", "LabelSheet::document", "Envelope::document",
     "Editor::add_envelope"] : List String).Nodup := by
-  decide
-
-/-- `edit/member.rs`: its 13 public items have different names. -/
-theorem edit_member_public_items : ([
-    "MemberPath", "Member", "Drawing::members", "Drawing::member", "Drawing::change_member",
-    "Drawing::place_members", "Editor::selected_members", "Editor::select_members", "Editor::toggle_member",
-    "Editor::selected_drawing", "Editor::change_chosen", "Editor::change_selected", "Editor::order_members"] : List String).Nodup := by
-  decide
-
-/-- `edit/merge.rs`: its 11 public items have different names. -/
-theorem edit_merge_public_items : ([
-    "merge_field_code", "Document::merge_columns", "Document::merge_ranges", "Document::has_merge_fields",
-    "Document::merge_questions", "Document::merged", "Editor::show_letter", "Editor::insert_merge_field",
-    "Editor::insert_named_field", "Editor::insert_merge_rule", "Editor::spread_labels"] : List String).Nodup := by
-  decide
-
-/-- `edit/mod.rs`: its 24 public items have different names. -/
-theorem edit_mod_public_items : ([
-    "Clock", "Editor", "Editor::new", "Editor::document", "Editor::into_document", "Editor::version",
-    "Editor::resolver", "Editor::selection", "Editor::select", "Editor::select_range", "Editor::set_caret",
-    "Editor::story", "Editor::tracks_changes", "Editor::now", "Editor::change", "Editor::end_typing",
-    "Editor::undo", "Editor::redo", "Editor::undo_actions", "Editor::redo_actions", "Editor::clear_history",
-    "Editor::mark_saved", "Editor::mark_changed", "Editor::is_changed"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart02

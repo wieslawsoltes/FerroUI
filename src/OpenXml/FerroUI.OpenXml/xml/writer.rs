@@ -10,6 +10,7 @@ pub struct Writer {
     scopes: Vec<(SmallStr, Ns, usize)>,
     /// The start tag of the last element is not closed yet: attributes may follow.
     in_tag: bool,
+    strict: bool,
 }
 
 impl Default for Writer {
@@ -25,6 +26,7 @@ impl Writer {
             open: Vec::new(),
             scopes: Vec::new(),
             in_tag: false,
+            strict: false,
         }
     }
 
@@ -35,6 +37,12 @@ impl Writer {
             b"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n",
         );
         writer
+    }
+
+    /// Writes the names that the namespaces have in the Strict form of ISO/IEC 29500. This is for
+    /// a whole part, so it comes before the first element.
+    pub fn set_strict(&mut self, strict: bool) {
+        self.strict = strict;
     }
 
     /// The bytes written. Elements still open are ended.
@@ -103,7 +111,11 @@ impl Writer {
         });
         self.out.extend_from_slice(prefix.as_bytes());
         self.out.extend_from_slice(b"=\"");
-        escape_attribute(&mut self.out, &ns.uri());
+        let other = self.strict.then(|| ns.strict_uri()).flatten();
+        match other {
+            Some(name) => escape_attribute(&mut self.out, &name),
+            None => escape_attribute(&mut self.out, &ns.uri()),
+        }
         self.out.push(b'"');
     }
 

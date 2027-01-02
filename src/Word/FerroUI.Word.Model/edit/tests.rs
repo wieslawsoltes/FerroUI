@@ -5,6 +5,7 @@ mod asian;
 mod checks;
 mod data;
 mod files;
+mod form;
 mod ink;
 mod members;
 mod merging;

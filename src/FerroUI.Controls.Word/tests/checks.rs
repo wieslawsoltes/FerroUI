@@ -10,7 +10,7 @@ use ferroui_word_model::RunProps;
 
 impl Stage {
     /// The parts of a kind that are seen in an open pane.
-    fn in_pane<T: ObjectType>(&self, pane: WordPane) -> Vec<Ref<T>> {
+    pub(super) fn in_pane<T: ObjectType>(&self, pane: WordPane) -> Vec<Ref<T>> {
         let pane = self.editor.pane(pane).expect("the pane is open");
         let parts = pane.view.get_visual_descendants();
         let parts = parts.filter(|part| part.is_effectively_visible());
@@ -18,7 +18,7 @@ impl Stage {
     }
 
     /// Clicks a button of an open pane.
-    fn click_in_pane(&self, pane: WordPane, name: &str) {
+    pub(super) fn click_in_pane(&self, pane: WordPane, name: &str) {
         let button = self
             .in_pane::<Button>(pane)
             .into_iter()

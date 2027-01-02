@@ -101,8 +101,8 @@ pub struct TextHit {
     pub position: Position,
     /// The caret belongs to the character in front of it: it is at the end of a line that goes on.
     pub trailing: bool,
-    /// The point is on a character or an object.
-    pub inside: bool,
+    /// In front of the character or the object that the point is on.
+    pub character: Option<Position>,
     /// The object at the point. A point on the text of a shape has the shape and a position in
     /// its text.
     pub object: Option<ObjectPlace>,
@@ -826,7 +826,7 @@ impl Locator<'_> {
             .filter(|part| !part.content.blocks.is_empty())
             .min_by(|one, other| order(distance(one), distance(other)))?;
         let hit = self.hit_blocks(page, &self.spot(page, nearest), point);
-        if hit.as_ref().is_none_or(|hit| !hit.inside) {
+        if hit.as_ref().is_none_or(|hit| hit.character.is_none()) {
             for part in &parts {
                 let spot = self.spot(page, part);
                 if let Some(hit) = self.hit_floats(page, &spot, point, true) {
@@ -842,7 +842,7 @@ impl Locator<'_> {
             return Some(hit);
         }
         let hit = self.hit_blocks(page, spot, point);
-        if hit.as_ref().is_none_or(|hit| !hit.inside) {
+        if hit.as_ref().is_none_or(|hit| hit.character.is_none()) {
             if let Some(behind) = self.hit_floats(page, spot, point, true) {
                 return Some(behind);
             }
@@ -935,9 +935,9 @@ impl Locator<'_> {
             None => place.contains(point),
         };
         is_there.then(|| TextHit {
+            character: Some(position.clone()),
             position,
             trailing: false,
-            inside: true,
             object: Some(found),
             equation: None,
         })
@@ -1017,13 +1017,15 @@ impl Locator<'_> {
                     .flatten();
                 let is_last = paragraph.first + index + 1 == paragraph.lines.lines.len();
                 let offset = shape.offset(hit.offset);
+                let character = shape.character(hit.character);
                 Some(TextHit {
+                    character: (hit.inside && on_line)
+                        .then(|| Position::new(spot.story, path.clone(), character)),
                     position: Position::new(spot.story, path, offset),
                     trailing: hit.trailing
                         || hit.offset == line.line.range().end
                             && !is_last
                             && hit.offset > line.line.range().start,
-                    inside: hit.inside && on_line,
                     object: None,
                     equation,
                 })
@@ -1395,14 +1397,14 @@ impl Locator<'_> {
         let hit = shape.text.hit(&line.line, x - paragraph.left - line.left);
         let range = line.line.range();
         let goes_on = index + 1 < lines.len();
+        let path = found.spot.base.path(fragment.block);
+        let character = shape.character(hit.character);
         Some(TextHit {
-            position: Position::new(
-                found.spot.story,
-                found.spot.base.path(fragment.block),
-                shape.offset(hit.offset),
-            ),
+            character: hit
+                .inside
+                .then(|| Position::new(found.spot.story, path.clone(), character)),
+            position: Position::new(found.spot.story, path, shape.offset(hit.offset)),
             trailing: hit.trailing || goes_on && hit.offset == range.end && !range.is_empty(),
-            inside: hit.inside,
             object: None,
             equation: self.hit_equation(
                 &found.spot,

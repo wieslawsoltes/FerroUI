@@ -291,7 +291,7 @@ impl Editor {
         }
     }
 
-    fn remove_bookmark(&mut self, name: &str) {
+    pub(super) fn remove_bookmark(&mut self, name: &str) {
         let mut places: Vec<(StoryId, Path, u32)> = Vec::new();
         for story in self.document.shown_stories() {
             let Some(content) = self.document.story(story) else {

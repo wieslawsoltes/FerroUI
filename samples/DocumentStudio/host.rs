@@ -153,7 +153,7 @@ impl Host for Word {
     }
 
     fn when_moved(&self, handler: Rc<dyn Fn()>) {
-        self.editor.canvas().moved(move || handler());
+        self.editor.moved(move || handler());
     }
 
     fn focus(&self) {

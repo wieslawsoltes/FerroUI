@@ -7,7 +7,7 @@ use crate::content::*;
 use crate::dates::{DateNames, DateTime};
 use crate::formula::{self, Names};
 use crate::props::*;
-use crate::{numbers, Document, FieldCode, Path, Position, Str, TextRange};
+use crate::{numbers, Document, FieldCode, FormTextKind, Path, Position, Str, TextRange};
 use ferroui_openxml::properties::CustomValue;
 use std::sync::Arc;
 
@@ -55,6 +55,8 @@ pub enum FieldUpdate {
     All,
     /// The page numbers in tables of contents and references only.
     PageNumbers,
+    /// Formulas, calculations in forms, and the references they are made of.
+    Formulas,
     /// Citations and lists of sources only.
     Citations,
 }
@@ -64,6 +66,7 @@ impl FieldUpdate {
         match self {
             Self::All => true,
             Self::PageNumbers => turn(code) == Some(2),
+            Self::Formulas => matches!(&*code.name, "=" | "FORMTEXT" | "REF" | "IF"),
             Self::Citations => matches!(&*code.name, "CITATION" | "BIBLIOGRAPHY"),
         }
     }
@@ -85,7 +88,8 @@ const NO_BOOKMARK: &str = "Error! Bookmark not defined.";
 /// need the references.
 fn turn(code: &FieldCode) -> Option<u8> {
     Some(match &*code.name {
-        "REF" | "NOTEREF" | "STYLEREF" | "=" | "IF" | "COMPARE" | "QUOTE" | "CITATION" => 1,
+        "REF" | "NOTEREF" | "STYLEREF" | "=" | "IF" | "COMPARE" | "QUOTE" | "CITATION"
+        | "FORMTEXT" => 1,
         "PAGEREF" => 2,
         "TOC" | "INDEX" | "TOA" | "BIBLIOGRAPHY" => 3,
         "SEQ" | "SET" | "PAGE" | "NUMPAGES" | "SECTION" | "DATE" | "TIME" | "CREATEDATE"
@@ -105,7 +109,6 @@ fn is_known(name: &str) -> bool {
     matches!(
         name,
         "" | "HYPERLINK"
-            | "FORMTEXT"
             | "FORMCHECKBOX"
             | "FORMDROPDOWN"
             | "MERGEFIELD"
@@ -155,9 +158,9 @@ fn is_known(name: &str) -> bool {
 }
 
 /// The names of a formula at a place in a document.
-struct Around<'d> {
-    document: &'d Document,
-    place: &'d Position,
+pub(super) struct Around<'d> {
+    pub document: &'d Document,
+    pub place: &'d Position,
 }
 
 impl Around<'_> {
@@ -663,6 +666,37 @@ impl Editor {
             "COMPARE" => {
                 let (is_so, _) = comparison(&code.arguments)?;
                 text(u8::from(is_so).to_string())
+            }
+            "FORMTEXT" => {
+                let form = document.form_at(&field.begin)?;
+                let crate::FormKind::Text(form) = form.data.kind else {
+                    return None;
+                };
+                let mut moment = |usual: &str| {
+                    let picture = Some(&*form.format).filter(|picture| !picture.is_empty());
+                    let language = self.language_at(&field.begin);
+                    let picture = picture.unwrap_or(usual);
+                    let text = source.now()?.format(picture, language.as_deref(), source);
+                    Some(Value::Text(text))
+                };
+                match form.kind {
+                    FormTextKind::CurrentDate => moment("M/d/yyyy"),
+                    FormTextKind::CurrentTime => moment("h:mm am/pm"),
+                    FormTextKind::Calculated => {
+                        let around = Around {
+                            document: &document,
+                            place: &field.begin,
+                        };
+                        let code = form.default.trim_start_matches(['=', ' ']);
+                        let value = formula::evaluate(code, &around);
+                        Some(Value::Text(match value {
+                            None => "!Syntax Error".into(),
+                            Some(value) if form.format.is_empty() => plain_number(value),
+                            Some(value) => crate::fields::number_picture(value, &form.format),
+                        }))
+                    }
+                    _ => None,
+                }
             }
             "=" => {
                 let around = Around {

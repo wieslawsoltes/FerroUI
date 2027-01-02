@@ -54,6 +54,9 @@ impl WordCanvas {
             self.open_control();
             return true;
         }
+        if self.form_key(e) {
+            return true;
+        }
         let keys = platform_keys();
         let command = [
             (&keys.copy, WordCommand::Copy),
@@ -447,7 +450,7 @@ impl WordCanvas {
         }
         self.end_composition();
         self.extends.set(false);
-        if self.type_in_equation(&text) || self.type_in_node(&text) {
+        if self.type_in_equation(&text) || self.type_in_node(&text) || self.type_in_form(&text) {
             return true;
         }
         let Some(session) = self.session() else {

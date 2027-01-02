@@ -24,9 +24,15 @@ impl WordCanvas {
     /// Lets the tip tell about what the pointer is over, or takes it away.
     pub(super) fn update_tip(&self, target: Option<(&Target, Point)>) {
         let (place, link) = match target {
-            Some((Target::Text(_, hit), _)) if hit.inside => (Some(&hit.position), None),
+            Some((Target::Text(_, hit), _)) => match &hit.character {
+                Some(at) => (Some(at), self.link_of_text(at)),
+                None => (None, None),
+            },
             Some((Target::Object(object), at)) => {
-                (Some(&object.position), self.link_of(object, at))
+                let (start, offset) = (&object.position, object.position.offset as usize);
+                let link = self.link_of(object, at);
+                let link = link.map(|link| (part(start, offset, offset + 1), link));
+                (Some(start), link)
             }
             _ => (None, None),
         };
@@ -35,7 +41,7 @@ impl WordCanvas {
             false => "Ctrl+Click to follow the link",
         };
         let tip = place.and_then(|at| {
-            self.read(|editor| tip_at(editor, at, link.as_ref(), follows))
+            self.read(|editor| tip_at(editor, at, link, follows))
                 .flatten()
         });
         let old = self.tip.borrow().clone();
@@ -52,37 +58,38 @@ impl WordCanvas {
     }
 }
 
-/// `object` is the link of a picture or a shape at the place.
+/// The tip for the character behind a place. `link` is the link that it belongs to.
 fn tip_at(
     editor: &Editor,
     at: &Position,
-    object: Option<&Hyperlink>,
+    link: Option<(TextRange, Hyperlink)>,
     follows: &str,
 ) -> Option<Tip> {
     let document = editor.document();
     let paragraph = document.paragraph(at)?;
     let offset = at.offset as usize;
-    // The character in front of the nearest place can be the one under the pointer too.
-    let note = [Some(offset), offset.checked_sub(1)]
-        .into_iter()
-        .flatten()
-        .find_map(|offset| match &**paragraph.object_at(offset)? {
-            Object::Note { story, .. } => Some((offset, document.story(*story)?)),
-            _ => None,
-        });
-    if let Some((offset, note)) = note {
+    let note = match paragraph.object_at(offset).map(|object| &**object) {
+        Some(Object::Note { story, .. }) => document.story(*story),
+        _ => None,
+    };
+    if let Some(note) = note {
         return Some(Tip {
             range: part(at, offset, offset + 1),
             text: cut(note.plain_text().trim()),
         });
     }
-    let link = match object {
-        Some(link) => Some((part(at, offset, offset + 1), link.clone())),
-        None => document.link_at(at),
-    };
     if let Some((range, link)) = link {
         let text = format!("{}\n{follows}", leads_to(editor, &link));
         return Some(Tip { range, text });
+    }
+    if let Some(placed) = document.form_at(at) {
+        // What the form says about the field.
+        let words = [&placed.data.status, &placed.data.help];
+        let words = words.into_iter().find(|text| !text.trim().is_empty());
+        return words.map(|text| Tip {
+            range: placed.field.range(),
+            text: cut(text),
+        });
     }
     // Text of several parts that somebody changed at once.
     let mut found: Option<(usize, usize, (&str, &Author))> = None;

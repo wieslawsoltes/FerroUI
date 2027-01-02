@@ -1,6 +1,6 @@
 use crate::flow::{Content, FragmentKind};
 use crate::objects::{FloatContent, Inline};
-use crate::{Arrangement, Layout, Options, Outlining, PagePainter, PaintOptions, Scene};
+use crate::{Arrangement, Layout, Options, Outlining, PagePainter, PaintOptions, Reach, Scene};
 use ferroui_document_text::TextContext;
 use ferroui_drawingml::drawing::{DrawCommand, Layer};
 use ferroui_openxml::ink::{Ink, InkBrush, InkPoint, InkStroke};
@@ -8,13 +8,16 @@ use ferroui_openxml::{ct, rel, Package};
 use ferroui_platform_core::FerroLocator;
 use ferroui_render::Renderer;
 use ferroui_rendering_contracts::media::imaging::BitmapBlendingMode;
+use ferroui_rendering_contracts::media::IBrush;
 use ferroui_rendering_contracts::platform::{
     IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl,
 };
 use ferroui_rendering_contracts::Rect;
 use ferroui_word_model::docx::read_bytes;
 use ferroui_word_model::edit::Editor;
-use ferroui_word_model::{Block, Document, Paragraph, Path, Position, StoryId, TextRange};
+use ferroui_word_model::{
+    Block, Document, FormCheck, FormKind, FormList, Paragraph, Path, Position, StoryId, TextRange,
+};
 use std::fmt::Write;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -1329,4 +1332,70 @@ fn ink_is_painted_and_found_near_its_strokes() {
     let (found, middle) = touched(192.0, 48.0).pop().unwrap();
     assert_eq!(found, at);
     assert!((middle.0 - 5_080.0).abs() < 1.0 && (middle.1 - 1_270.0).abs() < 1.0);
+}
+
+/// How many gray grounds of forms a scene has.
+fn form_grounds(scene: &Scene) -> usize {
+    let gray = |brush: &Rc<dyn IBrush>| {
+        let solid = brush.as_solid_color_brush();
+        solid.is_some_and(|brush| brush.color().to_uint32() == 0xFFD9_D9D9)
+    };
+    let counts = scene.commands().iter().map(|command| match command {
+        DrawCommand::Geometry {
+            brush: Some(brush), ..
+        } => usize::from(gray(brush)),
+        DrawCommand::Group(group) => form_grounds(&group.content),
+        _ => 0,
+    });
+    counts.sum()
+}
+
+#[test]
+fn fields_of_forms_show_their_state() {
+    let renderer = platform();
+    let mut editor = Editor::new(document("<w:p/>"));
+    let list = FormList {
+        items: vec!["Red".into(), "Blue and long".into()],
+        chosen: Some(1),
+        ..FormList::default()
+    };
+    editor.insert_form(FormKind::List(list));
+    editor.insert_text(" ");
+    let check = FormCheck {
+        size: Some(60),
+        ..FormCheck::default()
+    };
+    editor.insert_form(FormKind::Check(check));
+    let layout = laid_out(editor.document());
+    let painter = PagePainter::new(renderer.render_interface().clone());
+    let locator = layout.locator(&painter);
+    let forms = editor.document().forms(StoryId::BODY);
+    let area = |index: usize| {
+        let patches = locator.selection(0, &forms[index].field.range());
+        patches[0].bounds()
+    };
+    let (list, check) = (area(0), area(1));
+    assert!(list.width > 50.0, "{list:?}");
+    // The box is four fifths of 30 points high, with a little room beside it.
+    let side = 40.0 * 0.8 + 2.0 * 40.0 * 0.06;
+    assert!((check.width - side).abs() < 0.1, "{check:?}");
+    // A point on either half of the box is on the field, and one behind it is not.
+    let on = |x: f64| {
+        let point = (x, check.center().y);
+        let hit = locator.hit(0, point, Reach::Body).unwrap();
+        hit.character
+            .and_then(|at| editor.document().form_at(&at))
+            .is_some_and(|form| form.field == forms[1].field)
+    };
+    assert!(on(check.x + 2.0) && on(check.right() - 2.0));
+    assert!(!on(check.right() + 2.0) && !on(check.x - 1.0));
+
+    let grounds = |form_shading: bool| {
+        let options = PaintOptions {
+            form_shading,
+            ..PaintOptions::default()
+        };
+        form_grounds(&layout.paint(0, &painter, options).unwrap())
+    };
+    assert_eq!((grounds(false), grounds(true)), (0, 2));
 }

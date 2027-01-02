@@ -63,15 +63,20 @@ theorem dates_public_items : ([
     "Names", "pictures"] : List String).Nodup := by
   decide
 
-/-- `describe.rs`: its 2 items for its own crate have different names. -/
+/-- `describe.rs`: its 4 items for its own crate have different names. -/
 theorem describe_public_items : ([
-    "describe_run", "describe_paragraph"] : List String).Nodup := by
+    "describe_run", "describe_paragraph", "describe_section", "describe_table"] : List String).Nodup := by
   decide
 
 /-- `diagrams.rs`: its 7 public items have different names. -/
 theorem diagrams_public_items : ([
     "DiagramLook", "WordSession::has_diagram", "WordSession::selected_diagram", "WordSession::diagram_look",
     "WordSession::diagram_node", "WordSession::select_diagram_node", "WordSession::change_diagram"] : List String).Nodup := by
+  decide
+
+/-- `edge.rs`: it has one item for its own crate. -/
+theorem edge_public_items : ([
+    "edge"] : List String).Nodup := by
   decide
 
 /-- `embedding.rs`: its 3 public items have different names. -/
@@ -100,13 +105,13 @@ theorem languages_public_items : ([
   decide
 
 set_option maxRecDepth 20000 in
-/-- `lib.rs`: its 38 items have different names. -/
+/-- `lib.rs`: its 40 items have different names. -/
 theorem lib_public_items : ([
     "generated", "assets", "automation", "canvas", "characters", "charts", "clipboard", "colors",
-    "commands", "dates", "describe", "diagrams", "dialogs", "embedding", "equations", "exchange", "files",
-    "flyouts", "languages", "look", "mailing", "menus", "mini_bar", "numbers", "panes", "pdf", "pdf_tags",
-    "print", "register_types", "rich_text", "ruler", "rust_paths", "session", "spelling", "tests", "themes",
-    "typing", "word_editor"] : List String).Nodup := by
+    "commands", "dates", "describe", "diagrams", "dialogs", "edge", "embedding", "equations", "exchange",
+    "files", "flyouts", "languages", "look", "mailing", "menus", "mini_bar", "numbers", "panes", "pdf",
+    "pdf_tags", "print", "register_types", "rich_text", "ruler", "rust_paths", "session", "spelling",
+    "split", "tests", "themes", "typing", "word_editor"] : List String).Nodup := by
   decide
 
 /-- `look.rs`: its 2 public items have different names. -/
@@ -197,6 +202,12 @@ theorem spelling_public_items : ([
     "WordSession::ignore_word", "WordSession::add_word"] : List String).Nodup := by
   decide
 
+/-- `split.rs`: its 5 public items have different names. -/
+theorem split_public_items : ([
+    "SplitParts::find", "SplitParts::viewer", "SplitParts::clear", "WordEditor::is_split",
+    "WordEditor::set_is_split"] : List String).Nodup := by
+  decide
+
 /-- `themes.rs`: it has one item. -/
 theorem themes_public_items : ([
     "word_theme"] : List String).Nodup := by
@@ -207,12 +218,13 @@ theorem typing_public_items : ([
     "type_text", "type_paragraph"] : List String).Nodup := by
   decide
 
-/-- `word_editor.rs`: its 30 public items have different names. -/
+set_option maxRecDepth 20000 in
+/-- `word_editor.rs`: its 31 public items have different names. -/
 theorem word_editor_public_items : ([
-    "ZoomMode", "WordEditor", "WordEditor::construct", "WordEditor::new", "WordEditor::status_changed",
-    "WordEditor::print_options", "WordEditor::set_print_options", "WordEditor::has_dialog",
-    "WordEditor::canvas", "WordEditor::session", "WordEditor::set_session", "WordEditor::show_pane",
-    "WordEditor::chart_data_editor", "WordEditor::run", "WordEditor::zoom_factor",
+    "ZoomMode", "WordEditor", "WordEditor::construct", "WordEditor::new", "WordEditor::moved",
+    "WordEditor::status_changed", "WordEditor::print_options", "WordEditor::set_print_options",
+    "WordEditor::has_dialog", "WordEditor::canvas", "WordEditor::session", "WordEditor::set_session",
+    "WordEditor::show_pane", "WordEditor::chart_data_editor", "WordEditor::run", "WordEditor::zoom_factor",
     "WordEditor::set_zoom_factor", "WordEditor::zoom_mode", "WordEditor::set_zoom_mode",
     "WordEditor::restore_zoom", "WordEditor::is_read_only", "WordEditor::set_is_read_only",
     "WordEditor::is_metric", "WordEditor::set_is_metric", "WordEditor::shows_mini_bar",
@@ -254,27 +266,16 @@ theorem canvas_equation_public_items : ([
     "WordCanvas::format_text"] : List String).Nodup := by
   decide
 
+/-- `canvas/forms.rs`: its 7 items for its own crate have different names. -/
+theorem canvas_forms_public_items : ([
+    "WordCanvas::is_form", "WordCanvas::filled_list", "WordCanvas::leave_form_for",
+    "WordCanvas::press_form", "WordCanvas::form_key", "WordCanvas::type_in_form", "WordCanvas::form_areas"] : List String).Nodup := by
+  decide
+
 /-- `canvas/ink.rs`: its 7 public items have different names. -/
 theorem canvas_ink_public_items : ([
     "WordPen", "WordPen::widths", "WordPen::brush", "WordCanvas::pen", "WordCanvas::take_pen",
     "WordCanvas::ink_eraser", "WordCanvas::take_ink_eraser"] : List String).Nodup := by
-  decide
-
-/-- `canvas/keyboard.rs`: its 2 public items have different names. -/
-theorem canvas_keyboard_public_items : ([
-    "WordCanvas::type_text", "WordCanvas::apply"] : List String).Nodup := by
-  decide
-
-/-- `canvas/marks.rs`: its 2 items for its own crate have different names. -/
-theorem canvas_marks_public_items : ([
-    "Known", "WordCanvas::update_marks"] : List String).Nodup := by
-  decide
-
-/-- `canvas/members.rs`: its 9 items for its own crate have different names. -/
-theorem canvas_members_public_items : ([
-    "InGroup", "WordCanvas::selected_place", "WordCanvas::selected_member_places", "WordCanvas::member_at",
-    "WordCanvas::place_of_text", "WordCanvas::link_of", "WordCanvas::press_member",
-    "WordCanvas::group_around", "WordCanvas::change_members"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsWord.PublicItemsPart01

@@ -824,8 +824,8 @@ impl Paragraph {
                         }
                     }
                     Object::FieldEnd => {
-                        let was_code = depth.pop() == Some(true);
-                        if was_code && !depth.contains(&true) {
+                        depth.pop();
+                        if !depth.contains(&true) {
                             text.extend(self.figure_text(index).encode_utf16());
                         }
                     }

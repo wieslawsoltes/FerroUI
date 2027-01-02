@@ -127,7 +127,7 @@ fn fields_keep_their_code_apart_from_the_result() {
             &document,
             SaveOptions {
                 rewrite: true,
-                kind: None,
+                ..SaveOptions::default()
             },
         )
         .unwrap(),

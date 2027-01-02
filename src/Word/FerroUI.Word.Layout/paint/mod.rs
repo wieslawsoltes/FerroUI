@@ -54,6 +54,8 @@ pub struct PaintOptions {
     pub mark_color: [u8; 3],
     /// Shows the borders of cells that have none.
     pub gridlines: bool,
+    /// Shows a gray ground behind the fields of forms.
+    pub form_shading: bool,
     /// The header and the footer, or else the body, are shown pale.
     pub pale: Option<Pale>,
     /// Fills the page with the colour of the document.
@@ -74,6 +76,7 @@ impl Default for PaintOptions {
             marks: false,
             mark_color: [0x6A, 0x8F, 0xC0],
             gridlines: false,
+            form_shading: false,
             pale: None,
             background: true,
         }

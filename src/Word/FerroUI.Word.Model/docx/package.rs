@@ -71,6 +71,9 @@ pub struct SaveOptions {
     pub rewrite: bool,
     /// Without one the file is a document, with macros when it has some.
     pub kind: Option<DocumentKind>,
+    /// Whether the file gets the Strict form of ISO/IEC 29500. Without a word about it the file
+    /// has the form of the document.
+    pub strict: Option<bool>,
 }
 
 /// Opens a Word file.
@@ -190,6 +193,7 @@ pub(crate) fn read_at(package: Package, depth: usize) -> Result<Document> {
         core,
         extended,
         custom,
+        strict: package.is_strict(),
         data: Arc::new(crate::data_parts::read(&package, &main)),
         package: Arc::new(package),
         source: None,
@@ -426,6 +430,7 @@ pub fn write(document: &Document, options: SaveOptions) -> Result<Package> {
         remove_macros(&mut package, &saver.main);
     }
     remove_orphans(&mut package);
+    package.set_strict(options.strict.unwrap_or(document.strict))?;
     let signed = source.and_then(|source| source.signed.as_deref());
     if signed.is_none_or(|signed| !is_same(&package, signed)) && is_signed(&package) {
         // The signatures are of another text.

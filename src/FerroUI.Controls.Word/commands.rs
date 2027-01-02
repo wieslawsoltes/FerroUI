@@ -18,8 +18,9 @@ use ferroui_word_model::edit::{next_size, Action, Editor, Format, Selection, Tog
 use ferroui_word_model::merge::MergeKind;
 use ferroui_word_model::{
     AbstractList, CellProps, ControlCheck, ControlDate, ControlKind, ControlList, Drawing,
-    Justification, LineRule, Measure, NumberFormat, ParagraphProps, ProtectionKind, RunProps,
-    SectionStart, TableLayout, TextDirection, UnderlineKind, VerticalAlign, VerticalPosition,
+    FormKind, Justification, LineRule, Measure, NumberFormat, ParagraphProps, ProtectionKind,
+    RunProps, SectionStart, TableLayout, TextDirection, UnderlineKind, VerticalAlign,
+    VerticalPosition,
 };
 use std::sync::Arc;
 
@@ -227,6 +228,8 @@ commands! {
 
     ShowMarks = "Show All Formatting Marks", C | S, D8;
     ShowGridlines = "View Gridlines";
+    SplitWindow = "Split", C | A, S;
+    NextPane = "Next Pane", 0, F6;
     ShowRulers = "Ruler";
     ShowComments = "Show Comments";
     ZoomIn = "Zoom In";
@@ -306,6 +309,11 @@ commands! {
     ComboBoxControl = "Combo Box Content Control";
     DropDownControl = "Drop-Down List Content Control";
     DateControl = "Date Picker Content Control";
+    TextFormField = "Text Form Field";
+    CheckBoxFormField = "Check Box Form Field";
+    DropDownFormField = "Drop-Down Form Field";
+    ShadeFormFields = "Form Field Shading";
+    ResetFormFields = "Reset Form Fields";
     RepeatingControl = "Repeating Section Content Control";
     RepeatItem = "Insert Item After";
     RemoveItem = "Delete Item";
@@ -345,6 +353,8 @@ commands! {
     CaptionDialog = "Insert Caption";
     SymbolDialog = "Symbol";
     FieldDialog = "Field";
+    FormFieldDialog = "Form Field Options";
+    FormulaDialog = "Formula";
     DateDialog = "Date and Time";
     DropCapDialog = "Drop Cap";
     PhoneticDialog = "Phonetic Guide";
@@ -431,6 +441,7 @@ commands! {
     CommentsPane = "Comments";
     ReviewPane = "Reviewing Pane";
     AccessibilityPane = "Check Accessibility";
+    RevealPane = "Reveal Formatting", S, F1;
 }
 
 /// Whether a command can run now, and whether what it turns on is on.
@@ -523,6 +534,7 @@ impl WordCommand {
             Is::EditFooter => "Footer",
             Is::CloseHeader => "Close",
             Is::ShowGridlines => "Gridlines",
+            Is::SplitWindow => "SplitWindow",
             Is::ShowRulers => "Rulers",
             Is::ShowComments | Is::CommentsPane => "Comments",
             Is::ObjectDialog => "ObjectPosition",
@@ -548,6 +560,12 @@ impl WordCommand {
             Is::DiagramTextPane => "OutlineView",
             Is::PictureControl => "InsertPicture",
             Is::DateControl | Is::DateDialog => "InsertDate",
+            Is::TextFormField => "TextControl",
+            Is::CheckBoxFormField => "CheckBoxControl",
+            Is::DropDownFormField => "DropDownControl",
+            Is::FormulaDialog => "InsertFunction",
+            Is::ShadeFormFields | Is::FormFieldDialog => "HighlightFields",
+            Is::ResetFormFields => "Undo",
             Is::RemoveControl => "Delete",
             Is::ControlDialog | Is::OptionsDialog => "Settings",
             Is::OpenLink | Is::LinkDialog => "InsertLink",
@@ -630,6 +648,7 @@ impl WordCommand {
             Is::ProtectDialog => "LockShape",
             Is::InspectDialog => "InspectDocument",
             Is::AccessibilityPane => "Accessibility",
+            Is::RevealPane => "ShowMarks",
             Is::PasswordDialog => "EncryptDocument",
             Is::CompareDialog | Is::CombineDialog => "Compare",
             Is::InsertEquation | Is::EquationPane => "Equation",
@@ -722,6 +741,8 @@ impl WordCommand {
                 | SelectTable
                 | CloseHeader
                 | ShowMarks
+                | SplitWindow
+                | NextPane
                 | ShowGridlines
                 | ShowRulers
                 | ShowComments
@@ -766,6 +787,7 @@ impl WordCommand {
                 | CommentsPane
                 | ReviewPane
                 | AccessibilityPane
+                | RevealPane
                 | EquationPane
                 | HighlightMergeFields
                 | CheckMerge
@@ -825,8 +847,12 @@ impl WordCommand {
                     | LastColumn
                     | BandedColumns
                     | ToggleFieldCodes
+                    | ShadeFormFields
                     | ShowMarks
                     | ShowGridlines
+                    | SplitWindow
+                    | AccessibilityPane
+                    | RevealPane
                     | ShowRulers
                     | ShowComments
                     | CheckSpelling
@@ -909,6 +935,9 @@ impl WordCommand {
                     | CaptionDialog
                     | FieldDialog
                     | DateDialog
+                    | TextFormField
+                    | CheckBoxFormField
+                    | DropDownFormField
                     | ContentsDialog
                     | FiguresDialog
                     | IndexDialog
@@ -1056,6 +1085,9 @@ impl WordCommand {
         })
     }
 }
+
+/// The setting that takes the gray ground of form fields away.
+pub(crate) const NO_FORM_SHADING: &str = "doNotShadeFormData";
 
 fn paragraph(over: ParagraphProps) -> impl FnOnce(&mut Editor) -> bool {
     move |editor| editor.format_paragraphs(&over)
@@ -1444,6 +1476,20 @@ impl WordCanvas {
             Is::RepeatItem => edit(&mut |editor| editor.repeat_item()),
             Is::RemoveItem => edit(&mut |editor| editor.remove_item()),
             Is::InsertEquation => self.insert_equation(None),
+            Is::TextFormField => {
+                edit(&mut |editor| editor.insert_form(FormKind::Text(Default::default())))
+            }
+            Is::CheckBoxFormField => {
+                edit(&mut |editor| editor.insert_form(FormKind::Check(Default::default())))
+            }
+            Is::DropDownFormField => {
+                edit(&mut |editor| editor.insert_form(FormKind::List(Default::default())))
+            }
+            Is::ShadeFormFields => edit(&mut |editor| {
+                let is_off = editor.document().settings.flag(NO_FORM_SHADING);
+                editor.change_settings(|settings| settings.set_flag(NO_FORM_SHADING, !is_off))
+            }),
+            Is::ResetFormFields => edit(&mut |editor| editor.reset_forms()),
             _ if command.control().is_some() => edit(&mut |editor| match command.control() {
                 Some(kind) => editor.insert_control(kind),
                 None => false,
@@ -1563,6 +1609,9 @@ impl WordCanvas {
                 part.is_some_and(|(part, on)| *part == on)
             }),
             Is::ToggleFieldCodes => view.layout.field_codes,
+            Is::ShadeFormFields => {
+                session.read(|editor| !editor.document().settings.flag(NO_FORM_SHADING))
+            }
             Is::ShowMarks => view.shows_marks,
             Is::PrintView => view.view == WordView::Print,
             Is::WebView => view.view == WordView::Web,
@@ -1572,6 +1621,7 @@ impl WordCanvas {
             Is::ShowFirstLines => view.outlining.first_lines,
             Is::ShowOutlineFormat => !view.outlining.plain,
             Is::ShowGridlines => view.shows_gridlines,
+            Is::SplitWindow => self.is_split(),
             Is::ShowRulers => view.shows_rulers,
             Is::ShowComments => view.shows_comments,
             Is::CheckSpelling => view.checks_spelling,
@@ -1611,6 +1661,7 @@ impl WordCanvas {
                 view.view == WordView::Outline
             }
             Is::ExpandHeading | Is::CollapseHeading => self.can_fold(),
+            Is::SplitWindow => self.can_split(),
             Is::Undo => session.read(|editor| editor.undo_actions().next().is_some()),
             Is::Redo => session.read(|editor| editor.redo_actions().next().is_some()),
             Is::Cut | Is::Copy => match &equation {
@@ -1722,6 +1773,14 @@ impl WordCanvas {
             Is::RemoveControl | Is::ControlDialog => {
                 session.read(|editor| editor.control().is_some())
             }
+            Is::FormFieldDialog => session.read(|editor| {
+                editor.form().is_some() && editor.protection() != ProtectionKind::Forms
+            }),
+            Is::TextFormField | Is::CheckBoxFormField | Is::DropDownFormField => {
+                session.read(|editor| editor.protection() != ProtectionKind::Forms)
+            }
+            Is::FormulaDialog => session
+                .read(|editor| editor.formula().is_some() || editor.selected_cells().is_some()),
             Is::RecipientsOfDocument => session.recipients_path().is_some(),
             Is::RecipientsDialog | Is::MatchFieldsDialog => session.recipients().is_some(),
             Is::PreviewMerge

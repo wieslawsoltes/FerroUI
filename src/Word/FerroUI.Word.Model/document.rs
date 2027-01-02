@@ -53,6 +53,8 @@ pub struct Document {
     pub core: CoreProperties,
     pub extended: ExtendedProperties,
     pub custom: CustomProperties,
+    /// Whether the file has the Strict form of ISO/IEC 29500.
+    pub strict: bool,
     /// The custom XML parts.
     pub(crate) data: Arc<Vec<crate::DataPart>>,
     /// The parts of the file, with those the model does not know.
@@ -79,6 +81,7 @@ impl Default for Document {
             core: CoreProperties::default(),
             extended: ExtendedProperties::default(),
             custom: CustomProperties::default(),
+            strict: false,
             data: Arc::default(),
             package: Arc::default(),
             source: None,

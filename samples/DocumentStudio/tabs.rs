@@ -479,6 +479,12 @@ const VIEW: Groups = &[
         ],
     ),
     group(
+        "Window",
+        "SplitWindow",
+        15,
+        &[Command(C::SplitWindow, Large)],
+    ),
+    group(
         "Panes",
         "FormatPane",
         10,
@@ -486,6 +492,8 @@ const VIEW: Groups = &[
             Command(C::StylesPane, Medium),
             Command(C::CommentsPane, Medium),
             Command(C::ReviewPane, Medium),
+            Command(C::RevealPane, Medium),
+            Command(C::AccessibilityPane, Medium),
         ],
     ),
     group(
@@ -642,6 +650,7 @@ const TABLE_LAYOUT: Groups = &[
             Command(C::SortDialog, Medium),
             Command(C::RepeatHeader, Medium),
             Command(C::TableToText, Medium),
+            Command(C::FormulaDialog, Medium),
         ],
     ),
 ];

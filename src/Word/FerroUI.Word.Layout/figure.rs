@@ -8,7 +8,7 @@ use ferroui_geometry::Matrix;
 use ferroui_word_model::edit::Enclosure;
 use ferroui_word_model::eq::{Figure, FigureAlign, FigureText, Operator};
 use ferroui_word_model::resolve::ParagraphFormat;
-use ferroui_word_model::RunProps;
+use ferroui_word_model::{FormCheck, RunProps};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -117,6 +117,37 @@ pub(crate) fn lay_out(
         is_level: false,
     };
     Some((small, size))
+}
+
+/// The check box of a form, with a cross when it is ticked.
+pub(crate) fn check_box(check: &FormCheck, look: &Look) -> (SmallText, InlineObject) {
+    let size = check.size.map_or(look.size, |half_points| {
+        points(f64::from(half_points) / 2.0)
+    });
+    let (side, line, room) = (size * 0.8, (size / 18.0).max(0.7), size * 0.06);
+    let (left, right) = (room + line / 2.0, room + side - line / 2.0);
+    let (top, bottom) = (-side * 0.9 + line / 2.0, side * 0.1 - line / 2.0);
+    let corners = [(left, top), (right, top), (right, bottom), (left, bottom)];
+    let mut laid = Laid::default();
+    laid.line(
+        &[corners[0], corners[1], corners[2], corners[3], corners[0]],
+        line,
+    );
+    if check.is_checked() {
+        laid.line(&[corners[0], corners[2]], line);
+        laid.line(&[corners[1], corners[3]], line);
+    }
+    let size = InlineObject {
+        width: side + 2.0 * room,
+        ascent: side * 0.9,
+        descent: side * 0.1,
+    };
+    let small = SmallText {
+        pieces: laid.pieces,
+        strokes: laid.strokes,
+        is_level: false,
+    };
+    (small, size)
 }
 
 impl Drawer<'_> {

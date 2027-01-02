@@ -159,15 +159,14 @@ impl InputElementImpl for WordCanvas {
             return;
         }
         e.prevent_gesture_recognition();
-        if matches!(&*this.drag.borrow(), Drag::Ink(_)) {
-            e.set_handled(true);
-        }
-        if e.handled() {
-            return this.move_ink(&e.get_intermediate_points(Some(this)));
-        }
-        this.drag_to(at, keys);
-        this.scroll_to_pointer(keys);
         e.set_handled(true);
+        let draws = matches!(&*this.drag.borrow(), Drag::Ink(_));
+        if draws {
+            this.move_ink(&e.get_intermediate_points(Some(this)));
+        } else {
+            this.drag_to(at, keys);
+            this.scroll_to_pointer(keys);
+        }
     }
 
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
@@ -239,6 +238,9 @@ impl InputElementImpl for WordCanvas {
 
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_got_focus(this, e);
+        if let Some(editor) = this.find_ancestor_of_type::<crate::WordEditor>(false) {
+            editor.canvas_got_focus(this);
+        }
         this.update_caret(false);
     }
 
@@ -275,6 +277,9 @@ impl WordCanvas {
             Drag::Table(drag) if drag.is_moving => {
                 self.edit(|editor| editor.cancel_gesture());
             }
+            Drag::Erase(..) => {
+                self.edit(Editor::end_typing);
+            }
             _ => {}
         }
         self.overlay.invalidate_visual();
@@ -296,6 +301,7 @@ impl WordCanvas {
             self.start_drag(Drag::Draw { start: at, now: at });
             return;
         }
+        self.leave_form_for(at);
         match self.target_at(at) {
             Target::Handle(handle) => {
                 let object = self.selected_place();
@@ -404,14 +410,14 @@ impl WordCanvas {
             }
         }
         let follows = keys.control || self.is_read_only();
-        if clicks <= 1 && follows && hit.inside && self.follow_link(&hit.position) {
+        if clicks <= 1 && follows && self.follow_link(hit.character.as_ref()) {
             return;
         }
-        if clicks == 2 && hit.inside {
+        if let Some(character) = hit.character.as_ref().filter(|_| clicks == 2) {
             // The number of a note leads to its text, and back.
             let is_followed = self.edit(|editor| {
                 let old = editor.selection().clone();
-                editor.set_caret(hit.position.clone());
+                editor.set_caret(character.clone());
                 let is_followed = editor.follow_note();
                 if !is_followed {
                     editor.select(old);
@@ -422,8 +428,13 @@ impl WordCanvas {
                 return;
             }
         }
-        if clicks <= 1 && !keys.shift && hit.inside && self.toggle_check_at(&hit.position) {
-            return;
+        if let Some(character) = hit.character.as_ref().filter(|_| !keys.shift) {
+            if clicks <= 1 && self.toggle_check_at(character) {
+                return;
+            }
+            if self.press_form(character, clicks) {
+                return;
+            }
         }
         let grain = match clicks {
             0 | 1 if keys.control => Grain::Sentence,
@@ -440,7 +451,7 @@ impl WordCanvas {
                     .any(|range| range.start <= hit.position && hit.position < range.end)
         };
         let can_move = grain == Grain::Character && !keys.shift && !self.is_read_only();
-        if can_move && hit.inside && self.read(is_selected) == Some(true) {
+        if can_move && hit.character.is_some() && self.read(is_selected) == Some(true) {
             let caret = Some((hit.position.clone(), hit.trailing));
             self.start_drag(Drag::Press { start: at, caret });
             return;
@@ -831,8 +842,8 @@ impl WordCanvas {
     // ----- Links -----
 
     /// Goes to where the link at a place leads.
-    pub(crate) fn follow_link(&self, at: &Position) -> bool {
-        let link = self.read(|editor| editor.document().link_at(at)).flatten();
+    fn follow_link(&self, character: Option<&Position>) -> bool {
+        let link = character.and_then(|at| self.link_of_text(at));
         link.is_some_and(|(_, link)| self.follow(&link))
     }
 

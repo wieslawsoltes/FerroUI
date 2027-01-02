@@ -31,6 +31,8 @@ struct Field {
     code: String,
     words: String,
     link: Option<Rc<Link>>,
+    /// What a check box or a list of a form shows, as long as no text came for it.
+    form: Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -277,6 +279,9 @@ impl Writer<'_, '_> {
                 match &run.content {
                     Content::Code => self.add_code(&paragraph.text[from..to]),
                     Content::Text => {
+                        if let Some(field) = self.fields.0.last_mut() {
+                            field.form = None;
+                        }
                         self.enter(&mut place, &revision, &link, &look, &base);
                         self.text(&paragraph.text, from..to, &look, &mut place);
                     }
@@ -759,7 +764,7 @@ impl Writer<'_, '_> {
         place: &mut Place<'_>,
     ) {
         match object {
-            Object::FieldBegin(_) => return self.begin_field(),
+            Object::FieldBegin(mark) => return self.begin_field(mark),
             Object::FieldSeparator => return self.separate_field(),
             Object::FieldEnd => {
                 if let Some(text) = self.figure() {
@@ -943,7 +948,7 @@ impl Writer<'_, '_> {
         self.out.push_str("</a>");
     }
 
-    fn begin_field(&mut self) {
+    fn begin_field(&mut self, mark: &FieldMark) {
         if self.fields.0.len() >= MAX_FIELDS {
             return;
         }
@@ -951,6 +956,7 @@ impl Writer<'_, '_> {
             in_code: true,
             code: String::new(),
             words: String::from("<span style='mso-element:field-begin'></span>"),
+            form: mark.form().and_then(|form| form.shown()),
             link: None,
         });
     }
@@ -982,15 +988,23 @@ impl Writer<'_, '_> {
         self.field_words(&words);
     }
 
-    /// The text of an `EQ` field without a result, where it is not in the code of another one.
+    /// The text of an `EQ` field, a check box or a list without a result, where it is not in the
+    /// code of another field.
     fn figure(&self) -> Option<String> {
         let (field, outer) = self.fields.0.split_last()?;
-        if !field.in_code || outer.iter().any(|field| field.in_code) {
+        if outer.iter().any(|field| field.in_code) {
             return None;
         }
-        let parts = crate::eq::parse(&[(field.code.as_str().into(), Arc::default())])?;
+        let shown = match &field.form {
+            Some(shown) => shown.clone(),
+            None if field.in_code => {
+                let code = (field.code.as_str().into(), Arc::default());
+                crate::eq::linear(&crate::eq::parse(&[code])?)
+            }
+            None => return None,
+        };
         let mut text = String::new();
-        escape(&crate::eq::linear(&parts), &mut text);
+        escape(&shown, &mut text);
         Some(match self.options.plain {
             true => text,
             false => format!("<!--[if !supportFields]-->{text}<!--[endif]-->"),

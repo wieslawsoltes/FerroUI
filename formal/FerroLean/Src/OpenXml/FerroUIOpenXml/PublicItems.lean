@@ -46,9 +46,9 @@ theorem namespaces_public_items : ([
     "KNOWN", "STRICT"] : List String).Nodup := by
   decide
 
-/-- `ns.rs`: its 6 public items have different names. -/
+/-- `ns.rs`: its 7 public items have different names. -/
 theorem ns_public_items : ([
-    "Ns", "Ns::intern", "Ns::known", "Ns::of_prefix", "Ns::uri", "Ns::prefix"] : List String).Nodup := by
+    "Ns", "Ns::intern", "Ns::known", "Ns::of_prefix", "Ns::uri", "Ns::strict_uri", "Ns::prefix"] : List String).Nodup := by
   decide
 
 set_option maxRecDepth 20000 in
@@ -125,6 +125,11 @@ theorem small_str_public_items : ([
     "SmallStr", "SmallStr::new", "SmallStr::as_str"] : List String).Nodup := by
   decide
 
+/-- `strict.rs`: its 2 public items have different names. -/
+theorem strict_public_items : ([
+    "Package::is_strict", "Package::set_strict"] : List String).Nodup := by
+  decide
+
 /-- `units.rs`: its 11 public items have different names. -/
 theorem units_public_items : ([
     "emu_to_pixels", "pixels_to_emu", "twips_to_pixels", "pixels_to_twips", "on_off", "twips",
@@ -167,11 +172,12 @@ theorem xml_reader_public_items : ([
     "Reader::skip_element", "Reader::text_content", "Reader::read_element"] : List String).Nodup := by
   decide
 
-/-- `xml/writer.rs`: its 17 public items have different names. -/
+/-- `xml/writer.rs`: its 18 public items have different names. -/
 theorem xml_writer_public_items : ([
-    "Writer", "Writer::new", "Writer::part", "Writer::finish", "Writer::len", "Writer::is_empty",
-    "Writer::start", "Writer::start_with", "Writer::attr", "Writer::attr_ns", "Writer::attr_int",
-    "Writer::text", "Writer::end", "Writer::element", "Writer::open", "Writer::val", "Writer::empty"] : List String).Nodup := by
+    "Writer", "Writer::new", "Writer::part", "Writer::set_strict", "Writer::finish", "Writer::len",
+    "Writer::is_empty", "Writer::start", "Writer::start_with", "Writer::attr", "Writer::attr_ns",
+    "Writer::attr_int", "Writer::text", "Writer::end", "Writer::element", "Writer::open", "Writer::val",
+    "Writer::empty"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIOpenXml.PublicItems

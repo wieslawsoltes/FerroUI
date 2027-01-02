@@ -17,6 +17,9 @@ use smallvec::SmallVec;
 use std::rc::Rc;
 use std::sync::Arc;
 
+/// What a list of a form without items shows: five wide spaces.
+const EMPTY_LIST: &str = "\u{2002}\u{2002}\u{2002}\u{2002}\u{2002}";
+
 /// What fields can show that depends on the page.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Live {
@@ -113,6 +116,8 @@ pub(crate) struct ShapeRun {
     pub object: Option<(Arc<Object>, Inline)>,
     /// An insertion or a deletion to mark, with the author.
     pub revision: Option<Arc<Wrap>>,
+    /// It is the text of a field of a form.
+    pub in_form: bool,
 }
 
 /// A reference to a note in the shown text.
@@ -349,6 +354,8 @@ struct Field {
     /// The value shown in the place of the result.
     value: Option<String>,
     shown: bool,
+    /// What the start of the field says about a form.
+    form: Option<FormData>,
 }
 
 /// Whether the text is the result of a table of contents, whose links look like its text.
@@ -388,6 +395,7 @@ impl Shape {
                 open: open.clone(),
                 value: None,
                 shown: false,
+                form: None,
             })
             .collect();
         let own_numbers = node.notes.borrow();
@@ -416,11 +424,13 @@ impl Shape {
                         .cloned()
                 })
                 .flatten();
+            let in_form = fields.iter().any(|field| field.form.is_some());
             let shape_run = |object| ShapeRun {
                 look: look.clone(),
                 run: index as u32,
                 object,
                 revision: revision.clone(),
+                in_form,
             };
             // The code of a field is hidden, and with the codes shown its result.
             let in_field = fields
@@ -480,22 +490,31 @@ impl Shape {
                         builder.plain(units, RunContent::Hidden, shape_run(None))
                     };
                     match &**object {
-                        Object::FieldBegin(_) => {
+                        Object::FieldBegin(mark) => {
                             if codes && !removed && !in_field {
                                 builder.instead(1, "{", shape_run(None));
                             } else {
                                 hide(&mut builder);
                             }
+                            let form = mark.form().filter(|_| !codes);
                             fields.push(Field {
                                 open: OpenField::default(),
-                                value: None,
+                                // A list shows its item whatever its result is.
+                                value: form.as_ref().and_then(|form| match &form.kind {
+                                    FormKind::List(list) => Some(match list.shown() {
+                                        "" => EMPTY_LIST.to_owned(),
+                                        shown => shown.to_owned(),
+                                    }),
+                                    _ => None,
+                                }),
                                 shown: false,
+                                form,
                             });
                         }
                         Object::FieldSeparator => {
                             if let Some(field) = fields.last_mut() {
                                 field.open.result = true;
-                                if !codes {
+                                if !codes && field.form.is_none() {
                                     field.value =
                                         live.value(&FieldCode::parse(&field.open.code), &mut uses);
                                 }
@@ -504,6 +523,13 @@ impl Shape {
                         }
                         Object::FieldEnd => {
                             let field = fields.pop();
+                            let check =
+                                field
+                                    .as_ref()
+                                    .and_then(|field| match &field.form.as_ref()?.kind {
+                                        FormKind::Check(check) => Some(check.clone()),
+                                        _ => None,
+                                    });
                             let is_figure = !codes
                                 && field.as_ref().is_some_and(|field| {
                                     let name = field.open.code.trim_start().get(..2);
@@ -527,12 +553,16 @@ impl Shape {
                                     })
                                 });
                             let is_hidden = look.hidden && !options.hidden_text;
-                            let figure = (is_figure && outside && !removed && !is_hidden)
-                                .then(|| paragraph.figure_of(index))
-                                .flatten()
-                                .and_then(|parts| {
-                                    figure::lay_out(context, &parts, &look, &node.format)
-                                });
+                            let is_shown = outside && !removed && !is_hidden;
+                            let figure = match check {
+                                Some(check) => is_shown.then(|| figure::check_box(&check, &look)),
+                                None => (is_figure && is_shown)
+                                    .then(|| paragraph.figure_of(index))
+                                    .flatten()
+                                    .and_then(|parts| {
+                                        figure::lay_out(context, &parts, &look, &node.format)
+                                    }),
+                            };
                             match value {
                                 Some(value) => builder.instead(1, &value, shape_run(None)),
                                 _ if let Some((small, size)) = figure => {
@@ -730,6 +760,22 @@ impl Shape {
             return text;
         }
         text + length + inside.saturating_sub(count)
+    }
+
+    /// The offset of the character that is shown at an offset in the shown text.
+    pub fn character(&self, shown: usize) -> usize {
+        let index = self
+            .changes
+            .partition_point(|change| change.shown as usize <= shown);
+        let Some(change) = index.checked_sub(1).map(|index| self.changes[index]) else {
+            return shown;
+        };
+        let inside = shown - change.shown as usize;
+        let count = change.shown_length as usize;
+        if inside < count {
+            return change.text as usize;
+        }
+        (change.text + change.text_length) as usize + inside - count
     }
 
     /// The look of what is in front of an offset in the shown text, or of the paragraph mark.

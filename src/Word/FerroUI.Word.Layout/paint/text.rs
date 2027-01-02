@@ -30,6 +30,9 @@ pub(crate) struct LinesScene {
     changes: Rc<Vec<(f64, f64)>>,
 }
 
+/// The ground behind the fields of forms.
+const FORM_GROUND: Rgb = [0xD9; 3];
+
 /// A line under or through text, over one or more runs.
 #[derive(Clone, Copy, PartialEq)]
 struct Stroke {
@@ -297,6 +300,14 @@ impl Sheet<'_> {
     fn line(&self, scene: &mut Scene, shape: &Shape, line: &LineBox, ground: Ground) {
         let baseline = line.top + line.baseline;
         let runs: Vec<VisualRun<'_>> = shape.text.visual_runs(&line.line).collect();
+        let ground_of = |run: usize| {
+            let own = shape.look_at(run).ground;
+            own.or_else(|| {
+                let run = shape.runs.get(run);
+                let is_shaded = self.options.form_shading && run.is_some_and(|run| run.in_form);
+                is_shaded.then_some(FORM_GROUND)
+            })
+        };
         let (top, bottom) = self.text_span(line);
         // The grounds lie below all glyphs, which may reach over their run.
         let mut last: Option<(Area, Rgb)> = None;
@@ -306,7 +317,6 @@ impl Sheet<'_> {
         let trimmed =
             |run: &VisualRun<'_>| !ends && run.start >= content_end && *run.kind != ItemKind::Tab;
         for run in runs.iter().filter(|run| !trimmed(run)) {
-            let look = shape.look_at(run.run);
             let left = line.left + run.x;
             let area = Area {
                 left,
@@ -314,7 +324,7 @@ impl Sheet<'_> {
                 right: left + run.width,
                 bottom,
             };
-            match (&mut last, look.ground) {
+            match (&mut last, ground_of(run.run)) {
                 (Some((known, color)), Some(new))
                     if *color == new && (known.right - left).abs() < 0.05 =>
                 {
@@ -342,7 +352,7 @@ impl Sheet<'_> {
                 Some(revision) => revision.color,
                 None => look
                     .color
-                    .unwrap_or_else(|| ground.with(look.ground).readable()),
+                    .unwrap_or_else(|| ground.with(ground_of(run.run)).readable()),
             };
             let origin = (line.left, baseline);
             match run.kind {
