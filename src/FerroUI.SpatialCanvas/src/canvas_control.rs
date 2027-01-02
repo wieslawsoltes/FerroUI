@@ -31,8 +31,8 @@ use crate::visual_pool::{
 };
 use ferroui_base::input::gesture_recognizers::PinchGestureRecognizer;
 use ferroui_base::input::{
-    Cursor, IPointer, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs,
-    KeyModifiers, MouseButton, PointerCaptureLostEventArgs, PointerEventArgs,
+    Cursor, FocusChangedEventArgs, IPointer, InputElement, InputElementImpl, InputElementImplExt,
+    Key, KeyEventArgs, KeyModifiers, MouseButton, PointerCaptureLostEventArgs, PointerEventArgs,
     PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, StandardCursorType,
 };
 use ferroui_base::interactivity::InteractiveImpl;
@@ -609,7 +609,7 @@ fn draw_rulers(
             let clip = dc.push_clip(top_bar);
             let mut rdc = dc.scope(clip);
             let min_i = (vis.min_x() / minor_step).floor() as i64;
-            let max_i = ((vis.max_x() / minor_step).ceil() as i64).min(min_i + 600);
+            let max_i = ((vis.max_x() / minor_step).ceil() as i64).min(min_i.saturating_add(600));
             for i in min_i..=max_i {
                 let wx = i as f64 * minor_step;
                 let sx = ctrl.camera.world_to_screen(WorldPoint::new(wx, 0.0), viewport).x;
@@ -656,7 +656,7 @@ fn draw_rulers(
             let clip = dc.push_clip(left_bar);
             let mut rdc = dc.scope(clip);
             let min_i = (vis.min_y() / minor_step).floor() as i64;
-            let max_i = ((vis.max_y() / minor_step).ceil() as i64).min(min_i + 600);
+            let max_i = ((vis.max_y() / minor_step).ceil() as i64).min(min_i.saturating_add(600));
             for i in min_i..=max_i {
                 let wy = i as f64 * minor_step;
                 let sy = ctrl.camera.world_to_screen(WorldPoint::new(0.0, wy), viewport).y;
@@ -1776,6 +1776,14 @@ impl InputElementImpl for SpatialCanvas {
         this.last_modifiers.set(e.key_modifiers);
         if e.key == Key::Space {
             this.space_pressed.set(false);
+            let ptr = this.controller.borrow().last_pointer_screen;
+            this.refresh_idle_cursor(ptr);
+        }
+    }
+
+    fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
+        Self::parent_on_lost_focus(this, e);
+        if this.space_pressed.replace(false) {
             let ptr = this.controller.borrow().last_pointer_screen;
             this.refresh_idle_cursor(ptr);
         }

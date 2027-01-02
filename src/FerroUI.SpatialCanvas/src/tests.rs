@@ -2078,6 +2078,141 @@ mod ferroui_tests {
         window.close();
     }
 
+    #[test]
+    fn spatial_canvas_far_origin_shader_overflow_safety_and_focus_loss_reset() {
+        use ferroui_base::input::{
+            FocusChangedEventArgs, InputElement, InputElementImpl, Key, KeyEventArgs, KeyModifiers,
+            Pointer, PointerPointProperties, PointerPressedEventArgs, PointerType,
+        };
+        use ferroui_base::layout::ILayoutManager;
+        use ferroui_controls::Window;
+
+        let _app = UnitTestApplication::start(TestServices::styled_window());
+        register_types();
+
+        // 1. GpuShader far-from-origin wrapping: center=(1e9, -1e9) keeps origin_x/origin_y tiny & crisp!
+        let vp = ScreenSize::new(64.0, 64.0);
+        let pal = SpatialThemePalette::dark();
+        for style in [GridStyle::Lines, GridStyle::Isometric] {
+            let mut g = GridConfig::design_studio();
+            g.style = style;
+            g.base_spacing = 16.0;
+            g.subdivisions = 4;
+            g.show_origin_axes = true;
+            let metrics = g.compute_metrics(1.0, 1.0);
+            let (px, py) = if style == GridStyle::Isometric {
+                (
+                    2.0 * metrics.major_world_step,
+                    2.0 * metrics.major_world_step * 0.866_025_403_784_438_6,
+                )
+            } else {
+                (metrics.major_world_step, metrics.major_world_step)
+            };
+            let cam_far = SpatialCamera {
+                center: WorldPoint::new(15_625_000.0 * px + 3.0, -15_625_000.0 * py - 5.0),
+                zoom: 1.0,
+                ..SpatialCamera::default()
+            };
+            let eff_far = SpatialGridShaderEffect::from_camera(&cam_far, vp, 1.0, &g, &pal);
+            assert!(
+                eff_far.origin_x.abs() < 512.0 && eff_far.origin_y.abs() < 512.0,
+                "far-origin shader must wrap origin near viewport for {style:?}: ({}, {})",
+                eff_far.origin_x,
+                eff_far.origin_y
+            );
+            assert!(!eff_far.show_axes, "offscreen world axes should be disabled when wrapped");
+
+            // Compare rendered pixels against equivalent near-origin camera (without axes)!
+            let mut g_no_axes = g;
+            g_no_axes.show_origin_axes = false;
+            let cam_near = SpatialCamera {
+                center: WorldPoint::new(3.0, -5.0),
+                zoom: 1.0,
+                ..SpatialCamera::default()
+            };
+            let eff_near = SpatialGridShaderEffect::from_camera(&cam_near, vp, 1.0, &g_no_axes, &pal);
+            let mut px_far = [20u8, 22, 26, 255].repeat(64 * 64);
+            let mut px_near = px_far.clone();
+            assert!(eff_far.cpu_reference(&mut px_far, 64, 64, 1.0));
+            assert!(eff_near.cpu_reference(&mut px_near, 64, 64, 1.0));
+            assert_eq!(
+                px_far, px_near,
+                "wrapped far-origin {style:?} shader must match near-origin pixels exactly"
+            );
+        }
+
+        // 2. Extreme f64 world coordinates (1e18) must never overflow i64 in batch grid or rulers.
+        let extreme_cam = SpatialCamera {
+            center: WorldPoint::new(1e18, -1e18),
+            zoom: 1.0,
+            rotation: 0.3,
+            allow_rotation: true,
+            ..SpatialCamera::default()
+        };
+        for style in [GridStyle::Lines, GridStyle::Dots, GridStyle::Crosshairs] {
+            let mut g = GridConfig::design_studio();
+            g.style = style;
+            g.adaptive_subdivision = false;
+            let mut b = SpatialBatchBuilder::default();
+            b.encode_grid(&extreme_cam, ScreenSize::new(800.0, 600.0), 1.0, &g, &pal);
+            let _ = b.finish(Rect::new(0.0, 0.0, 800.0, 600.0));
+        }
+
+        let canvas = SpatialCanvas::new();
+        canvas.set_enable_camera_physics(false);
+        canvas.set_show_rulers(true);
+        canvas.set_center_x(1e18);
+        canvas.set_center_y(-1e18);
+        let window = Window::new();
+        window.set_width(800.0);
+        window.set_height(600.0);
+        window.set_content(Some(Control::boxed(canvas.clone())));
+        window.show();
+        window.layout_manager().execute_layout_pass();
+        let overlay_visual = canvas.visual_children().get(1);
+        {
+            let log = DrawingLog::new();
+            let mut mock = MockDrawingContextImpl::new(log.clone());
+            let mut core = PlatformDrawingContext::borrowed(&mut mock);
+            let mut dc = DrawingContext::new(&mut core);
+            overlay_visual.render(&mut dc);
+            assert!(!log.entries().is_empty());
+        }
+
+        // 3. Holding Space then losing focus resets space_pressed so left-click does NOT stay stuck panning.
+        canvas.set_center_x(0.0);
+        canvas.set_center_y(0.0);
+        let mut space_down = KeyEventArgs::new();
+        space_down.key = Key::Space;
+        <SpatialCanvas as InputElementImpl>::on_key_down(&canvas, &space_down);
+        assert!(space_down.handled());
+
+        let lost = FocusChangedEventArgs::new(InputElement::lost_focus_event());
+        <SpatialCanvas as InputElementImpl>::on_lost_focus(&canvas, &lost);
+
+        let pointer = Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true);
+        let press = PointerPressedEventArgs::new(
+            canvas.clone(),
+            pointer.clone(),
+            &window,
+            Point::new(100.0, 100.0),
+            1,
+            PointerPointProperties {
+                is_left_button_pressed: true,
+                ..PointerPointProperties::default()
+            },
+            KeyModifiers::empty(),
+            1,
+        );
+        <SpatialCanvas as InputElementImpl>::on_pointer_pressed(&canvas, &press);
+        assert!(
+            canvas.controller().borrow().active_marquee().is_some(),
+            "after losing focus, Space pan must be cleared so blank left-press starts marquee"
+        );
+        canvas.cancel_interaction();
+        window.close();
+    }
+
     #[cfg(feature = "view")]
     #[test]
     fn spatial_canvas_and_minimap_implement_ferroui_view_class() {

@@ -290,7 +290,33 @@ impl SpatialGridShaderEffect {
         palette: &SpatialThemePalette,
     ) -> Self {
         let metrics = grid.compute_metrics(camera.zoom, dpi_scale);
-        let origin = camera.world_to_screen(WorldPoint::ZERO, viewport);
+        let diag_world = viewport.width.hypot(viewport.height) / camera.zoom.max(1e-6);
+        let axes_offscreen = !grid.show_origin_axes
+            || (camera.center.x.abs() > diag_world + 16.0
+                && camera.center.y.abs() > diag_world + 16.0);
+        // Wrap the grid origin in `f64` by an exact integer multiple of the lattice period when
+        // both world origin axes are offscreen so GPU `f32` shaders never suffer precision jitter
+        // at far-from-origin coordinates (`1e8+`).
+        let (origin_world, show_axes) = if axes_offscreen && metrics.major_world_step > 0.0 {
+            let (px, py) = if grid.style == GridStyle::Isometric {
+                (
+                    2.0 * metrics.major_world_step,
+                    2.0 * metrics.major_world_step * 0.866_025_403_784_438_6,
+                )
+            } else {
+                (metrics.major_world_step, metrics.major_world_step)
+            };
+            (
+                WorldPoint::new(
+                    (camera.center.x / px).round() * px,
+                    (camera.center.y / py).round() * py,
+                ),
+                false,
+            )
+        } else {
+            (WorldPoint::ZERO, grid.show_origin_axes)
+        };
+        let origin = camera.world_to_screen(origin_world, viewport);
         let (sin_rot, cos_rot) = camera.rotation.sin_cos();
         let style = match grid.style {
             GridStyle::None => 0,
@@ -308,7 +334,7 @@ impl SpatialGridShaderEffect {
             subdivisions: grid.subdivisions.max(2) as i32,
             minor_alpha: metrics.minor_alpha,
             style,
-            show_axes: grid.show_origin_axes,
+            show_axes,
             minor_color: grid.minor_color.unwrap_or(palette.minor_grid).to_ferro_color(),
             major_color: grid.major_color.unwrap_or(palette.major_grid).to_ferro_color(),
             x_axis_color: grid.x_axis_color.unwrap_or(palette.x_axis).to_ferro_color(),

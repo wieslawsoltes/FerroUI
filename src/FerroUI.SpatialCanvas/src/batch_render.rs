@@ -570,7 +570,7 @@ impl SpatialBatchBuilder {
                         let mix1 = (visible_world.max_x() / mstep).ceil() as i64;
                         let miy0 = (visible_world.min_y() / mstep).floor() as i64;
                         let miy1 = (visible_world.max_y() / mstep).ceil() as i64;
-                        for ix in mix0..=mix1.min(mix0 + max_lines as i64) {
+                        for ix in mix0..=mix1.min(mix0.saturating_add(max_lines as i64)) {
                             if ix.rem_euclid(subdiv) == 0 {
                                 continue;
                             }
@@ -585,7 +585,7 @@ impl SpatialBatchBuilder {
                             );
                             self.push_screen_segment(p0.x, p0.y, p1.x, p1.y, hairline, minor_color);
                         }
-                        for iy in miy0..=miy1.min(miy0 + max_lines as i64) {
+                        for iy in miy0..=miy1.min(miy0.saturating_add(max_lines as i64)) {
                             if iy.rem_euclid(subdiv) == 0 {
                                 continue;
                             }
@@ -606,7 +606,7 @@ impl SpatialBatchBuilder {
                     let ix1 = (visible_world.max_x() / step).ceil() as i64;
                     let iy0 = (visible_world.min_y() / step).floor() as i64;
                     let iy1 = (visible_world.max_y() / step).ceil() as i64;
-                    for ix in ix0..=ix1.min(ix0 + max_lines as i64) {
+                    for ix in ix0..=ix1.min(ix0.saturating_add(max_lines as i64)) {
                         let wx = ix as f64 * step;
                         let p0 = camera
                             .world_to_screen(WorldPoint::new(wx, visible_world.min_y()), viewport);
@@ -614,7 +614,7 @@ impl SpatialBatchBuilder {
                             .world_to_screen(WorldPoint::new(wx, visible_world.max_y()), viewport);
                         self.push_screen_segment(p0.x, p0.y, p1.x, p1.y, hairline, major_color);
                     }
-                    for iy in iy0..=iy1.min(iy0 + max_lines as i64) {
+                    for iy in iy0..=iy1.min(iy0.saturating_add(max_lines as i64)) {
                         let wy = iy as f64 * step;
                         let p0 = camera
                             .world_to_screen(WorldPoint::new(visible_world.min_x(), wy), viewport);
@@ -641,14 +641,16 @@ impl SpatialBatchBuilder {
                 let iy1 = (visible_world.max_y() / step).ceil() as i64;
 
                 // Cap dot budget for ultra-large viewports to preserve 120fps.
-                let cols = (ix1 - ix0 + 1).max(0) as usize;
-                let rows = (iy1 - iy0 + 1).max(0) as usize;
+                let cols = ix1.saturating_sub(ix0).saturating_add(1).max(0) as usize;
+                let rows = iy1.saturating_sub(iy0).saturating_add(1).max(0) as usize;
                 let use_major_only = cols.saturating_mul(rows) > 4096;
                 let eff_step = if use_major_only { major_step } else { step };
                 let x0 = (visible_world.min_x() / eff_step).floor() as i64;
-                let x1 = (visible_world.max_x() / eff_step).ceil() as i64;
+                let x1 = ((visible_world.max_x() / eff_step).ceil() as i64)
+                    .min(x0.saturating_add(128));
                 let y0 = (visible_world.min_y() / eff_step).floor() as i64;
-                let y1 = (visible_world.max_y() / eff_step).ceil() as i64;
+                let y1 = ((visible_world.max_y() / eff_step).ceil() as i64)
+                    .min(y0.saturating_add(128));
 
                 for iy in y0..=y1 {
                     let wy = iy as f64 * eff_step;
