@@ -14,17 +14,61 @@ use ferroui_rendering_contracts::media::{
     FillRule, FontStretch, FontStyle, FontWeight, GeometryCombineMode, GlyphTypeface, SweepDirection,
 };
 use ferroui_rendering_contracts::{IGeometryImpl, IGlyphRunImpl, SharedBitmapImpl};
+use std::cell::RefCell;
 use std::io::Cursor;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+
+static BITMAP_MUTATION_EPOCH: AtomicU64 = AtomicU64::new(1);
+
+#[inline]
+pub fn bitmap_mutation_epoch() -> u64 {
+    BITMAP_MUTATION_EPOCH.load(Ordering::Relaxed)
+}
 
 pub struct HostRenderer {
     pub renderer: Renderer,
     pub active_backend: u32,
 }
 
-pub struct HostBitmap {
+pub struct HostBitmapData {
     pub bitmap: Arc<SharedBitmapImpl>,
+    pub width: u32,
+    pub height: u32,
+    /// Optional straight RGBA8 shadow buffer populated on sub-rect updates so partial uploads
+    /// stay exact across all backends without destroying/recreating the external bitmap handle.
+    pub rgba_shadow: Option<Vec<u8>>,
+}
+
+#[derive(Clone)]
+pub struct HostBitmap {
+    pub data: Rc<RefCell<HostBitmapData>>,
+}
+
+impl HostBitmap {
+    #[inline]
+    pub fn from_shared(bitmap: Arc<SharedBitmapImpl>, rgba_shadow: Option<Vec<u8>>) -> Self {
+        let sz = bitmap.pixel_size();
+        Self {
+            data: Rc::new(RefCell::new(HostBitmapData {
+                bitmap,
+                width: sz.width.max(0) as u32,
+                height: sz.height.max(0) as u32,
+                rgba_shadow,
+            })),
+        }
+    }
+
+    #[inline]
+    pub fn shared_bitmap(&self) -> Arc<SharedBitmapImpl> {
+        Arc::clone(&self.data.borrow().bitmap)
+    }
+
+    #[inline]
+    pub fn pixel_size(&self) -> PixelSize {
+        self.data.borrow().bitmap.pixel_size()
+    }
 }
 
 pub struct HostGeometry {
@@ -507,7 +551,106 @@ impl HostRenderer {
             return Err(FERRO_HOST_ERR_INVALID_ARG);
         }
         let bitmap = self.load_rgba_bitmap(width, height, effective_stride as u32, rgba);
-        Ok(HostBitmap { bitmap })
+        // Keep a tight RGBA8 shadow copy only when bitmap is moderate size (<= 16 MiB) so
+        // subsequent sub-rect `bitmap_update_rgba` calls can patch in-place without readback.
+        let tight_bytes = min_row.saturating_mul(height as usize);
+        let shadow = if tight_bytes <= 16 * 1024 * 1024 {
+            let mut buf = vec![0u8; tight_bytes];
+            if effective_stride == min_row {
+                buf.copy_from_slice(&rgba[..tight_bytes]);
+            } else {
+                for row in 0..(height as usize) {
+                    let src = &rgba[row * effective_stride..row * effective_stride + min_row];
+                    buf[row * min_row..(row + 1) * min_row].copy_from_slice(src);
+                }
+            }
+            Some(buf)
+        } else {
+            None
+        };
+        Ok(HostBitmap::from_shared(bitmap, shadow))
+    }
+
+    /// Updates pixels of an existing `HostBitmap` in place (full image or sub-rectangle) without
+    /// destroying/recreating its handle. All retained `DrawCmd::Bitmap` commands referencing the
+    /// handle automatically observe the updated pixels on the next render frame.
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_bitmap_rgba(
+        &self,
+        target: &HostBitmap,
+        x: u32,
+        y: u32,
+        width: u32,
+        height: u32,
+        stride: u32,
+        rgba: &[u8],
+    ) -> FerroHostStatus {
+        if width == 0 || height == 0 {
+            set_last_error("bitmap update width and height must be > 0");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        let min_row = (width as usize).saturating_mul(4);
+        let effective_stride = if stride == 0 { min_row } else { stride as usize };
+        if effective_stride < min_row {
+            set_last_error("bitmap update stride smaller than width * 4");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        let needed = effective_stride.saturating_mul(height as usize);
+        if rgba.len() < needed {
+            set_last_error("bitmap update RGBA buffer smaller than stride * height");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+
+        let mut data = target.data.borrow_mut();
+        let is_full_replace = x == 0 && y == 0 && width == data.width && height == data.height;
+        if is_full_replace {
+            let new_bmp = self.load_rgba_bitmap(width, height, effective_stride as u32, rgba);
+            data.bitmap = new_bmp;
+            if let Some(ref mut shadow) = data.rgba_shadow {
+                let tight_bytes = min_row.saturating_mul(height as usize);
+                if shadow.len() == tight_bytes {
+                    if effective_stride == min_row {
+                        shadow.copy_from_slice(&rgba[..tight_bytes]);
+                    } else {
+                        for row in 0..(height as usize) {
+                            let src = &rgba[row * effective_stride..row * effective_stride + min_row];
+                            shadow[row * min_row..(row + 1) * min_row].copy_from_slice(src);
+                        }
+                    }
+                }
+            }
+            BITMAP_MUTATION_EPOCH.fetch_add(1, Ordering::Relaxed);
+            return FERRO_HOST_OK;
+        }
+
+        // Sub-rectangle patch: validate bounds and patch RGBA shadow, then re-upload cleanly.
+        if x.saturating_add(width) > data.width || y.saturating_add(height) > data.height {
+            set_last_error("bitmap sub-rect update exceeds bitmap bounds");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        let data_w = data.width;
+        let data_h = data.height;
+        let full_w = data_w as usize;
+        let full_h = data_h as usize;
+        let full_stride = full_w.saturating_mul(4);
+        let Some(ref mut shadow) = data.rgba_shadow else {
+            set_last_error("sub-rect bitmap update requires an RGBA-backed bitmap");
+            return FERRO_HOST_ERR_UNSUPPORTED;
+        };
+        if shadow.len() < full_stride.saturating_mul(full_h) {
+            set_last_error("bitmap shadow buffer size mismatch");
+            return FERRO_HOST_ERR_BACKEND_ERROR;
+        }
+        let x_bytes = (x as usize).saturating_mul(4);
+        for row in 0..(height as usize) {
+            let src = &rgba[row * effective_stride..row * effective_stride + min_row];
+            let dst_off = ((y as usize) + row) * full_stride + x_bytes;
+            shadow[dst_off..dst_off + min_row].copy_from_slice(src);
+        }
+        let new_bmp = self.load_rgba_bitmap(data_w, data_h, full_stride as u32, shadow);
+        data.bitmap = new_bmp;
+        BITMAP_MUTATION_EPOCH.fetch_add(1, Ordering::Relaxed);
+        FERRO_HOST_OK
     }
 
     pub fn decode_bitmap(&self, encoded: &[u8]) -> Result<HostBitmap, FerroHostStatus> {
@@ -524,7 +667,7 @@ impl HostRenderer {
                 set_last_error(format!("bitmap decode failed: {err}"));
                 FERRO_HOST_ERR_BACKEND_ERROR
             })?;
-        Ok(HostBitmap { bitmap })
+        Ok(HostBitmap::from_shared(bitmap, None))
     }
 
     pub fn create_path_geometry(

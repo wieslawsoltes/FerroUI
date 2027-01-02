@@ -67082,6 +67082,13 @@
       "file": "src/FerroUI.Base/rendering/composition/compositing_renderer.rs",
       "law": "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_kept_keeps_what_is_in_it",
       "pattern": "if !visual\\.is_drawn\\(\\) \\{\\s*if visual\\.is_deferred_offscreen\\(\\) \\{"
+    },
+    {
+      "id": "src.ferro_ui_host_capi.store_display_list_contract",
+      "file": "src/FerroUI.Host.CApi/src/store.rs",
+      "pattern": "pub fn display_list\\(&self, h: FerroHostHandle\\)",
+      "law": "FerroLean.Src.FerroUIHostCApi.ModuleFiles.store_module_contract",
+      "description": "HostStore generational handle lookup for immutable v1.4 HostDisplayList handles."
     }
   ]
 }

@@ -85,6 +85,10 @@ enum {
 #define FERRO_HOST_CAP_ASYNC_DIALOGS       (1ULL << 24)
 #define FERRO_HOST_CAP_DRAG_DROP           (1ULL << 25)
 #define FERRO_HOST_CAP_RAW_SURFACE_REBIND  (1ULL << 26)
+#define FERRO_HOST_CAP_BITMAP_UPDATE       (1ULL << 27)
+#define FERRO_HOST_CAP_DISPLAY_LISTS       (1ULL << 28)
+#define FERRO_HOST_CAP_INLINE_PATH_BATCH   (1ULL << 29)
+#define FERRO_HOST_CAP_SCROLL_BLIT         (1ULL << 30)
 
 /* ============================================================================
  * 2. Backend & Windowing Enums
@@ -346,6 +350,10 @@ typedef enum FerroHostSceneOp {
     FERRO_HOST_OP_VISUAL_SET_DROP_SHADOW      = 0x12, /* u32 visual_id, f32 dx, dy, blur, u32 rgba8 */
     FERRO_HOST_OP_TARGET_SET_CLEAR_COLOR      = 0x13, /* u32 rgba8 */
     FERRO_HOST_OP_VISUAL_SET_CLIP_GEOMETRY    = 0x14, /* u32 visual_id, u64 geom_handle (0 clears) */
+    FERRO_HOST_OP_VISUAL_UPDATE_BATCH         = 0x15, /* u32 visual_id, u32 field_mask, ...present fields in bit order */
+    FERRO_HOST_OP_VISUAL_SET_CHILDREN         = 0x17, /* u32 parent_id, u32 count, [u32 child_id, i32 z_index]... */
+    FERRO_HOST_OP_VISUAL_SET_DISPLAY_LIST     = 0x18, /* u32 visual_id, u64 display_list_handle (0 clears) */
+    FERRO_HOST_OP_VISUAL_SCROLL_OFFSET        = 0x19, /* u32 visual_id, f32 dx, dy, clip_x, clip_y, clip_w, clip_h */
 
     /* Immediate / draw-list 2D ops (0x30..0x5F) */
     FERRO_HOST_OP_DRAW_CLEAR                  = 0x30, /* u32 rgba8 */
@@ -372,6 +380,8 @@ typedef enum FerroHostSceneOp {
     FERRO_HOST_OP_PUSH_OPACITY_MASK_BITMAP    = 0x47, /* u64 bmp_handle, f32 x,y,w,h, opacity */
     FERRO_HOST_OP_DRAW_POSITIONED_GLYPHS      = 0x5B, /* u64 font, f32 size, bx, by, u32 rgba8, count, flags, u16 ids[], [pad2], [f32 adv[]], [f32 off_xy[]] */
     FERRO_HOST_OP_DRAW_POLYLINE               = 0x5C, /* u32 rgba8, f32 width, u32 cap_join_closed_flags, u32 point_count, f32 xy[point_count*2] */
+    FERRO_HOST_OP_DRAW_PATH_INLINE            = 0x5D, /* u32 fill_rgba8, stroke_rgba8, f32 stroke_w, u32 flags, f32 miter, u32 verb_cnt, coord_cnt, u8 verbs[pad4], f32 coords[] */
+    FERRO_HOST_OP_DRAW_DISPLAY_LIST           = 0x5E, /* u64 display_list_handle, f32 tx, ty, opacity */
 
     /* Frame commit op (0x70) */
     FERRO_HOST_OP_COMMIT_AND_RENDER           = 0x70, /* f64 timestamp_sec */
@@ -925,6 +935,23 @@ typedef struct FerroHostApi {
         uint8_t* out_buf,
         uint32_t cap,
         uint32_t* out_len);
+
+    /* 75..76: Additive In-Place Bitmap Update & Retained DisplayList Extensions (v1.4) */
+    FerroHostStatus (*bitmap_update_rgba)(
+        FerroHostHandle renderer,
+        FerroHostHandle bitmap,
+        uint32_t x,
+        uint32_t y,
+        uint32_t width,
+        uint32_t height,
+        uint32_t stride_bytes,
+        const uint8_t* rgba,
+        uint32_t rgba_len);
+    FerroHostStatus (*display_list_create_from_ring)(
+        FerroHostHandle compositor,
+        const uint8_t* ring_ptr,
+        uint32_t ring_bytes,
+        FerroHostHandle* out_display_list);
 } FerroHostApi;
 
 /* ============================================================================
@@ -1218,6 +1245,22 @@ FerroHostStatus ferro_host_async_result_read(
     uint8_t* out_buf,
     uint32_t cap,
     uint32_t* out_len);
+
+FerroHostStatus ferro_host_bitmap_update_rgba(
+    FerroHostHandle renderer,
+    FerroHostHandle bitmap,
+    uint32_t x,
+    uint32_t y,
+    uint32_t width,
+    uint32_t height,
+    uint32_t stride_bytes,
+    const uint8_t* rgba,
+    uint32_t rgba_len);
+FerroHostStatus ferro_host_display_list_create_from_ring(
+    FerroHostHandle compositor,
+    const uint8_t* ring_ptr,
+    uint32_t ring_bytes,
+    FerroHostHandle* out_display_list);
 
 #ifdef __cplusplus
 }
