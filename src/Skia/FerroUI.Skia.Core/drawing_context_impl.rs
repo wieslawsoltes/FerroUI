@@ -8,7 +8,6 @@ use crate::helpers::drawing_context_helper;
 use crate::i_drawable_bitmap_impl::try_get_drawable_bitmap;
 use crate::i_skia_api_lease_feature::{ISkiaApiLease, ISkiaApiLeaseFeature, ISkiaPlatformGraphicsApiLease};
 use crate::sk_paint_cache::SkPaintCache;
-use crate::skia_options::SkiaOptions;
 use crate::skia_platform::SkiaPlatform;
 use crate::skia_region_impl::SkiaRegionImpl;
 use crate::skia_sharp_extensions::{
@@ -33,7 +32,7 @@ use ferroui_rendering_contracts::platform::{
 use ferroui_rendering_contracts::rendering::utilities::TileBrushCalculator;
 use ferroui_rendering_contracts::RelativeUnit;
 use ferroui_rendering_contracts::utilities::MathUtilities;
-use ferroui_rendering_contracts::{FerroLocator, LocatorExtensions, Matrix, PixelSize, Point, Rect, RoundedRect, Vector};
+use ferroui_rendering_contracts::{Matrix, PixelSize, Point, Rect, RoundedRect, Vector};
 use skia_safe as sk;
 use skia_safe::canvas::SaveLayerRec;
 use std::any::{Any, TypeId};
@@ -692,15 +691,24 @@ impl DrawingContextImpl {
     /// # Panics
     /// Panics when the create info holds neither a canvas nor a surface.
     pub fn new(create_info: CreateInfo, disposables: Vec<Box<dyn FnOnce()>>) -> Self {
-        Self::with_frame_end(create_info, disposables, None)
+        Self::with_frame_end_and_opacity_save_layer(create_info, disposables, None, None)
     }
 
-    /// [`new`](Self::new) for a frame, which the context ends with `frame_end` (before the disposables) when it
-    /// is disposed.
-    pub(crate) fn with_frame_end(
+    /// Creates a new drawing context with an explicit `use_opacity_save_layer`
+    /// setting from [`SkiaOptions`](crate::SkiaOptions) without consulting `FerroLocator`.
+    pub fn with_use_opacity_save_layer(
+        create_info: CreateInfo,
+        disposables: Vec<Box<dyn FnOnce()>>,
+        use_opacity_save_layer: bool,
+    ) -> Self {
+        Self::with_frame_end_and_opacity_save_layer(create_info, disposables, None, Some(use_opacity_save_layer))
+    }
+
+    pub(crate) fn with_frame_end_and_opacity_save_layer(
         create_info: CreateInfo,
         disposables: Vec<Box<dyn FnOnce()>>,
         frame_end: Option<FrameEnd>,
+        use_opacity_save_layer: Option<bool>,
     ) -> Self {
         let canvas = match (create_info.canvas, &create_info.surface) {
             (Some(canvas), _) => canvas,
@@ -715,13 +723,10 @@ impl DrawingContextImpl {
             None
         };
 
-        // The options registered on this thread, else the ones the backend
-        // was initialized with (the render thread has no services).
-        let use_opacity_save_layer = FerroLocator::current()
-            .get_service::<SkiaOptions>()
-            .map(|options| *options)
-            .or_else(SkiaPlatform::options)
-            .is_some_and(|options| options.use_opacity_save_layer);
+        // Explicit setting from SkiaOptions -> PlatformRenderInterface -> RenderTarget,
+        // else the process-wide options the backend was initialized with (zero FerroLocator read).
+        let use_opacity_save_layer = use_opacity_save_layer
+            .unwrap_or_else(|| SkiaPlatform::options().is_some_and(|options| options.use_opacity_save_layer));
 
         // The Skia images of effect images whose last handle was dropped
         // (#455, E6) go with this frame, and their textures with its flush.
@@ -2022,7 +2027,7 @@ impl DrawingContextImpl {
             use_scaled_drawing,
         };
 
-        SurfaceRenderTarget::new(create_info)
+        SurfaceRenderTarget::new(create_info).with_use_opacity_save_layer(self.use_opacity_save_layer)
     }
 
     fn geometry_impl(geometry: &dyn IGeometryImpl) -> &dyn GeometryImpl {
