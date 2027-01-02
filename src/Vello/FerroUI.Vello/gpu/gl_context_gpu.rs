@@ -151,12 +151,26 @@ impl IVelloGpu for VelloGlGpu {
         surfaces: &[Arc<dyn IPlatformRenderSurface>],
         rendering_modes: &[VelloRenderingMode],
     ) -> Option<Rc<dyn IRenderTarget>> {
+        self.try_create_render_target_with_opacity_save_layer(surfaces, rendering_modes, None)
+    }
+
+    fn try_create_render_target_with_opacity_save_layer(
+        self: Rc<Self>,
+        surfaces: &[Arc<dyn IPlatformRenderSurface>],
+        rendering_modes: &[VelloRenderingMode],
+        use_opacity_save_layer: Option<bool>,
+    ) -> Option<Rc<dyn IRenderTarget>> {
         // A window drawn in the CPU mode is presented by `gl_window.rs`.
         if window_rendering_mode(&self.device, rendering_modes) == VelloRenderingMode::Cpu {
             return None;
         }
         let target = gl_render_target(&self.gl_context, surfaces)?;
-        Some(Rc::new(VelloGlGpuRenderTarget::new(self, target, rendering_modes.to_vec())))
+        Some(Rc::new(VelloGlGpuRenderTarget::new_with_opacity_save_layer(
+            self,
+            target,
+            rendering_modes.to_vec(),
+            use_opacity_save_layer,
+        )))
     }
 
     fn is_ready_to_create_render_target(&self, surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> bool {
@@ -182,12 +196,14 @@ pub struct VelloGlGpuRenderTarget {
 }
 
 impl VelloGlGpuRenderTarget {
-    fn new(
+    fn new_with_opacity_save_layer(
         gpu: Rc<VelloGlGpu>,
         target: Rc<dyn IGlPlatformSurfaceRenderTarget>,
         rendering_modes: Vec<VelloRenderingMode>,
+        use_opacity_save_layer: Option<bool>,
     ) -> Self {
-        let frames = WindowFrames::new(gpu.device.clone(), rendering_modes);
+        let frames = WindowFrames::new(gpu.device.clone(), rendering_modes)
+            .with_use_opacity_save_layer(use_opacity_save_layer);
         Self { gpu, target: RefCell::new(Some(target)), frames, read_framebuffer: Rc::new(Cell::new(0)) }
     }
 }

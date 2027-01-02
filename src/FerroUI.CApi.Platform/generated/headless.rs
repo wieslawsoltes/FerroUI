@@ -91,6 +91,62 @@ pub unsafe extern "C" fn ferro_headless_windowing_platform_render_loop(this: Fer
     })
 }
 
+/// Calls `ferroui_headless::HeadlessWindowingPlatform::clipboard` (generated; see `include/ferroui_headless.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_windowing_platform_clipboard(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless::HeadlessWindowingPlatform, _>(this, |receiver| {
+            let result = ::ferroui_headless::HeadlessWindowingPlatform::clipboard(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::platform::IClipboard>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowingPlatform::cursor_factory` (generated; see `include/ferroui_headless.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_windowing_platform_cursor_factory(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless::HeadlessWindowingPlatform, _>(this, |receiver| {
+            let result = ::ferroui_headless::HeadlessWindowingPlatform::cursor_factory(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::ICursorFactory>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowingPlatform::platform_settings` (generated; see `include/ferroui_headless.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_windowing_platform_platform_settings(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless::HeadlessWindowingPlatform, _>(this, |receiver| {
+            let result = ::ferroui_headless::HeadlessWindowingPlatform::platform_settings(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformSettings>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowingPlatform::icon_loader` (generated; see `include/ferroui_headless.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_windowing_platform_icon_loader(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless::HeadlessWindowingPlatform, _>(this, |receiver| {
+            let result = ::ferroui_headless::HeadlessWindowingPlatform::icon_loader(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformIconLoader>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_headless::HeadlessWindowingPlatform::force_render_timer_tick` (generated; see `include/ferroui_headless.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_headless_windowing_platform_force_render_timer_tick(this: FerroHandle, count: i32) -> FerroStatus {

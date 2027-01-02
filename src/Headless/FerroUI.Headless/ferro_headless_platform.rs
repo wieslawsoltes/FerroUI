@@ -118,6 +118,10 @@ pub struct HeadlessWindowingPlatform {
     options: SharedHeadlessOptions,
     render_loop: Arc<dyn IRenderLoop>,
     render_timer: Option<Arc<HeadlessRenderTimer>>,
+    clipboard: Rc<dyn IClipboard>,
+    cursor_factory: Rc<dyn ICursorFactory>,
+    platform_settings: Rc<dyn IPlatformSettings>,
+    icon_loader: Rc<dyn IPlatformIconLoader>,
 }
 
 impl HeadlessWindowingPlatform {
@@ -146,10 +150,19 @@ impl HeadlessWindowingPlatform {
             }
         };
         let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
+        let clipboard_impl: Rc<dyn IClipboardImpl> = Rc::new(HeadlessClipboardImplStub::default());
+        let clipboard: Rc<dyn IClipboard> = Clipboard::new(clipboard_impl);
+        let cursor_factory: Rc<dyn ICursorFactory> = Rc::new(HeadlessCursorFactoryStub::default());
+        let platform_settings: Rc<dyn IPlatformSettings> = Rc::new(DefaultPlatformSettings::default());
+        let icon_loader: Rc<dyn IPlatformIconLoader> = Rc::new(HeadlessIconLoaderStub::default());
         Rc::new(Self {
             options: shared,
             render_loop,
             render_timer: headless_render_timer,
+            clipboard,
+            cursor_factory,
+            platform_settings,
+            icon_loader,
         })
     }
 
@@ -166,6 +179,26 @@ impl HeadlessWindowingPlatform {
     /// Returns the render loop driven by this platform's timer.
     pub fn render_loop(&self) -> Arc<dyn IRenderLoop> {
         self.render_loop.clone()
+    }
+
+    /// Returns the clipboard owned by this headless platform instance.
+    pub fn clipboard(&self) -> Rc<dyn IClipboard> {
+        self.clipboard.clone()
+    }
+
+    /// Returns the cursor factory owned by this headless platform instance.
+    pub fn cursor_factory(&self) -> Rc<dyn ICursorFactory> {
+        self.cursor_factory.clone()
+    }
+
+    /// Returns the platform settings owned by this headless platform instance.
+    pub fn platform_settings(&self) -> Rc<dyn IPlatformSettings> {
+        self.platform_settings.clone()
+    }
+
+    /// Returns the icon loader owned by this headless platform instance.
+    pub fn icon_loader(&self) -> Rc<dyn IPlatformIconLoader> {
+        self.icon_loader.clone()
     }
 
     /// Forces `count` UI-thread render timer ticks when `should_render_on_ui_thread` is true.
@@ -341,11 +374,18 @@ impl FerroHeadlessPlatform {
         HEADLESS_RENDER_TIMER.with(|slot| *slot.borrow_mut() = headless_render_timer.clone());
 
         let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
+        let cursor_factory: Rc<dyn ICursorFactory> = Rc::new(HeadlessCursorFactoryStub::default());
+        let platform_settings: Rc<dyn IPlatformSettings> = Rc::new(DefaultPlatformSettings::default());
+        let icon_loader: Rc<dyn IPlatformIconLoader> = Rc::new(HeadlessIconLoaderStub::default());
         OPTIONS.with(|slot| *slot.borrow_mut() = Some(options.clone()));
         let platform = Rc::new(HeadlessWindowingPlatform {
             options: options.clone(),
             render_loop: render_loop.clone(),
             render_timer: headless_render_timer,
+            clipboard: clipboard.clone(),
+            cursor_factory: cursor_factory.clone(),
+            platform_settings: platform_settings.clone(),
+            icon_loader: icon_loader.clone(),
         });
         let windowing_platform: Rc<dyn IWindowingPlatform> = platform.clone();
 
@@ -356,11 +396,11 @@ impl FerroHeadlessPlatform {
             .bind::<dyn IClipboard>()
             .to_constant(clipboard)
             .bind::<dyn ICursorFactory>()
-            .to_singleton::<HeadlessCursorFactoryStub>(|instance| instance)
+            .to_constant(cursor_factory)
             .bind::<dyn IPlatformSettings>()
-            .to_singleton::<DefaultPlatformSettings>(|instance| instance)
+            .to_constant(platform_settings)
             .bind::<dyn IPlatformIconLoader>()
-            .to_singleton::<HeadlessIconLoaderStub>(|instance| instance)
+            .to_constant(icon_loader)
             .bind::<Arc<dyn IRenderLoop>>()
             .to_constant(Rc::new(render_loop))
             .bind::<dyn IWindowingPlatform>()
@@ -515,12 +555,15 @@ mod vulkan_tests {
             require_headless_surface: false,
         };
         let opts = FerroHeadlessPlatformOptions::default();
-        FerroHeadlessPlatform::initialize_standalone_vulkan(&SharedHeadlessOptions::new(opts), vulkan_options);
+        let (platform, graphics) = FerroHeadlessPlatform::initialize_standalone_vulkan(
+            &SharedHeadlessOptions::new(opts),
+            vulkan_options,
+        );
 
+        assert!(graphics.is_some());
         assert!(FerroHeadlessPlatform::vulkan_graphics().is_some());
         assert!(FerroLocator::current().get_service::<Arc<dyn IPlatformGraphics>>().is_some());
 
-        let platform = FerroLocator::current().get_required_service::<dyn IWindowingPlatform>();
         let window = platform.create_window();
         let surfaces = window.surfaces();
         assert_eq!(surfaces.len(), 2, "Vulkan surface + raster fallback surface");

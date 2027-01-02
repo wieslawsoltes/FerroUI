@@ -203,7 +203,7 @@ impl<T: 'static> ActiveEventLoop<T> {
     pub fn create_window(&self, builder: WindowBuilder) -> Result<Window> {
         let channel = Arc::clone(&self.proxy_channel);
         let wake = Rc::new(move || channel.wake());
-        builder.build(&*self.backend.platform, self.window_events.clone(), wake)
+        builder.build(&*self.backend.platform, self.backend.services.clone(), self.window_events.clone(), wake)
     }
 
     /// Creates a thread-safe [`EventLoopProxy`] that can wake this event loop from any thread.

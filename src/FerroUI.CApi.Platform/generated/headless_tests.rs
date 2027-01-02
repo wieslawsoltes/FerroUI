@@ -23,6 +23,10 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_headless_windowing_platform_create_headless_window(0, std::ptr::null_mut()) } < 0, "ferro_headless_windowing_platform_create_headless_window");
     assert!(unsafe { ferro_headless_windowing_platform_options(0, std::ptr::null_mut()) } < 0, "ferro_headless_windowing_platform_options");
     assert!(unsafe { ferro_headless_windowing_platform_render_loop(0, std::ptr::null_mut()) } < 0, "ferro_headless_windowing_platform_render_loop");
+    assert!(unsafe { ferro_headless_windowing_platform_clipboard(0, std::ptr::null_mut()) } < 0, "ferro_headless_windowing_platform_clipboard");
+    assert!(unsafe { ferro_headless_windowing_platform_cursor_factory(0, std::ptr::null_mut()) } < 0, "ferro_headless_windowing_platform_cursor_factory");
+    assert!(unsafe { ferro_headless_windowing_platform_platform_settings(0, std::ptr::null_mut()) } < 0, "ferro_headless_windowing_platform_platform_settings");
+    assert!(unsafe { ferro_headless_windowing_platform_icon_loader(0, std::ptr::null_mut()) } < 0, "ferro_headless_windowing_platform_icon_loader");
     assert!(ferro_headless_windowing_platform_force_render_timer_tick(0, 0) < 0, "ferro_headless_windowing_platform_force_render_timer_tick");
     assert!(unsafe { ferro_ferro_headless_platform_new(0, std::ptr::null_mut()) } < 0, "ferro_ferro_headless_platform_new");
     assert!(unsafe { ferro_ferro_headless_platform_options(std::ptr::null_mut()) } < 0, "ferro_ferro_headless_platform_options");
