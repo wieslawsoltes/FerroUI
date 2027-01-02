@@ -8,7 +8,7 @@ use ferroui_word_model::edit::PageNumberPlace;
 use ferroui_word_model::{Path, Position, StoryId, TextRange};
 
 /// Three pages with a word in each paragraph, and the caret in the last one.
-fn pages() -> Stage {
+pub(super) fn pages() -> Stage {
     let stage = stage();
     stage.session.edit(|editor| {
         for index in 0..120 {
@@ -28,7 +28,7 @@ fn pages() -> Stage {
 }
 
 impl Stage {
-    fn show(&self) {
+    pub(super) fn show(&self) {
         settle();
         let _ = self.window.capture_rendered_frame();
         settle();

@@ -322,6 +322,37 @@ section. `WordSession::pdf` writes a PDF document with text that can be searched
   an edit, so that only one of them is made again.
 - Text is shaped once for each run and kept for as long as the run is the same.
 
+`examples/measure_editor.rs` measures all of it with a document that it writes itself (the number of
+pages is given) or with a file, and writes a report with the frame times over time:
+
+```bash
+cargo run --release -p ferroui-controls-word --example measure_editor -- 300 report.md
+```
+
+These are the times of a document of 258 pages with headings, formatted text and tables, on a virtual
+machine with four cores at 2.1 GHz. The time of the editor for a frame is all that happens on the
+thread of the user interface: the input, the change, the layout and what is recorded.
+
+| Step | ms |
+| --- | ---: |
+| Read the file | 12 |
+| Lay out the first page | 11 |
+| Show the document in a window | 18 |
+| Lay out all pages | 114 |
+| Write the file | 20 |
+| Make all text italic, with its layout | 186 |
+
+| The editor for a frame, in ms | p50 | p95 | p99 | max | over time |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Scroll with the wheel | 0.24 | 0.70 | 1.09 | 2.37 | `▅▅▅▅▅▅▅█▅▅▅▅▅▅▅▅▅▄▄▅▅▅▅▅` |
+| Scroll by pages | 0.73 | 0.95 | 1.14 | 1.89 | `▇▆█▅▅▅██▇▇▇▇██▇██▇█▇▆▇▇▆` |
+| Type on the first page | 0.58 | 0.67 | 0.85 | 9.99 | `▅▅▅▄▅▅▅▅▅█▅▅▅▅▅▅▅▅▅▅▅▅▅█` |
+| Type in the middle | 0.63 | 0.71 | 0.83 | 4.30 | `▅▅▆▆▆▆▇▇▇█▆▆▆▆▆▆▆▆▆▆▆▆▆█` |
+| Select with the keys | 0.33 | 0.50 | 0.98 | 1.05 | `▄▄▆▇▇█▆▆█▇▆▆▇▇▅▆▇▇▆▆▇█▆▆` |
+
+The highest frame of typing is the one in which a line moves to the next page and the pages after it
+are laid out until one of them begins where it did before.
+
 ## What is not there yet
 
 Macros are kept and not run. The add-ins of Word, sending a merge as e-mails and documents in the
