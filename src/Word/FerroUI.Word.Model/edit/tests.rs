@@ -2050,3 +2050,101 @@ fn hidden_text_goes_with_its_heading() {
     assert!(editor.set_outline(Some(4)));
     assert_eq!(editor.headings()[0].level, 4);
 }
+
+/// The rows of a table: the text of each cell, its width in the grid, and `^` for a lower part of
+/// a merged one.
+fn drawn(editor: &Editor, block: usize) -> Vec<String> {
+    let table = editor.document().body().table(&Path::top(block)).unwrap();
+    let rows = table.rows.iter().map(|row| {
+        let cells = row.cells.iter().map(|cell| {
+            let merge = match cell.props.vertical_merge {
+                Some(CellMerge::Restart) => "v",
+                Some(CellMerge::Continue) => "^",
+                None => "",
+            };
+            let text = super::table::cell_text(cell);
+            format!("{text}{merge}{}", cell.props.span())
+        });
+        cells.collect::<Vec<_>>().join(" ")
+    });
+    rows.collect()
+}
+
+#[test]
+fn a_table_is_drawn_line_by_line() {
+    let mut editor = editor(&["text"]);
+    assert!(editor.draw_table(&at(0, 2), 300, 4000, 1000));
+    editor.insert_text("a");
+    let path = Path::top(0);
+    let line = |editor: &mut Editor, cells: &[(usize, usize)], line: DrawnLine| {
+        editor.divide_cells(StoryId::BODY, &path, cells, line)
+    };
+    assert!(line(
+        &mut editor,
+        &[(0, 0)],
+        DrawnLine::Vertical { at: 1000 }
+    ));
+    assert_eq!(drawn(&editor, 0), ["a1 1"]);
+    assert!(!line(
+        &mut editor,
+        &[(0, 0)],
+        DrawnLine::Vertical { at: 1050 }
+    ));
+    // Through the second cell alone, so the first one goes through both rows.
+    let across = |row: usize, at: i32, height: i32| DrawnLine::Horizontal { row, at, height };
+    assert!(line(&mut editor, &[(0, 1)], across(0, 400, 1000)));
+    assert_eq!(drawn(&editor, 0), ["av1 1", "^1 1"]);
+    let heights = |editor: &Editor| {
+        let table = editor.document().body().table(&Path::top(0)).unwrap();
+        let heights = table.rows.iter().map(|row| row.props.height);
+        heights.collect::<Vec<_>>()
+    };
+    assert_eq!(heights(&editor), [Some(400), Some(600)]);
+    // A line from top to bottom through a merged cell divides all parts of it.
+    assert!(line(
+        &mut editor,
+        &[(0, 0)],
+        DrawnLine::Vertical { at: 500 }
+    ));
+    assert_eq!(drawn(&editor, 0), ["av1 v1 1", "^1 ^1 1"]);
+    // One at the edge between the rows ends a merged cell there.
+    assert!(line(&mut editor, &[(0, 1)], across(0, 950, 1000)));
+    assert_eq!(drawn(&editor, 0), ["av1 1 1", "^1 1 1"]);
+    // One through the lower part of a merged cell.
+    assert!(line(&mut editor, &[(0, 0)], across(1, 300, 600)));
+    assert_eq!(drawn(&editor, 0), ["av1 1 1", "^1 v1 v1", "1 ^1 ^1"]);
+    assert!(editor.undo());
+    assert_eq!(drawn(&editor, 0), ["av1 1 1", "^1 1 1"]);
+
+    let grid = |editor: &Editor| {
+        let table = editor.document().body().table(&Path::top(0)).unwrap();
+        table.grid.clone()
+    };
+    assert_eq!(grid(&editor), [500, 500, 3000]);
+    // The lines are wiped away again.
+    let join = |editor: &mut Editor, groups: &[Vec<(usize, usize)>]| {
+        editor.join_cells(StoryId::BODY, &path, groups)
+    };
+    assert!(!join(&mut editor, &[vec![(0, 0)]]));
+    assert!(join(
+        &mut editor,
+        &[vec![(0, 1), (1, 1)], vec![(0, 2), (1, 2)]]
+    ));
+    assert_eq!(drawn(&editor, 0), ["a1 1 1"]);
+    assert!(join(&mut editor, &[vec![(0, 0), (0, 1), (0, 2)]]));
+    assert_eq!(drawn(&editor, 0), ["a1"]);
+}
+
+#[test]
+fn a_line_is_seen_in_a_table_without_lines() {
+    let mut editor = editor(&["text"]);
+    assert!(editor.draw_table(&at(0, 0), 0, 4000, 1000));
+    editor.change_table(|props| props.style = None);
+    let line = DrawnLine::Vertical { at: 1000 };
+    assert!(editor.divide_cells(StoryId::BODY, &Path::top(0), &[(0, 0)], line));
+    let table = editor.document().body().table(&Path::top(0)).unwrap();
+    let borders = |cell: usize| table.rows[0].cells[cell].props.borders.clone().unwrap();
+    assert!(borders(0).right.as_ref().unwrap().is_visible());
+    assert!(borders(1).left.as_ref().unwrap().is_visible());
+    assert!(borders(0).left.is_none());
+}

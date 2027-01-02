@@ -156,6 +156,7 @@ fn step(line: &str, window: &Ref<Window>, editor: &Ref<WordEditor>, folder: &Pat
         "tool" => editor.canvas().set_tool(match rest {
             "text" => WordTool::TextBox,
             "table" => WordTool::Table,
+            "eraser" => WordTool::Eraser,
             "painter" => WordTool::FormatPainter { keeps: false },
             shape => WordTool::Shape(shape.to_owned()),
         }),

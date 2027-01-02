@@ -7,6 +7,7 @@ mod caret;
 mod chart;
 mod controls;
 mod diagram;
+mod draw_table;
 mod equation;
 mod keyboard;
 mod marks;

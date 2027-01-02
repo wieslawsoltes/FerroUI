@@ -209,6 +209,7 @@ commands! {
     BandedColumns = "Banded Columns";
     TableToText = "Convert to Text";
     DrawTable = "Draw Table";
+    EraseTable = "Eraser";
 
     EditHeader = "Edit Header";
     EditFooter = "Edit Footer";
@@ -470,6 +471,7 @@ impl WordCommand {
             Is::CellMiddle => "TextMiddle",
             Is::CellBottom => "TextBottom",
             Is::SelectCell | Is::SelectRow | Is::SelectColumn => "SelectTable",
+            Is::EraseTable => "Eraser",
             Is::EditHeader => "Header",
             Is::EditFooter => "Footer",
             Is::CloseHeader => "Close",
@@ -779,6 +781,7 @@ impl WordCommand {
                     | Crop
                     | FormatPainter
                     | DrawTable
+                    | EraseTable
                     | ZoomPageWidth
                     | ZoomWholePage
                     | PrintView
@@ -1181,13 +1184,13 @@ impl WordCanvas {
                 }
                 _ => false,
             },
-            Is::DrawTable => {
-                let is_on = self.tool() == WordTool::Table;
-                self.set_tool(if is_on {
-                    WordTool::Select
-                } else {
-                    WordTool::Table
-                });
+            Is::DrawTable | Is::EraseTable => {
+                let tool = match command {
+                    Is::DrawTable => WordTool::Table,
+                    _ => WordTool::Eraser,
+                };
+                let is_on = self.tool() == tool;
+                self.set_tool(if is_on { WordTool::Select } else { tool });
                 true
             }
             Is::SectionNextPage => section(SectionStart::NextPage),
@@ -1482,6 +1485,7 @@ impl WordCanvas {
             Is::Crop => self.is_cropping(),
             Is::FormatPainter => matches!(self.tool(), WordTool::FormatPainter { .. }),
             Is::DrawTable => self.tool() == WordTool::Table,
+            Is::EraseTable => self.tool() == WordTool::Eraser,
             Is::ZoomPageWidth => self.zoom_mode() == Some(ZoomMode::PageWidth),
             Is::ZoomWholePage => self.zoom_mode() == Some(ZoomMode::WholePage),
             Is::PasteFormat => session.copied_format().is_some(),

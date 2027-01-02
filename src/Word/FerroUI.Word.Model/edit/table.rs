@@ -8,7 +8,7 @@ use crate::{Path, Position};
 use std::sync::Arc;
 
 /// Edges nearer than this, in twips, are one.
-const NEAR: i32 = 12;
+pub(super) const NEAR: i32 = 12;
 /// The narrowest column in twips.
 const NARROW: i32 = 60;
 
@@ -47,15 +47,15 @@ pub enum Shift {
 }
 
 /// A row by the places of its cells.
-struct RowShape {
+pub(super) struct RowShape {
     row: Row,
     start: i32,
-    cells: Vec<(Arc<Cell>, i32)>,
+    pub cells: Vec<(Arc<Cell>, i32)>,
 }
 
 impl RowShape {
     /// The left edge of a cell.
-    fn left(&self, cell: usize) -> i32 {
+    pub fn left(&self, cell: usize) -> i32 {
         self.start
             + self.cells[..cell]
                 .iter()
@@ -69,7 +69,7 @@ impl RowShape {
     }
 
     /// The cell that a place is inside of.
-    fn cell_over(&self, x: i32) -> Option<usize> {
+    pub fn cell_over(&self, x: i32) -> Option<usize> {
         (0..self.cells.len())
             .find(|cell| self.left(*cell) + NEAR < x && x < self.left(*cell + 1) - NEAR)
     }
@@ -88,7 +88,7 @@ impl Table {
         edges
     }
 
-    fn shapes(&self) -> Vec<RowShape> {
+    pub(super) fn shapes(&self) -> Vec<RowShape> {
         let edges = self.grid_edges();
         let shape = |(index, row): (usize, &Arc<Row>)| {
             let mut column = self.column_of(index, 0);
@@ -116,7 +116,7 @@ impl Table {
     }
 
     /// Makes the rows and the grid of places of cells.
-    fn set_shapes(&mut self, mut shapes: Vec<RowShape>) {
+    pub(super) fn set_shapes(&mut self, mut shapes: Vec<RowShape>) {
         shapes.retain(|shape| !shape.cells.is_empty());
         let least = shapes.iter().map(|shape| shape.start).min().unwrap_or(0);
         for shape in &mut shapes {
@@ -197,7 +197,7 @@ impl Cell {
     }
 
     /// A cell of the same look with an empty paragraph, which has the format of the first one.
-    fn emptied(&self) -> Self {
+    pub(super) fn emptied(&self) -> Self {
         let first = self
             .blocks
             .iter()
@@ -219,7 +219,7 @@ impl Cell {
         }
     }
 
-    fn set_merge(&mut self, merge: Option<CellMerge>) {
+    pub(super) fn set_merge(&mut self, merge: Option<CellMerge>) {
         if self.props.vertical_merge != merge {
             Arc::make_mut(&mut self.props).vertical_merge = merge;
         }
@@ -270,12 +270,12 @@ impl Editor {
         true
     }
 
-    fn can_edit_table(&self, story: StoryId, table: &Path) -> bool {
+    pub(super) fn can_edit_table(&self, story: StoryId, table: &Path) -> bool {
         Selection::of_table(&self.document, story, table)
             .is_some_and(|all| self.can_edit(&all.range()))
     }
 
-    fn caret_in_cell(&mut self, story: StoryId, table: &Path, row: usize, cell: usize) {
+    pub(super) fn caret_in_cell(&mut self, story: StoryId, table: &Path, row: usize, cell: usize) {
         let Some(content) = self.document.story(story) else {
             return;
         };
@@ -766,7 +766,7 @@ impl Editor {
             })
     }
 
-    fn caret_in_cell_at(&mut self, cells: &CellRange) {
+    pub(super) fn caret_in_cell_at(&mut self, cells: &CellRange) {
         let first = self
             .table_at(cells)
             .and_then(|table| cells.cells(table).first().copied());
@@ -775,7 +775,7 @@ impl Editor {
         }
     }
 
-    fn merge(&mut self, cells: &CellRange) {
+    pub(super) fn merge(&mut self, cells: &CellRange) {
         self.update_table(cells.story, &cells.table, |table| {
             let found = cells.cells(table);
             let mut blocks: Vec<Arc<Block>> = Vec::new();

@@ -84,6 +84,10 @@ Fields, tables of contents and the printer have the numbers of the printed pages
 A finger scrolls the pages and taps as a mouse clicks. Holding it selects the word and opens the
 menu, the grips at the ends of a selection move them, and two fingers zoom. A pen selects text.
 
+With Draw Table (`WordTool::Table`) the pointer draws a table as with a pencil: first its frame, then
+lines that divide its cells, also only some of them, and from corner to corner of one. The eraser
+wipes lines away, which makes one cell of those beside them. Both stay until Escape.
+
 ## Editing without a window
 
 `Editor` does to a document what a person does, and keeps the steps for undo:

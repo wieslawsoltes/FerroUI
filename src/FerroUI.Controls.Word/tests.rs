@@ -4,6 +4,7 @@ mod automation;
 mod charts;
 mod compare;
 mod diagrams;
+mod draw_table;
 mod exchange;
 mod frames;
 mod mailings;

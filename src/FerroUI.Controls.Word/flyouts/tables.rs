@@ -199,7 +199,7 @@ pub(super) fn picker(editor: &WordEditor, done: &Rc<dyn Fn()>) -> Ref<Control> {
         .detach();
     let stack = StackPanel::new();
     stack.children().add(picker);
-    let rows = [C::InsertTableDialog, C::TextToTableDialog]
+    let rows = [C::InsertTableDialog, C::DrawTable, C::TextToTableDialog]
         .map(super::gallery::Row::Command)
         .into();
     super::gallery::add_rows(&stack, rows, editor, done);

@@ -2,6 +2,7 @@
 //! and content controls, the edges of headers, and what a drag is doing. All of it is in the
 //! coordinates of the control, so it has the same size at every zoom.
 
+use super::draw_table::Stroke;
 use super::outline::SectionDrag;
 use super::pointer::Drag;
 use super::target::Handle;
@@ -480,6 +481,17 @@ impl WordCanvas {
                     context.draw_line(&line, *start, *now);
                     return;
                 }
+                let stroke = (tool == WordTool::Table).then(|| self.stroke(*start, *now));
+                let end = match stroke {
+                    Some(Stroke::Vertical) => Some(Point::new(start.x, now.y)),
+                    Some(Stroke::Horizontal) => Some(Point::new(now.x, start.y)),
+                    Some(Stroke::Diagonal) => Some(*now),
+                    Some(Stroke::Frame) | None => None,
+                };
+                if let Some(end) = end {
+                    context.draw_line(&line, *start, end);
+                    return;
+                }
                 let area = drawn_area(*start, *now, false, Default::default());
                 frame(context, None, &line, area);
             }
@@ -492,7 +504,6 @@ fn near(one: Point, other: Point) -> bool {
     (one.x - other.x).abs() < 1.0 && (one.y - other.y).abs() < 1.0
 }
 
-/// A cross with arrows in a small box.
 /// The triangle beside a heading: it points to the text when that is hidden, and down else.
 fn draw_fold_mark(context: &mut DrawingContext, at: Point, is_folded: bool) {
     let corners = match is_folded {
@@ -513,6 +524,7 @@ fn draw_fold_mark(context: &mut DrawingContext, at: Point, is_folded: bool) {
     context.draw_geometry(fill.as_ref(), Some(&line), &geometry);
 }
 
+/// A cross with arrows in a small box.
 fn draw_table_handle(context: &mut DrawingContext, place: Rect) {
     frame(context, Some(HANDLE), &pen(OUTLINE, 1.0), place);
     let middle = place.center();

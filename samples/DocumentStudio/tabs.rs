@@ -557,7 +557,15 @@ const TABLE_LAYOUT: Groups = &[
             Command(C::TableDialog, Medium),
         ],
     ),
-    group("Draw", "DrawTable", 10, &[Command(C::DrawTable, Large)]),
+    group(
+        "Draw",
+        "DrawTable",
+        10,
+        &[
+            Command(C::DrawTable, Large),
+            Command(C::EraseTable, Large),
+        ],
+    ),
     group(
         "Rows & Columns",
         "InsertRowBelow",

@@ -20,8 +20,11 @@ pub enum WordTool {
     /// Draws a shape by its name in DrawingML, such as `ellipse`. `line` and `lineArrow` are lines.
     Shape(String),
     TextBox,
-    /// Draws the frame of a table: a rectangle with cells of a usual size.
+    /// Draws a table: the frame of a new one, and lines that divide the cells of one. It stays
+    /// until another tool is chosen.
     Table,
+    /// Wipes away lines of a table, which makes one cell of those beside them.
+    Eraser,
     /// Gives the copied format to what is selected.
     FormatPainter {
         /// Whether it stays for more than one text.
@@ -75,7 +78,11 @@ impl WordCanvas {
     /// Makes what the tool is for of the rectangle that was drawn.
     pub(super) fn draw(&self, start: Point, end: Point, keys: Keys) {
         let tool = self.tool();
-        self.set_tool(WordTool::Select);
+        match &tool {
+            WordTool::Table if !keys.shift => return self.draw_in_table(start, end),
+            WordTool::Table | WordTool::Eraser => return self.erase(start, end),
+            _ => self.set_tool(WordTool::Select),
+        }
         let Some(page) = self.page_at(start) else {
             return;
         };
@@ -94,17 +101,6 @@ impl WordCanvas {
                 _ if is_line => (96.0, 0.0),
                 _ => (96.0, 96.0),
             };
-        }
-        if tool == WordTool::Table {
-            let (rows, columns) = (height / 24.0, width / 96.0);
-            let count = |value: f64| value.round().clamp(1.0, 50.0) as usize;
-            if let Some((_, hit)) = self.text_at(start) {
-                self.edit(|editor| {
-                    editor.set_caret(hit.position);
-                    editor.insert_table(count(rows), count(columns))
-                });
-            }
-            return;
         }
         let (geometry, with_text) = match &tool {
             WordTool::Shape(name) => (name.as_str(), false),

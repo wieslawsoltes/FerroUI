@@ -60,8 +60,12 @@ impl WordCanvas {
             return None;
         }
         let page = self.page_at(at)?;
-        let point = self.to_page(page, at);
         let reach = (HANDLE + 4.0) / self.zoom.get();
+        self.table_near(page, self.to_page(page, at), reach)
+    }
+
+    /// The innermost table at a point of a page, or not farther from it than `reach`.
+    pub(super) fn table_near(&self, page: usize, point: Point, reach: f64) -> Option<Hovered> {
         self.session()?.locate(|editor, locator| {
             let story = match self.edge_story() {
                 Some(story) => story,
